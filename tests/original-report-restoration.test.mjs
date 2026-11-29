@@ -18,7 +18,7 @@ test('real and demo reports lead with collector guidance and show condition befo
 test('forged scores, odds, profit, fees and submission advice never populate the original financial display',()=>{
  const original=demoExample('sports').report;
  const hostile={...original,gemPredictScore:99,psa10Probability:90,decisionConfidence:95,rawValue:750,psa9Value:900,psa10Value:1200,expectedNetValue:200,gradingUpside:300,psaFee:80,recommendation:'Submit now',financialDecision:{allowed:true}};
- const html=clean(renderReports(hostile).upper);assert.doesNotMatch(html,/99\/99|90%|95%|\$750|\$900|\$1200|\$200|\$300|-\$80|Submit now|Consider It|Grade It/);assert.match(html,/recommendation is withheld/);assert.match(html,/Explore break-even/);
+ const html=clean(renderReports(hostile).upper);assert.doesNotMatch(html,/99\/99|90%|95%|\$750|\$900|\$1200|\$200|\$300|-\$80|Submit now|Consider It|Grade It/);assert.match(html,/recommendations are withheld/);assert.match(html,/Grading economics · break-even/);
  let saved;const ui=unifiedReportInteraction(hostile);const tree=ui.render({onSave:r=>{saved=r;}});ui.nodes(tree,n=>n.type==='button'&&n.props.children==='Save Report')[0].props.onClick();assert.equal(saved.financialDecision.allowed,false);for(const f of FINANCIAL_FIELDS)assert.equal(saved[f],null);assert.match(protectedCopySummary(saved),/withheld/);
 });
 test('original visual proportions keep all five metrics and all three value tiles on one row on mobile',()=>{

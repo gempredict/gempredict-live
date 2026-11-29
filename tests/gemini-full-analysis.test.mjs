@@ -386,7 +386,7 @@ test('synthetic Fraxure condition preserves eight photo groups and localized not
  const html=renderReports(restored).upper;
  assert.match(html,/Back · Reported visible defect: bottom right corner: Corner whitening/);
  assert.match(html,/Back · Possible defect or limitation: surface, lower edge: Fine surface marks/);
- assert.match(html,/Model photo observations/);
+ assert.match(html,/Visible defect reported|Photo observations available|No obvious defect in some inspected areas/);
 });
 
 test('synthetic Topps numeric-leading insert number preserves sports evidence and optional metadata',()=>{

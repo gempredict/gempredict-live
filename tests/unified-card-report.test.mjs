@@ -12,10 +12,10 @@ test('complete Pokémon handler feeds a single report with canonical core, quali
  const r=await fraxureScan({model:{...conditionReportStateFixture(),identifiedSubject:'Fraxure',identifiedCardNumber:'155/236',identifiedBrandSet:'Cosmic Eclipse',identifiedYear:'2019'}});
  const safe=reportFromResponse(r.payload),html=renderReports(safe).upper,body=clean(html);
  assert.equal((html.match(/aria-label="Unified card analysis report"/g)||[]).length,1);
- assert.match(body,/Unified Minds.*Fraxure/);assert.match(body,/Collector number 155\/236/);assert.match(body,/Possible visible damage/);assert.match(body,/Back photo/);assert.match(body,/resolution/);
+ assert.match(body,/Unified Minds.*Fraxure/);assert.match(body,/Collector number 155\/236/);assert.match(body,/Possible defect or limitation/);assert.match(body,/Back photo/);assert.match(body,/resolution/);
  for(const section of ['Card identification','Condition evidence','Completed sales evidence','eBay discovery','Grading economics'])assert.ok(html.includes(`aria-label="${section}"`));
  assert.ok(html.includes('econ-embedded'));assert.ok(!html.includes('<main'));assert.doesNotMatch(body,/GemPredict Score|Grade It|Consider It/);
- assert.match(body,/Inspect the flagged areas before deciding/);assert.match(body,/No qualified feed connected/);assert.match(body,/Grading break-even/);assert.equal(safe.financialDecision.allowed,false);for(const f of FINANCIAL_FIELDS)assert.equal(safe[f],null);
+ assert.match(body,/Visible condition concerns|Further inspection needed|Insufficient photographic evidence/);assert.match(body,/No qualified feed connected/);assert.match(body,/Grading break-even/);assert.equal(safe.financialDecision.allowed,false);for(const f of FINANCIAL_FIELDS)assert.equal(safe[f],null);
 });
 test('unrelated sports metadata cannot classify a Pokémon report as Baseball; category disagreements remain explicit',async()=>{
  const r=await fraxureScan();const safe=protectFinancialReport({...reportFromResponse(r.payload),sport:'Baseball',category:'Baseball',cardMeta:'Baseball · 2022',identityV2:{...r.payload.identityV2,sport:'Baseball'}});
@@ -24,11 +24,11 @@ test('unrelated sports metadata cannot classify a Pokémon report as Baseball; c
 });
 test('legacy Mint/Excellent and forged valuations never become condition classifications or sale evidence',()=>{
  const report=protectFinancialReport({cardTitle:'Synthetic unverified card',identityV2:{category:'sports'},imageAnalysis:{corners:'excellent',edges:'mint',estimatedGrade:'PSA 10',overallScore:10,cornersNote:'Mint',imageSummary:'GENERIC_AI_ESSAY',gradingRisk:'UNSUPPORTED_PROSE'},rawValue:98765,psa10Value:99999,expectedNetValue:12345,completedSales:{records:[{amount:654321}]},marketData:{success:true,count:1,rawComparableItems:[{title:'UNRELATED_STERLING_PURPLE_250',priceValue:88888}],marketSummary:{fairMarketValue:88888,rawMedian:88888}}});
- const html=clean(renderReports(report).upper);assert.doesNotMatch(html,/Excellent|GENERIC_AI_ESSAY|UNSUPPORTED_PROSE|UNRELATED_STERLING_PURPLE_250|98765|99999|88888|654321/);assert.match(html,/Unable to assess reliably/);assert.match(html,/Exact printing is not independently verified/);assert.match(html,/Not available/);assert.equal(report.financialDecision.allowed,false);
+ const html=clean(renderReports(report).upper);assert.doesNotMatch(html,/Excellent|GENERIC_AI_ESSAY|UNSUPPORTED_PROSE|UNRELATED_STERLING_PURPLE_250|98765|99999|88888|654321/);assert.match(html,/Not assessable/);assert.match(html,/Exact printing is not independently verified/);assert.match(html,/Not available/);assert.equal(report.financialDecision.allowed,false);
 });
 test('sports full handler preserves alphanumeric identity and qualified defects without independent sports-catalog claims',async()=>{
  const r=await runScan({fields:{cardType:'sports'},vision:{...conditionReportStateFixture(),identifiedSubject:'Konnor Griffin',identifiedYear:'2024',identifiedBrandSet:'Bowman Chrome Prospects',identifiedCardNumber:'BCP-86',identifiedParallel:'Mojo Refractor'},items:[],neutral:[]});
- const report=reportFromResponse(r.payload),html=clean(renderReports(report).upper);assert.match(html,/Sports card/);assert.match(html,/BCP-86/);assert.match(html,/Possible visible damage/);assert.match(html,/Identification proposal/);assert.equal(report.financialDecision.allowed,false);
+ const report=reportFromResponse(r.payload),html=clean(renderReports(report).upper);assert.match(html,/Sports card/);assert.match(html,/BCP-86/);assert.match(html,/Possible defect or limitation/);assert.match(html,/Identification proposal/);assert.equal(report.financialDecision.allowed,false);
 });
 test('saved/restored reports and copy preserve identity, localized findings and withheld economics',async()=>{
  const r=await fraxureScan();const report=reportFromResponse(r.payload),restored=protectFinancialReport(JSON.parse(JSON.stringify(report)));
@@ -38,7 +38,7 @@ test('unified actions save and copy only protected report data; manual assumptio
  const r=await fraxureScan();const report=reportFromResponse({...r.payload,rawValue:200,financialDecision:{allowed:true}});let copied='',saved;
  const ui=unifiedReportInteraction(report,{navigator:{clipboard:{writeText(s){copied=s;}}}});const tree=ui.render({onSave:r=>{saved=r;}});
  const button=name=>ui.nodes(tree,n=>n.type==='button'&&n.props.children===name)[0];button('Copy Summary').props.onClick();button('Save Report').props.onClick();assert.match(copied,/withheld/);assert.equal(saved.financialDecision.allowed,false);assert.equal(saved.rawValue,null);assert.equal(saved.manualScenario,undefined);assert.equal(saved.originalIdentityObservation.identifiedBrandSet,report.originalIdentityObservation.identifiedBrandSet);
- const app=fs.readFileSync('src/App.jsx','utf8');assert.ok(!app.includes('<ImageAnalysisCard report={r} />'));assert.ok(app.includes('<ConditionSnapshot data={data.imageAnalysis} demo={demo}/>'));assert.ok(app.includes('<ScanDiagnostics report={saved} />'));
+ const app=fs.readFileSync('src/App.jsx','utf8');assert.ok(!app.includes('<ImageAnalysisCard report={r} />'));assert.ok(app.includes('<ConditionSnapshot data={data.imageAnalysis} demo={demo} assessment={assessment}/>'));assert.ok(app.includes('<ScanDiagnostics report={saved} />'));
 });
 
 test('sports and unsupported TCG categories cannot borrow a core-catalog badge from unrelated flags',()=>{
@@ -71,7 +71,7 @@ test('Babe Ruth SV-40 historical reference does not turn a mocked scan proposal 
  assert.match(html,/Storied Victories/);
  assert.match(html,/Identification proposal/);
  assert.match(html,/printing not verified/);
- assert.match(html,/Get a clearer view before deciding/);
+ assert.match(html,/Insufficient photographic evidence/);
  assert.match(html,/Grading break-even/);
  assert.doesNotMatch(html,/Accuracy Lab|Sweet Victory|Card name or description|PSA 10 Odds/);
  assert.equal(report.financialDecision.allowed,false);
@@ -90,6 +90,52 @@ test('compact observations distinguish localized defects, clear areas, uncertain
  assert.match(body,/Front · No obvious defect: top edge: No obvious wear/);
  assert.match(body,/Back · Possible defect or limitation: surface, left: Possible scuff/);
  assert.match(body,/Front · Not assessable: centering: Glare obscures the border/);
- assert.match(body,/Use sharp, straight-on photos of both sides/);
+ assert.match(body,/retake limited views with the full card in focus/);
  assert.doesNotMatch(body,/PSA 10 quality|Odds/);
 });
+
+test('synthetic Latias replay preserves a favorable front and requests back inspection before submission',()=>{
+ const report=latiasLikeReport();
+ const html=renderReports(report).upper;
+ const headline=clean(html.split('aria-label="Condition evidence"')[0]);
+ assert.match(headline,/Latias ex #239\/191/);
+ assert.match(headline,/2024 · Surging Sparks/);
+ assert.match(headline,/printing not verified/);
+ assert.match(headline,/Insufficient photographic evidence/);
+ assert.match(headline,/Front looks favorable in some inspected areas/);
+ assert.match(headline,/Inspect the back in hand/);
+ assert.doesNotMatch(headline,/Catalog evidence|Special Illustration Rare|Gem Mint|PSA [0-9]|Back looks favorable/);
+ assert.match(html,/Back · Not assessable: lower surface/);
+ assert.equal((html.match(/lower surface: Sleeve reflection hides marks/g)||[]).length,1);
+ assert.equal(report.imageAnalysis.compactPhotoObservations.length,20);
+ for(const label of ['Detailed Condition Findings','Identity &amp; provenance details','Market Intelligence','Grading economics · break-even','Inspection coverage &amp; original evidence']){
+  assert.match(html,new RegExp('<details(?: [^>]*)?><summary>'+label+'</summary>'));
+ }
+});
+
+test('positive regional findings on both sides support qualitative consideration, with no numeric grade',()=>{
+ const report=latiasLikeReport(true);
+ const html=renderReports(report).upper;
+ assert.match(html,/Promising visible condition/);
+ assert.match(html,/Back looks favorable in some inspected areas/);
+ assert.doesNotMatch(clean(html),/Gem Mint|Most Likely Grade|PSA 10 Odds/);
+ const limited=renderReports({...report,imageAnalysis:{...report.imageAnalysis,imageLimitations:['perspective']}}).upper;
+ assert.doesNotMatch(limited,/Promising visible condition/);
+ assert.match(limited,/Photo limitations · perspective/);
+ assert.match(limited,/against the card design/);
+});
+
+function latiasLikeReport(cleanBack=false){
+ const regionNames=['corner_top_left','corner_top_right','corner_bottom_left','corner_bottom_right','edge_top','edge_bottom','edge_left','edge_right','centering','surface'];
+ const compactPhotoObservations=['front','back'].flatMap(side=>regionNames.map((region,index)=>{
+  const obstructed=side==='back'&&!cleanBack&&index!==8;
+  return {side,region,status:obstructed?'not_assessable':'apparent',
+   text:(region==='surface'?'lower surface':region.replace(/_/g,' '))+': '+(obstructed?'Sleeve reflection hides marks.':
+    side==='back'&&!cleanBack?'Border appears even in the available view.':'No obvious wear.')};
+ }));
+ return {success:true,stage:'full',cardType:'pokemon',
+  canonicalCard:{subject:'Latias ex',cardNumber:'239/191',year:'2024',brandSet:'Surging Sparks',rarity:'Special Illustration Rare'},
+  identityV2:{category:'pokemon'},originalIdentityObservation:{identifiedSubject:'Latias ex',identifiedRarity:'Special Illustration Rare'},
+  imageAnalysis:{visualEvidenceVersion:4,inspectedSides:['front','back'],compactPhotoObservations,imageLimitations:cleanBack?[]:['sleeve','glare']},
+ };
+}

@@ -34,7 +34,7 @@ function components(file,bindings={},extra=''){
 }
 const {default:CompletedSalesSection}=components('src/components/CompletedSalesSection.jsx',{completedSalesView,SALES_COHORTS});
 const {default:ReportStyle}=components('src/components/ReportStyle.jsx');
-const {default:ConditionSnapshot}=components('src/components/ConditionSnapshot.jsx',{...collector,compactFindingLabel,conditionSnapshot});
+const {default:ConditionSnapshot}=components('src/components/ConditionSnapshot.jsx',{...collector,compactFindingLabel,collectorGradingAssessment});
 const {default:ReportPhotos}=components('src/components/ReportPhotos.jsx',{useState:React.useState,useEffect:React.useEffect});
 const {default:GradingScenarioCalculator}=components('src/components/GradingScenarioCalculator.jsx',{...economics,...feeReference,useState:React.useState});
 const {default:AtlasPanel}=components('src/components/AtlasPanel.jsx');

@@ -403,6 +403,8 @@ export function ResultCard({ data, index, onSave, isSaved,photos=null,completedS
   if(!historical) data = protectFinancialReport(data);
   const view=unifiedReportPresentation(data),listings=historical?data.savedListingView:reportListings(data),hero=reportHero(data),observation=data.originalIdentityObservation||data.imageAnalysis,prefix=`gp-report-${index}`;
   const assessment=collectorGradingAssessment(data.imageAnalysis);
+  const rarity=view.fields.find(field=>field.label==='Rarity')?.value;
+  const supportedRarity=rarity&&!rarity.startsWith('Unresolved')&&!rarity.startsWith('Proposed')?rarity:null;
   const [copied,setCopied]=useState(false),[shared,setShared]=useState(false),[feedback,setFeedback]=useState(null);
   function handleCopy(){try{navigator.clipboard.writeText(buildCopySummary(data,historical));}catch{}setCopied(true);setTimeout(()=>setCopied(false),2000);}
   function handleShare(){const summary=buildCopySummary(data,historical);if(navigator.share)navigator.share({title:'GemPredict Report',text:summary}).catch(()=>{});else{try{navigator.clipboard.writeText(summary);}catch{}}setShared(true);setTimeout(()=>setShared(false),2000);}
@@ -410,28 +412,26 @@ export function ResultCard({ data, index, onSave, isSaved,photos=null,completedS
    <ReportStyle/>
    {demo&&<p className="gp-report-demo" role="note">DEMO — SYNTHETIC DATA · Mock observations and listings. No real valuation.</p>}
    <div className="gp-decision-report">
-    <header className="gp-original-header" aria-label="Card identification"><div className="gp-header-copy"><p className="gp-report-kicker">Grading Decision Report <span className="gp-beta">BETA</span></p><h2>{hero.title}</h2><p className="gp-original-subtitle">{hero.subtitle}{hero.printing?' · '+hero.printing:''}</p><p className="gp-original-note">{view.category} · {view.identityLabel} · printing not verified</p></div></header>
+    <header className="gp-original-header" aria-label="Card identification"><div className="gp-header-copy"><p className="gp-report-kicker">Grading Decision Report <span className="gp-beta">BETA</span></p><h2>{hero.title}</h2><p className="gp-original-subtitle">{hero.subtitle}{hero.printing?' · Proposed '+hero.printing:''}{supportedRarity?' · '+supportedRarity:''}</p><p className="gp-original-note">{view.category} · {view.identityLabel} · printing not verified</p></div></header>
     <div className="gp-original-body">
      <section className="gp-reference-panel gp-decision-panel" aria-label="Grading decision">
       <h3>{assessment.heading}</h3>
-      {!!assessment.strengths?.length&&<p>No obvious defects reported in some inspected areas: {assessment.strengths.join(', ')}.</p>}
-      {!!assessment.concerns?.length&&<p>Reported concerns or uncertainty: {assessment.concerns.join(', ')}. See the regional findings below.</p>}
+      {assessment.highlights?.length>0&&<p>{assessment.highlights.join(' ')}</p>}
       <p>{assessment.next}</p>
-      {data.catalogComparison?.printing?.status==='conflict'&&<p>Catalog printing information conflicts with the proposed variation. Check the finish and other distinguishing marks in hand.</p>}
-      {data.imageAnalysis&&<><p>Grading is worth considering only if the supported resale premium covers submission, shipping and selling costs. Photo observations do not establish a PSA grade. The recommendation is withheld until exact printing, qualified sales, applicable costs and grade probabilities can be verified.</p>
-       <p><a href={'#'+prefix+'-condition'}>See regional condition findings</a> · <a href={'#'+prefix+'-psa'}>Explore break-even</a></p></>}
      </section>
      <div className="gp-u-actions">{demo?<><button type="button" disabled>Copy Summary</button><button type="button" disabled>Save Report</button><button type="button" disabled>Share</button></>:<><button type="button" onClick={handleCopy}>{copied?'✓ Copied':'Copy Summary'}</button>{!historical&&<button type="button" onClick={()=>onSave?.(data)}>{isSaved?'✓ Saved':'Save Report'}</button>}<button type="button" onClick={handleShare}>{shared?'✓ Copied':'Share'}</button></>}</div>
      {demo?<p className="gp-source-footer">Synthetic demo — copy, saving and sharing disabled.</p>:<><div className="gp-u-feedback"><p>Was this card identification useful?</p><button type="button" onClick={()=>setFeedback('yes')}>👍 Yes</button><button type="button" onClick={()=>setFeedback('review')}>👎 Needs review</button>{feedback&&<p>{feedback==='yes'?'Thanks. Feedback recorded for this view.':'Review the identification before using it.'}</p>}</div><p className="gp-source-footer">Review the evidence and limitations before any grading, selling or submission decision.</p></>}
     </div>
    </div>
    <section className="gp-photo-analysis" id={prefix+'-condition'} aria-label="Condition evidence"><header className="gp-photo-analysis-header"><h3>Photo Condition Analysis <span className="gp-beta">BETA</span></h3>{demo&&<span className="gp-synthetic" aria-label="Synthetic observations">Synthetic</span>}</header><div className="gp-photo-analysis-body">
-    <div className="gp-identity-brief"><h4>{hero.title}</h4><p>{hero.subtitle} · {hero.printing||'Printing unresolved'} — printing not verified</p><span className="gp-badge">{view.identityLabel==='Identification proposal'?'Identity unverified · Identification proposal':view.identityLabel}</span>{view.categoryConflict&&<p>Category needs review. Contradictory category details are excluded.</p>}{data.userIdentityConflicts?.length>0&&<p>Your supplied identity conflicts with catalog evidence. Review required.</p>}
-     <details><summary>Identity &amp; provenance details</summary><div className="gp-detail-body"><p>{reportTitle(data)}</p><p>{collectorIdentityMessage(data)}</p><dl className="gp-u-fields">{view.fields.map(f=><div key={f.label}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl><p>{view.printingStatus}</p><VerificationStatus report={data}/><p>{identitySummary(data)}</p>{observation&&<details><summary>Original AI Observation — Unverified</summary><p>{[observation.identifiedYear,observation.identifiedBrandSet,observation.identifiedSubject,observation.identifiedCardNumber,observation.identifiedParallel].filter(Boolean).join(' · ')||'No original identity proposal retained.'}</p></details>}{data.stage==='identity'&&<IdentityResult report={data}/>}</div></details>
+    <ConditionSnapshot data={data.imageAnalysis} demo={demo} assessment={assessment}/>
+    <div className="gp-identity-brief">
+     <details><summary>Identity &amp; provenance details</summary><div className="gp-detail-body"><p>{reportTitle(data)}</p><p>{collectorIdentityMessage(data)}</p>{view.categoryConflict&&<p>Category needs review. Contradictory category details are excluded.</p>}<dl className="gp-u-fields">{view.fields.map(f=><div key={f.label}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl><p>{view.printingStatus}</p><VerificationStatus report={data}/><p>{identitySummary(data)}</p>{observation&&<details><summary>Original AI Observation — Unverified</summary><p>{[observation.identifiedYear,observation.identifiedBrandSet,observation.identifiedSubject,observation.identifiedCardNumber,observation.identifiedParallel].filter(Boolean).join(' · ')||'No original identity proposal retained.'}</p></details>}{data.stage==='identity'&&<IdentityResult report={data}/>}</div></details>
      {data.imageAnalysis&&!demo&&!historical&&<details><summary>Review or correct identification</summary><div className="gp-legacy-details"><IdentityReviewCard report={data}/></div></details>}
     </div>
-    <details open={!!photos}><summary>Submitted front / back photographs</summary><ReportPhotos photos={photos}/></details>
-    <ConditionSnapshot data={data.imageAnalysis} demo={demo}/>
+    <details><summary>Submitted front / back photographs</summary><ReportPhotos photos={photos}/></details>
+
+    <details><summary>Market Intelligence</summary><div className="gp-detail-body">
      {!demo&&marketContext?<MarketDashboard key={marketContext.reportId||'unsaved'} report={data}
        name={hero.title} {...marketContext}/>:null}
      {(!marketContext||listings.candidates.length>0)&&<section className="gp-reference-panel" id={prefix+'-listings'} aria-label="eBay discovery"><div className="gp-section-head"><h3>{marketContext?'Asking prices from the original report':'Listings used'}</h3>{demo&&<span className="gp-synthetic" aria-label="Synthetic listings">Synthetic</span>}</div><p className="gp-fine"><em>Active asking prices · printing unverified.</em></p>
@@ -440,11 +440,13 @@ export function ResultCard({ data, index, onSave, isSaved,photos=null,completedS
      </section>}
      {!demo&&marketContext?.catalogEvidence&&<CatalogIdentityEvidence report={data}/>}
 
-    <div className="gp-report-evidence"><h3>Report evidence &amp; manual scenarios</h3>      <details><summary>Listing evidence and limitations</summary><div className="gp-detail-body"><p>{view.discovery.status}. Exact-printing matches: {listings.qualified.length}. Unverified candidates: {listings.candidates.length}. {listings.rejectedCount} rejected or unsafe records are excluded.</p><p>{view.printingStatus} Only the first six screened candidates are shown; not exhaustive market coverage.</p>{(Array.isArray(data.scanNotices)?data.scanNotices:[]).map(safeScanFailure).filter(n=>['MARKETPLACE_UNAVAILABLE','VERIFICATION_UNRESOLVED'].includes(n?.code)).map(n=><p key={n.code} role="status">{n.error}</p>)}</div></details>
-      <details><summary>Completed-sales comparisons</summary><CompletedSalesSection evidence={completedSalesEvidence} demo={demo} sectionId={prefix+'-market'}/></details><section id={prefix+'-psa'} aria-label="Grading economics"><h3>Grading break-even</h3>
+    <div className="gp-report-evidence"><details><summary>Listing evidence and limitations</summary><div className="gp-detail-body"><p>{view.discovery.status}. Exact-printing matches: {listings.qualified.length}. Unverified candidates: {listings.candidates.length}. {listings.rejectedCount} rejected or unsafe records are excluded.</p><p>{view.printingStatus} Only the first six screened candidates are shown; not exhaustive market coverage.</p>{(Array.isArray(data.scanNotices)?data.scanNotices:[]).map(safeScanFailure).filter(n=>['MARKETPLACE_UNAVAILABLE','VERIFICATION_UNRESOLVED'].includes(n?.code)).map(n=><p key={n.code} role="status">{n.error}</p>)}</div></details>
+      <details><summary>Completed-sales comparisons</summary><CompletedSalesSection evidence={completedSalesEvidence} demo={demo} sectionId={prefix+'-market'}/></details></div></div></details>
+    <details id={prefix+'-psa'} aria-label="Grading economics"><summary>Grading economics · break-even</summary><div className="gp-detail-body"><h3>Grading break-even</h3>
+       <p>Valuation and grading recommendations are withheld pending verified printing, qualified sales, applicable costs and validated grade probabilities. Photo observations do not establish a PSA grade.</p>
        <p>Compare against selling raw using your own costs and raw resale assumption. Graded resale prices are optional for break-even. No prices are filled from unverified market evidence.</p>
        <details><summary>Explore manual PSA scenarios</summary><div className="gp-legacy-details"><GradingScenarioCalculator key={data.scanId||hero.title+'|'+hero.subtitle} embedded cardDescription={[hero.title,hero.subtitle].join(' · ')} cardCategory={['pokemon','sports'].includes(data.identityV2?.category)?data.identityV2.category:undefined}/></div></details>
-      </section></div>
+      </div></details>
    </div></section>
   </article>;
 }

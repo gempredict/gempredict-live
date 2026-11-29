@@ -52,7 +52,7 @@ test('bad back bytes stop the complete handler before any model/market call; fro
 test('Opulent report keeps upload/condition/confirmation/copy/save controls and invokes the shared protection boundary',()=>{
  const ui=fs.readFileSync('src/App.jsx','utf8');for(const marker of ['normalizeMobileImage(file)','backImageFile','ImageAnalysisCard','IdentityReview','Copy Summary','Save Report','reportFromResponse(data)','stored.map(protectFinancialReport)','data=protectFinancialReport(data)'])assert.ok(ui.includes(marker),marker);
  assert.doesNotMatch(fs.readFileSync('pages/api/predict.js','utf8'),/preMarketQuery|preLiveRawMarket|fetch\(preMarketUrl/);
- assert.ok(ui.includes('Identity unverified'));
+ assert.ok(ui.includes('printing not verified'));
 });
 test('query-only and partial direct eBay requests fail before credentials are sent; score contract is finite',async()=>{
  const {runMarketRequest}=await import('./helpers/reconciliationPipeline.mjs');

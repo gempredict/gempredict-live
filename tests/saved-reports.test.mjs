@@ -153,7 +153,7 @@ test('saved v1 evidence stays frozen, unknown versions fail closed and historica
  assert.equal(result.code,422);
  const html=renderReports(payload,null,{historical:true}).upper;
  assert.match(html,/Corner whitening/);
- assert.match(html,/Model photo observations/);
+ assert.match(html,/Back · Possible defect or limitation/);
  assert.doesNotMatch(html,/Review or correct identification/);
 });
 
