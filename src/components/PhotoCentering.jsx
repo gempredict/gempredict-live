@@ -1,3 +1,4 @@
+import {gemMintCenteringConcern} from '../../lib/preliminaryPsa.mjs';
 import React, {useState} from 'react';
 import {centeringAxes, measurePhotoBorders} from '../../lib/photoCentering.mjs';
 
@@ -42,7 +43,7 @@ export default function PhotoCentering({url,side}) {
    </div>
    {Object.entries(guides).filter(([,values])=>values.length===4).map(([direction,values])=>{
     const ratio=measurePhotoBorders(values,direction,...dimensions);
-    return <p key={direction} role="status">{direction==='horizontal'?'Left / right':'Top / bottom'} · {ratio?ratio.join(' / ')+' approximate visible border proportions':'Guides could not support a measurement. Check the order, alignment, and image detail.'}</p>;
+    return <p key={direction} role="status">{direction==='horizontal'?'Left / right':'Top / bottom'} · {ratio?ratio.join(' / ')+' approximate visible border proportions':'Guides could not support a measurement. Check the order, alignment, and image detail.'}{gemMintCenteringConcern(side,ratio)&&' This photo measurement suggests centering may limit Gem Mint potential. Guide accuracy and PSA discretion apply.'}</p>;
    })}
    <p>Measurements use your guides on this photo. Perspective, print design, and guide placement can change the result. They are neither verified PSA centering nor an overall grade.</p>
   </>}

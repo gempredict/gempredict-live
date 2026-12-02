@@ -1,3 +1,5 @@
+import { diagnosticDeployment } from '../lib/scanDiagnosticsAuth.mjs';
+import { preliminaryPsaBranch } from '../lib/preliminaryPsa.mjs';
 /// GemPredict — Homepage with SEO metadata
 import Head from "next/head";
 import App from "../src/App";
@@ -6,12 +8,13 @@ import { cardApiPilotPage, collectorDashboardBranch, catalogFoundationBranch, co
 
 export function getServerSideProps({req,res}) {
   const pilot=[collectorDashboardBranch,catalogFoundationBranch,comparablesBranch,salesLookbackBranch,gradingEconomicsBranch,priceConfirmationRepairBranch,crosswalkBranch,...catalogPreviewBranches].includes(process.env.VERCEL_GIT_COMMIT_REF)?cardApiPilotPage(req):null;
-  if (pilot) res.setHeader('Cache-Control','private, no-store, max-age=0');
-  return {props:{marketDashboard:pilot?{today:pilot.today,earliest:pilot.earliest,catalogEvidence:[catalogFoundationBranch,comparablesBranch,salesLookbackBranch,gradingEconomicsBranch,priceConfirmationRepairBranch,crosswalkBranch,...catalogPreviewBranches].includes(process.env.VERCEL_GIT_COMMIT_REF),comparableEvidence:[comparablesBranch,salesLookbackBranch,gradingEconomicsBranch,priceConfirmationRepairBranch,crosswalkBranch,...catalogPreviewBranches].includes(process.env.VERCEL_GIT_COMMIT_REF),lookback:pilot.lookback===true,catalogStatus:catalogPreviewBranches.includes(process.env.VERCEL_GIT_COMMIT_REF)?catalogConfiguration().status:null}:null}};
+  const gradingPreview=process.env.VERCEL_GIT_COMMIT_REF===preliminaryPsaBranch&&!!diagnosticDeployment(req);
+  if (pilot||gradingPreview) res.setHeader('Cache-Control','private, no-store, max-age=0');
+  return {props:{gradingPreview,marketDashboard:pilot?{today:pilot.today,earliest:pilot.earliest,catalogEvidence:[catalogFoundationBranch,comparablesBranch,salesLookbackBranch,gradingEconomicsBranch,priceConfirmationRepairBranch,crosswalkBranch,...catalogPreviewBranches].includes(process.env.VERCEL_GIT_COMMIT_REF),comparableEvidence:[comparablesBranch,salesLookbackBranch,gradingEconomicsBranch,priceConfirmationRepairBranch,crosswalkBranch,...catalogPreviewBranches].includes(process.env.VERCEL_GIT_COMMIT_REF),lookback:pilot.lookback===true,catalogStatus:catalogPreviewBranches.includes(process.env.VERCEL_GIT_COMMIT_REF)?catalogConfiguration().status:null}:null}};
 }
 
 
-export default function Home({marketDashboard}) {
+export default function Home({marketDashboard,gradingPreview}) {
   return (
     <>
       <Head>
@@ -53,7 +56,7 @@ export default function Home({marketDashboard}) {
         <link rel="canonical" href="https://gempredict.com" />
       </Head>
 
-      <App marketDashboard={marketDashboard} />
+      <App marketDashboard={marketDashboard} gradingPreview={gradingPreview} />
     </>
   );
 }

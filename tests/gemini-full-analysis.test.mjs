@@ -1,3 +1,5 @@
+import {gemMintCenteringConcern, preliminaryPsaBranch} from '../lib/preliminaryPsa.mjs';
+import {createSavedSnapshot,readSavedSnapshot} from '../lib/savedReportSnapshot.mjs';
 import { retainSportsVisionEvidence } from '../lib/visionResponsePolicy.mjs';
 import { renderReports } from './helpers/renderReports.mjs';
 import assert from 'node:assert/strict';
@@ -503,4 +505,96 @@ test('identifier limits remain strict even when descriptive notes are longer',()
   assert.throws(()=>parseGeminiAnalysis(response(data),['front','back'],'sports'),
    {message:'ANALYSIS_RESPONSE_INVALID',geminiValidationRule:'identity_identifier_length'});
  }
+});
+
+function syntheticGradeOutput(card=cards[0]) {
+ const data=output(card);
+ for(const side of ['front','back']){
+  mark(data,side,'centering',observed('Border looks even in this view.'));
+  data.observations.push({side,region:'surface',location:'visible face',...observed('No obvious surface scratches.')});
+ }
+ data.grading={range:[9,10],factors:['front/centering/favorable','front/corner_top_left/favorable','back/edge_top/favorable','back/surface/favorable']};
+ return data;
+}
+
+test('Phase 6B.1 uses the same counted single request, saves a validated range and renders it only in its Preview report',async()=>{
+ const host='gempredict-live-unit123.vercel.app',headers={host,origin:'https://'+host};
+ const configuration={...env,...diagnosticsEnv,VERCEL_URL:host,VERCEL_GIT_COMMIT_REF:preliminaryPsaBranch,GEMPREDICT_FULL_ANALYSIS_CLAUDE_ROLLBACK:'false'};
+ headers.cookie=authorizeDiagnosticOwner({headers,method:'POST'},configuration.GEMPREDICT_SCAN_DIAGNOSTICS_OWNER_KEY,configuration).split(';')[0];
+ let counted,attempts=0;
+ const data=syntheticGradeOutput(cards[2]);
+ const result=await runScan({env:configuration,headers,frontBytes:front,backBytes:front,items:[],
+  geminiCountFetch:async(_url,options)=>{
+   counted=JSON.parse(options.body).generateContentRequest;
+   assert.ok(counted.generationConfig.responseJsonSchema.properties.grading);
+   assert.ok(!counted.generationConfig.responseJsonSchema.required.includes('grading'));
+   assert.match(counted.contents[0].parts.at(-1).text,/55\/45 front and 75\/25 reverse/);
+   return Response.json({totalTokens:2800});
+  },
+  geminiClient:options=>({models:{async generateContent(request){
+   attempts++;
+   assert.equal(options.httpOptions.retryOptions.attempts,1);
+   assert.equal(options.httpOptions.timeout,45000);
+   assert.equal(request.config.maxOutputTokens,4096);
+   assert.deepEqual(request.contents,counted.contents);
+   assert.deepEqual(request.config.responseJsonSchema,counted.generationConfig.responseJsonSchema);
+   return response(data);
+  }}}),
+ });
+ assert.equal(result.status,200);
+ assert.equal(attempts,1);
+ assert.deepEqual(result.payload.imageAnalysis.preliminaryPsa.range,[9,10]);
+ assert.equal(result.payload.financialDecision.allowed,false);
+ assert.equal(result.payload.imageAnalysis.estimatedGrade,null);
+ const payload=createSavedSnapshot(result.payload);
+ const historical=readSavedSnapshot({schema_version:1,payload:JSON.parse(JSON.stringify(payload))});
+ const preview=renderReports(historical,null,{historical:true,gradingPreview:true}).upper;
+ assert.match(preview,/Estimated PSA grade: 9–10/);
+ assert.match(preview,/Uncalibrated/);
+ assert.match(preview,/PSA estimate evidence/);
+ assert.doesNotMatch(renderReports(historical,null,{historical:true}).upper,/Estimated PSA grade/);
+});
+
+test('referenced visible whitening permits a supported model range below 10 without exact deductions',()=>{
+ const data=syntheticGradeOutput();
+ mark(data,'front','corner_top_left',observed('Moderate whitening at top left.'));
+ data.grading.range=[7,9];
+ data.grading.factors[1]='front/corner_top_left/moderate';
+ const parsed=parseGeminiAnalysis(response(data),['front','back'],'pokemon',[],true);
+ assert.deepEqual(parsed.preliminaryPsa.range,[7,9]);
+ const html=renderReports({imageAnalysis:{...parsed,inspectedSides:['front','back']}},null,{gradingPreview:true}).upper;
+ assert.match(html,/Estimated PSA grade: 7–9/);
+ assert.match(html,/Moderate whitening at top left/);
+});
+
+test('optional malformed, unlinked, obscured, altered, or contradictory grading preserves identity and observations',()=>{
+ for(const mutate of [
+  data=>{data.grading={range:[11,8],factors:data.grading.factors};},
+  data=>{data.grading={range:[9,10]};},
+  data=>{data.grading='PSA 10';},
+  data=>{data.grading.factors[2]='back/wrong/favorable';},
+  data=>{data.grading.range=[10,10];},
+  data=>{data.photos[1].limitations=['sleeve','glare'];mark(data,'back','edge_top',notAssessed('Reflection obscures edge.'));},
+  data=>{mark(data,'front','corner_top_left',observed('Possible trimming.'));},
+  data=>{mark(data,'front','centering',observed('No obvious wear. Off-center border.'));},
+  data=>{mark(data,'back','surface',observed('No obvious wear, but a large crease.'));},
+ ]){
+  const data=syntheticGradeOutput();
+  mutate(data);
+  const parsed=parseGeminiAnalysis(response(data),['front','back'],'pokemon',[],true);
+  assert.equal(parsed.identifiedSubject,'Fraxure');
+  assert.equal(parsed.compactPhotoObservations.length,20);
+  assert.equal(parsed.preliminaryPsa.range,null);
+ }
+ const legacy=syntheticGradeOutput();
+ delete legacy.grading;
+ assert.equal(parseGeminiAnalysis(response(legacy),['front','back'],'pokemon',[],true).preliminaryPsa,undefined);
+});
+
+test('manual centering hints preserve PSA discretion and never set an exact grade cap',()=>{
+ assert.equal(gemMintCenteringConcern('front',[60,40]),true);
+ assert.equal(gemMintCenteringConcern('front',[56,44]),false);
+ assert.equal(gemMintCenteringConcern('back',[74,26]),false);
+ assert.equal(gemMintCenteringConcern('back',[80,20]),true);
+ assert.equal(gemMintCenteringConcern('back',[120,-20]),false);
 });

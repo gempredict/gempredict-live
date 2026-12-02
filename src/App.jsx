@@ -1,3 +1,4 @@
+import {preliminaryPsaForReport} from '../lib/preliminaryPsa.mjs';
 import {psaEstimateEligibility} from '../lib/photoCentering.mjs';
 import CatalogIdentityEvidence from './components/CatalogIdentityEvidence';
 import MarketDashboard from './components/MarketDashboard';
@@ -400,11 +401,12 @@ function EmptyState() {
   );
 }
 
-export function ResultCard({ data, index, onSave, isSaved,photos=null,completedSalesEvidence=null,demo=false,historical=false,marketContext=null }) {
+export function ResultCard({ data, index, onSave, isSaved,photos=null,completedSalesEvidence=null,demo=false,historical=false,marketContext=null,gradingPreview=false }) {
   if(!historical) data = protectFinancialReport(data);
   const view=unifiedReportPresentation(data),listings=historical?data.savedListingView:reportListings(data),hero=reportHero(data),observation=data.originalIdentityObservation||data.imageAnalysis,prefix=`gp-report-${index}`;
   const assessment=collectorGradingAssessment(data.imageAnalysis);
   const psa=data.imageAnalysis?psaEstimateEligibility(assessment):null;
+  const estimate=gradingPreview&&!demo?preliminaryPsaForReport(data.imageAnalysis):null;
   const rarity=view.fields.find(field=>field.label==='Rarity')?.value;
   const supportedRarity=rarity&&!rarity.startsWith('Unresolved')&&!rarity.startsWith('Proposed')?rarity:null;
   const [copied,setCopied]=useState(false),[shared,setShared]=useState(false),[feedback,setFeedback]=useState(null);
@@ -417,10 +419,16 @@ export function ResultCard({ data, index, onSave, isSaved,photos=null,completedS
     <header className="gp-original-header" aria-label="Card identification"><div className="gp-header-copy"><p className="gp-report-kicker">Grading Decision Report <span className="gp-beta">BETA</span></p><h2>{hero.title}</h2><p className="gp-original-subtitle">{hero.subtitle}{hero.printing?' · Proposed '+hero.printing:''}{supportedRarity?' · '+supportedRarity:''}</p><p className="gp-original-note">{view.category} · {view.identityLabel} · printing not verified</p></div></header>
     <div className="gp-original-body">
      <section className="gp-reference-panel gp-decision-panel" aria-label="Grading decision">
-      <h3>{assessment.heading}</h3>
+      {estimate?.range?<><h3>Estimated PSA grade: {estimate.range[0]===estimate.range[1]?estimate.range[0]:estimate.range.join('–')}</h3>
+       <p>Preliminary AI-assisted assessment · Uncalibrated. Professional grading may differ.</p>
+       {estimate.findings.some(row=>row.severity!=='favorable')&&<ul>{estimate.findings.filter(row=>row.severity!=='favorable').map(row=><li key={row.side+'/'+row.text}>{row.side==='front'?'Front':'Back'} · {row.text}</li>)}</ul>}
+      </>:<h3>{assessment.heading}</h3>}
       {assessment.highlights?.length>0&&<p>{assessment.highlights.join(' ')}</p>}
       <p>{assessment.next}</p>
-      {psa&&<p>{psa.explanation}</p>}
+      {!estimate?.range&&psa&&<p>{estimate?.reason==='photo_coverage'?'Additional inspection needed before estimating grade. Check both sides for obscured or uncertain areas.':
+       estimate?.reason==='manual_inspection'?'Inspect the card in hand before estimating a grade. Visible damage or possible alteration needs closer review.':
+       estimate?.reason==='inconsistent'?'The proposed grade range could not be supported by the photo findings.':
+       gradingPreview?(historical?'This saved analysis has no numerical interpretation. A new Full Analysis is optional.':'No supported numerical interpretation was returned. Use the visible condition findings below.'):psa.explanation}</p>}
      </section>
      <div className="gp-u-actions">{demo?<><button type="button" disabled>Copy Summary</button><button type="button" disabled>Save Report</button><button type="button" disabled>Share</button></>:<><button type="button" onClick={handleCopy}>{copied?'✓ Copied':'Copy Summary'}</button>{!historical&&<button type="button" onClick={()=>onSave?.(data)}>{isSaved?'✓ Saved':'Save Report'}</button>}<button type="button" onClick={handleShare}>{shared?'✓ Copied':'Share'}</button></>}</div>
      {demo?<p className="gp-source-footer">Synthetic demo — copy, saving and sharing disabled.</p>:<><div className="gp-u-feedback"><p>Was this card identification useful?</p><button type="button" onClick={()=>setFeedback('yes')}>👍 Yes</button><button type="button" onClick={()=>setFeedback('review')}>👎 Needs review</button>{feedback&&<p>{feedback==='yes'?'Thanks. Feedback recorded for this view.':'Review the identification before using it.'}</p>}</div><p className="gp-source-footer">Review the evidence and limitations before any grading, selling or submission decision.</p></>}
@@ -428,6 +436,10 @@ export function ResultCard({ data, index, onSave, isSaved,photos=null,completedS
    </div>
    <section className="gp-photo-analysis" id={prefix+'-condition'} aria-label="Condition evidence"><header className="gp-photo-analysis-header"><h3>Photo Condition Analysis <span className="gp-beta">BETA</span></h3>{demo&&<span className="gp-synthetic" aria-label="Synthetic observations">Synthetic</span>}</header><div className="gp-photo-analysis-body">
     <ConditionSnapshot data={data.imageAnalysis} demo={demo} assessment={assessment}/>
+    {estimate?.range&&<details><summary>PSA estimate evidence</summary><div className="gp-detail-body">
+      <p>Gemini photo screening · {estimate.method}. Factors reference existing regional observations.</p>
+      <ul>{estimate.findings.map(row=><li key={row.side+'/'+row.text}>{row.side==='front'?'Front':'Back'} · Model assessment: {row.severity} · {row.text}</li>)}</ul>
+    </div></details>}
     <div className="gp-identity-brief">
      <details><summary>Identity &amp; provenance details</summary><div className="gp-detail-body"><p>{reportTitle(data)}</p><p>{collectorIdentityMessage(data)}</p>{view.categoryConflict&&<p>Category needs review. Contradictory category details are excluded.</p>}<dl className="gp-u-fields">{view.fields.map(f=><div key={f.label}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl><p>{view.printingStatus}</p><VerificationStatus report={data}/><p>{identitySummary(data)}</p>{observation&&<details><summary>Original AI Observation — Unverified</summary><p>{[observation.identifiedYear,observation.identifiedBrandSet,observation.identifiedSubject,observation.identifiedCardNumber,observation.identifiedParallel].filter(Boolean).join(' · ')||'No original identity proposal retained.'}</p></details>}{data.stage==='identity'&&<IdentityResult report={data}/>}</div></details>
      {data.imageAnalysis&&!demo&&!historical&&<details><summary>Review or correct identification</summary><div className="gp-legacy-details"><IdentityReviewCard report={data}/></div></details>}
@@ -457,7 +469,7 @@ export function ResultCard({ data, index, onSave, isSaved,photos=null,completedS
 // ─── Main App ─────────────────────────────────────────────────────────────────
 const liveMarketReports=new WeakMap();
 
-export default function App({marketDashboard=null}={}) {
+export default function App({marketDashboard=null,gradingPreview=false}={}) {
   const [cardName,        setCardName]        = useState("");
   const [cardType,        setCardType]        = useState("pokemon");
   const cardTypeCurrent=useRef(cardType);cardTypeCurrent.current=cardType;
@@ -1153,7 +1165,7 @@ if (data.imageAnalysis) setImageAnalysis(protectFinancialReport(data).imageAnaly
             <span style={{fontSize:'0.8rem',color:C.inkSoft}}>Front photo required; back optional. Identification only. Analyze My Card remains the separate full scan.</span>
           </div>
           <MyCardLibrary onSession={onLibrarySession} revision={libraryRevision}
-            renderReport={(payload,reportId)=><ResultCard key={reportId} data={payload} index="library" historical
+            renderReport={(payload,reportId)=><ResultCard key={reportId} data={payload} index="library" historical gradingPreview={gradingPreview}
               marketContext={marketDashboard?{...marketDashboard,token:libraryToken,reportId}:null}/>}/>
           {libraryMessage&&<p role="status">{libraryMessage}</p>}
           <p><a href="/grading-economics">Grading Economics — manual scenario calculator</a></p>
@@ -1201,6 +1213,7 @@ if (data.imageAnalysis) setImageAnalysis(protectFinancialReport(data).imageAnaly
       <ScanDiagnostics report={saved} prominent scrollToCapture={i===0} />
       <ResultCard
         data={r}
+        gradingPreview={gradingPreview}
         photos={reportPhotos(saved)}
         marketContext={liveMarketContext(saved)}
         index={i}

@@ -834,6 +834,7 @@ if (hasTypedCardName && looksLikeJunk(cardName)) {
         if(!normalized)throw Error('ANALYSIS_NORMALIZATION_FAILED');
         const result=withCompactPhotoObservations({...normalized,photoSideUncertain:parsed.photoSideUncertain,
           compactPhotoObservations:parsed.compactPhotoObservations,
+          ...(parsed.preliminaryPsa?{preliminaryPsa:parsed.preliminaryPsa}:{}),
           ...(parsed.autographType?{observedAutographType:parsed.autographType}:{}),
           ...(parsed.foilTreatment?{observedFoilTreatment:parsed.foilTreatment}:{})});
         diagnostics?.normalized(result);
