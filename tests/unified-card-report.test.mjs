@@ -139,3 +139,27 @@ function latiasLikeReport(cleanBack=false){
   imageAnalysis:{visualEvidenceVersion:4,inspectedSides:['front','back'],compactPhotoObservations,imageLimitations:cleanBack?[]:['sleeve','glare']},
  };
 }
+
+test('saved photo summaries surface descriptive readings without granting a PSA range',()=>{
+ const report=latiasLikeReport();
+ const evidence=report.imageAnalysis.compactPhotoObservations;
+ evidence[0]={...evidence[0],text:'Top left corner: Appears sharp under available light.'};
+ const html=renderReports(report).upper;
+ const summary=html.split('<summary>Detailed Condition Findings</summary>')[0];
+ assert.match(summary,/Appears sharp under available light/);
+ assert.match(summary,/Inspect the missing or obscured areas before estimating a PSA grade/);
+ assert.match(summary,/Not assessable/);
+ assert.doesNotMatch(summary,/Estimated PSA [0-9]/);
+});
+
+test('an explicitly reported crease still leads the assessment when other regions look favorable',()=>{
+ const report=latiasLikeReport(true);
+ const rows=report.imageAnalysis.compactPhotoObservations;
+ const surface=rows.find(row=>row.side==='front'&&row.region==='surface');
+ surface.text='Lower surface: A visible crease crosses the lower border.';
+ const html=clean(renderReports(report).upper);
+ assert.match(html,/Visible condition concerns/);
+ assert.match(html,/Visible defect reported — crease/);
+ assert.match(html,/Scratches, dents or creases can work against a higher grade/);
+ assert.doesNotMatch(html,/Promising visible condition|Estimated PSA [0-9]/);
+});

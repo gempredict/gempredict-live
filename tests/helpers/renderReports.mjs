@@ -1,3 +1,4 @@
+import {centeringAxes,measurePhotoBorders,psaEstimateEligibility} from '../../lib/photoCentering.mjs';
 import {mergeLookbackBatch} from '../../lib/salesLookback.mjs';
 import {identityClaimLabels,reportCatalogIdentityEvidence} from '../../lib/catalogIdentityEvidence.mjs';
 import {extractScanSalesIdentity,scanSalesFields} from '../../lib/scanToSalesIdentity.mjs';
@@ -35,7 +36,8 @@ function components(file,bindings={},extra=''){
 const {default:CompletedSalesSection}=components('src/components/CompletedSalesSection.jsx',{completedSalesView,SALES_COHORTS});
 const {default:ReportStyle}=components('src/components/ReportStyle.jsx');
 const {default:ConditionSnapshot}=components('src/components/ConditionSnapshot.jsx',{...collector,compactFindingLabel,collectorGradingAssessment});
-const {default:ReportPhotos}=components('src/components/ReportPhotos.jsx',{useState:React.useState,useEffect:React.useEffect});
+const {default:PhotoCentering}=components('src/components/PhotoCentering.jsx',{useState:React.useState,centeringAxes,measurePhotoBorders});
+const {default:ReportPhotos}=components('src/components/ReportPhotos.jsx',{PhotoCentering,useState:React.useState,useEffect:React.useEffect});
 const {default:GradingScenarioCalculator}=components('src/components/GradingScenarioCalculator.jsx',{...economics,...feeReference,useState:React.useState});
 const {default:AtlasPanel}=components('src/components/AtlasPanel.jsx');
 const {default:ReportIdentityResult}=components('src/components/IdentityResult.jsx',{...financial,reportTitle,verificationRows,ScanDiagnostics:()=>null});
@@ -45,7 +47,7 @@ const {default:MarketDashboard}=components('src/components/MarketDashboard.jsx',
  ...marketBindings,useState:React.useState,useRef:React.useRef,useEffect:React.useEffect,
 });
 const {default:CatalogIdentityEvidence}=components('src/components/CatalogIdentityEvidence.jsx',{identityClaimLabels,reportCatalogIdentityEvidence});
-const {ResultCard,ImageAnalysisCard}=components('src/App.jsx',{MarketDashboard,CatalogIdentityEvidence,controlledCategorySubmission,IdentityResult:ReportIdentityResult,attachReportPhotos,reportPhotos,reportListings,ReportPhotos,CompletedSalesSection,ConditionSnapshot,ReportStyle,collectorGradingAssessment,reportHero,unifiedReportPresentation,GradingScenarioCalculator,...collector,safeScanFailure,conditionAssessmentLabels,...financial,identitySummary,reportTitle,verificationRows,buildGemPredictScore,AtlasPanel,useState:React.useState});
+const {ResultCard,ImageAnalysisCard}=components('src/App.jsx',{MarketDashboard,CatalogIdentityEvidence,controlledCategorySubmission,IdentityResult:ReportIdentityResult,attachReportPhotos,reportPhotos,reportListings,ReportPhotos,CompletedSalesSection,ConditionSnapshot,ReportStyle,psaEstimateEligibility,collectorGradingAssessment,reportHero,unifiedReportPresentation,GradingScenarioCalculator,...collector,safeScanFailure,conditionAssessmentLabels,...financial,identitySummary,reportTitle,verificationRows,buildGemPredictScore,AtlasPanel,useState:React.useState});
 export function renderReports(report,completedSalesEvidence=null,props={}){
  return {upper:renderToStaticMarkup(React.createElement(ResultCard,{data:report,index:0,onSave(){},isSaved:false,completedSalesEvidence,...props})),lower:renderToStaticMarkup(React.createElement(ImageAnalysisCard,{report}))};
 }
@@ -66,7 +68,7 @@ export function renderIdentityResult(report){
 export function appInteraction(bindings={}){
  const slots=[];let index=0;
  const hook=initial=>{const i=index++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return [slots[i],value=>{slots[i]=typeof value==='function'?value(slots[i]):value;}];};
- const {default:App}=components('src/App.jsx',{requireOwnerDiagnosticAccess:async()=>({enabled:true,authorized:true,conditionValidationAvailable:true,expiresAt:Date.now()+60000}),controlledCategorySubmission,attachReportPhotos,reportPhotos,reportListings,ReportPhotos,CompletedSalesSection,ConditionSnapshot,ReportStyle,collectorGradingAssessment,reportHero,unifiedReportPresentation,GradingScenarioCalculator,...collector,...financial,identitySummary,reportTitle,verificationRows,safeScanFailure,conditionAssessmentLabels,buildGemPredictScore,AtlasPanel,IdentityResult:()=>null,ScanDiagnostics:()=>null,ControlledValidation:()=>null,DemoReportAction:()=>null,MyCardLibrary:()=>null,useState:hook,useRef:initial=>hook({current:initial})[0],useEffect(){},track(){},...bindings});
+ const {default:App}=components('src/App.jsx',{requireOwnerDiagnosticAccess:async()=>({enabled:true,authorized:true,conditionValidationAvailable:true,expiresAt:Date.now()+60000}),controlledCategorySubmission,attachReportPhotos,reportPhotos,reportListings,ReportPhotos,CompletedSalesSection,ConditionSnapshot,ReportStyle,psaEstimateEligibility,collectorGradingAssessment,reportHero,unifiedReportPresentation,GradingScenarioCalculator,...collector,...financial,identitySummary,reportTitle,verificationRows,safeScanFailure,conditionAssessmentLabels,buildGemPredictScore,AtlasPanel,IdentityResult:()=>null,ScanDiagnostics:()=>null,ControlledValidation:()=>null,DemoReportAction:()=>null,MyCardLibrary:()=>null,useState:hook,useRef:initial=>hook({current:initial})[0],useEffect(){},track(){},...bindings});
  function render(){index=0;return App();}
  function nodes(root,predicate){const found=[];function walk(node){if(!node||typeof node!=='object')return;if(Array.isArray(node)){node.forEach(walk);return;}if(predicate(node))found.push(node);walk(node.props?.children);}walk(root);return found;}
  return {render,nodes};
@@ -94,14 +96,14 @@ export async function scenarioCalculatorInteraction(bindings={},props={}){
 
 export function unifiedReportInteraction(report,bindings={}){
  const slots=[];let index=0;const hook=initial=>{const i=index++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return [slots[i],v=>{slots[i]=typeof v==='function'?v(slots[i]):v;}];};
- const {ResultCard:View}=components('src/App.jsx',{controlledCategorySubmission,IdentityResult:ReportIdentityResult,...collector,...financial,attachReportPhotos,reportPhotos,reportListings,ReportPhotos,CompletedSalesSection,ConditionSnapshot,ReportStyle,collectorGradingAssessment,reportHero,unifiedReportPresentation,GradingScenarioCalculator,safeScanFailure,conditionAssessmentLabels,identitySummary,reportTitle,verificationRows,buildGemPredictScore,AtlasPanel,useState:hook,setTimeout(){},...bindings});
+ const {ResultCard:View}=components('src/App.jsx',{controlledCategorySubmission,IdentityResult:ReportIdentityResult,...collector,...financial,attachReportPhotos,reportPhotos,reportListings,ReportPhotos,CompletedSalesSection,ConditionSnapshot,ReportStyle,psaEstimateEligibility,collectorGradingAssessment,reportHero,unifiedReportPresentation,GradingScenarioCalculator,safeScanFailure,conditionAssessmentLabels,identitySummary,reportTitle,verificationRows,buildGemPredictScore,AtlasPanel,useState:hook,setTimeout(){},...bindings});
  const nodes=(root,predicate)=>{const found=[];function walk(n){if(!n||typeof n!=='object')return;if(Array.isArray(n)){n.forEach(walk);return;}if(predicate(n))found.push(n);walk(n.props?.children);}walk(root);return found;};
  return {render(props={}){index=0;return View({data:report,index:0,onSave(){},isSaved:false,...props});},nodes};
 }
 
 export function photoInteraction(photos,bindings={}){
  const slots=[];let index=0,effect;const useState=initial=>{const i=index++;if(!(i in slots))slots[i]=initial;return [slots[i],v=>{slots[i]=typeof v==='function'?v(slots[i]):v;}];};
- const {default:View}=components('src/components/ReportPhotos.jsx',{useState,useEffect:fn=>{effect=fn;},...bindings});
+ const {default:View}=components('src/components/ReportPhotos.jsx',{PhotoCentering,useState,useEffect:fn=>{effect=fn;},...bindings});
  const nodes=(root,p)=>{const out=[];const walk=n=>{if(!n||typeof n!=='object')return;if(Array.isArray(n)){n.forEach(walk);return;}if(p(n))out.push(n);walk(n.props?.children);};walk(root);return out;};
  return {render(){index=0;return View({photos});},effect(){return effect();},nodes};
 }

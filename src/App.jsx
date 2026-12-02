@@ -1,3 +1,4 @@
+import {psaEstimateEligibility} from '../lib/photoCentering.mjs';
 import CatalogIdentityEvidence from './components/CatalogIdentityEvidence';
 import MarketDashboard from './components/MarketDashboard';
 import MyCardLibrary from './components/MyCardLibrary';
@@ -403,6 +404,7 @@ export function ResultCard({ data, index, onSave, isSaved,photos=null,completedS
   if(!historical) data = protectFinancialReport(data);
   const view=unifiedReportPresentation(data),listings=historical?data.savedListingView:reportListings(data),hero=reportHero(data),observation=data.originalIdentityObservation||data.imageAnalysis,prefix=`gp-report-${index}`;
   const assessment=collectorGradingAssessment(data.imageAnalysis);
+  const psa=data.imageAnalysis?psaEstimateEligibility(assessment):null;
   const rarity=view.fields.find(field=>field.label==='Rarity')?.value;
   const supportedRarity=rarity&&!rarity.startsWith('Unresolved')&&!rarity.startsWith('Proposed')?rarity:null;
   const [copied,setCopied]=useState(false),[shared,setShared]=useState(false),[feedback,setFeedback]=useState(null);
@@ -418,6 +420,7 @@ export function ResultCard({ data, index, onSave, isSaved,photos=null,completedS
       <h3>{assessment.heading}</h3>
       {assessment.highlights?.length>0&&<p>{assessment.highlights.join(' ')}</p>}
       <p>{assessment.next}</p>
+      {psa&&<p>{psa.explanation}</p>}
      </section>
      <div className="gp-u-actions">{demo?<><button type="button" disabled>Copy Summary</button><button type="button" disabled>Save Report</button><button type="button" disabled>Share</button></>:<><button type="button" onClick={handleCopy}>{copied?'✓ Copied':'Copy Summary'}</button>{!historical&&<button type="button" onClick={()=>onSave?.(data)}>{isSaved?'✓ Saved':'Save Report'}</button>}<button type="button" onClick={handleShare}>{shared?'✓ Copied':'Share'}</button></>}</div>
      {demo?<p className="gp-source-footer">Synthetic demo — copy, saving and sharing disabled.</p>:<><div className="gp-u-feedback"><p>Was this card identification useful?</p><button type="button" onClick={()=>setFeedback('yes')}>👍 Yes</button><button type="button" onClick={()=>setFeedback('review')}>👎 Needs review</button>{feedback&&<p>{feedback==='yes'?'Thanks. Feedback recorded for this view.':'Review the identification before using it.'}</p>}</div><p className="gp-source-footer">Review the evidence and limitations before any grading, selling or submission decision.</p></>}
