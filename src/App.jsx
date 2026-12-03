@@ -1,4 +1,4 @@
-import {preliminaryPsaForReport} from '../lib/preliminaryPsa.mjs';
+import {practicalDamageFindings, preliminaryPsaForReport} from '../lib/preliminaryPsa.mjs';
 import {psaEstimateEligibility} from '../lib/photoCentering.mjs';
 import CatalogIdentityEvidence from './components/CatalogIdentityEvidence';
 import MarketDashboard from './components/MarketDashboard';
@@ -407,6 +407,8 @@ export function ResultCard({ data, index, onSave, isSaved,photos=null,completedS
   const assessment=collectorGradingAssessment(data.imageAnalysis);
   const psa=data.imageAnalysis?psaEstimateEligibility(assessment):null;
   const estimate=gradingPreview&&!demo?preliminaryPsaForReport(data.imageAnalysis):null;
+  const significant=gradingPreview&&!demo?practicalDamageFindings(data.imageAnalysis):[];
+  const materialAreas=[...new Set(significant.map(row=>row.attribute))];
   const rarity=view.fields.find(field=>field.label==='Rarity')?.value;
   const supportedRarity=rarity&&!rarity.startsWith('Unresolved')&&!rarity.startsWith('Proposed')?rarity:null;
   const [copied,setCopied]=useState(false),[shared,setShared]=useState(false),[feedback,setFeedback]=useState(null);
@@ -421,13 +423,16 @@ export function ResultCard({ data, index, onSave, isSaved,photos=null,completedS
      <section className="gp-reference-panel gp-decision-panel" aria-label="Grading decision">
       {estimate?.range?<><h3>Estimated PSA grade: {estimate.range[0]===estimate.range[1]?estimate.range[0]:estimate.range.join('–')}</h3>
        <p>Preliminary AI-assisted assessment · Uncalibrated. Professional grading may differ.</p>
-       {estimate.findings.some(row=>row.severity!=='favorable')&&<ul>{estimate.findings.filter(row=>row.severity!=='favorable').map(row=><li key={row.side+'/'+row.text}>{row.side==='front'?'Front':'Back'} · {row.text}</li>)}</ul>}
-      </>:<h3>{assessment.heading}</h3>}
+       {estimate.findings.some(row=>row.severity!=='favorable')&&<ul>{estimate.findings.filter(row=>row.severity!=='favorable').slice(0,4).map(row=><li key={row.side+'/'+row.text}>{row.side==='front'?'Front':'Back'} · {row.text}</li>)}</ul>}
+       {!!estimate.limitations?.length&&<p>Photo qualifications · Reported localized {estimate.limitations.join(' and ')}. Inspect those areas and centering in hand.</p>}
+      </>:<h3>{significant.length?'Significant condition concerns':assessment.heading}</h3>}
+      {!estimate?.range&&significant.length>0&&<p>Reported damage in {materialAreas.join(', ')} could materially reduce grading potential if confirmed. {significant[0].text}</p>}
       {assessment.highlights?.length>0&&<p>{assessment.highlights.join(' ')}</p>}
       <p>{assessment.next}</p>
-      {!estimate?.range&&psa&&<p>{estimate?.reason==='photo_coverage'?'Additional inspection needed before estimating grade. Check both sides for obscured or uncertain areas.':
+      {!estimate?.range&&psa&&<p>{['photo_coverage','photographic_limitations'].includes(estimate?.reason)?'Additional inspection needed before estimating grade. Check both sides for obscured or uncertain areas.':
        estimate?.reason==='manual_inspection'?'Inspect the card in hand before estimating a grade. Visible damage or possible alteration needs closer review.':
-       estimate?.reason==='inconsistent'?'The proposed grade range could not be supported by the photo findings.':
+       estimate?.reason==='authenticity'?'Have the alteration or authenticity concern inspected professionally before relying on a grade estimate.':
+       ['inconsistent','material_damage_conflict','insufficient_precision','malformed_grading'].includes(estimate?.reason)?'The proposed grade range could not be supported by the photo findings.':
        gradingPreview?(historical?'This saved analysis has no numerical interpretation. A new Full Analysis is optional.':'No supported numerical interpretation was returned. Use the visible condition findings below.'):psa.explanation}</p>}
      </section>
      <div className="gp-u-actions">{demo?<><button type="button" disabled>Copy Summary</button><button type="button" disabled>Save Report</button><button type="button" disabled>Share</button></>:<><button type="button" onClick={handleCopy}>{copied?'✓ Copied':'Copy Summary'}</button>{!historical&&<button type="button" onClick={()=>onSave?.(data)}>{isSaved?'✓ Saved':'Save Report'}</button>}<button type="button" onClick={handleShare}>{shared?'✓ Copied':'Share'}</button></>}</div>

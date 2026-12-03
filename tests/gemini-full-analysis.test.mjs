@@ -1,3 +1,4 @@
+import {practicalPsaBranch, practicalPsaMethod} from '../lib/preliminaryPsa.mjs';
 import {gemMintCenteringConcern, preliminaryPsaBranch} from '../lib/preliminaryPsa.mjs';
 import {createSavedSnapshot,readSavedSnapshot} from '../lib/savedReportSnapshot.mjs';
 import { retainSportsVisionEvidence } from '../lib/visionResponsePolicy.mjs';
@@ -652,4 +653,87 @@ test('recovery cannot turn a conflicting clear core reading into verified eviden
  data.observations=data.observations.filter(row=>row.side!=='back');
  assert.throws(()=>parseGeminiAnalysis(response(data),['front','back'],'pokemon',[],true),
   {geminiValidationRule:'uncertain_side_has_evidence'});
+});
+
+function damagedPracticalOutput(){
+ const data=syntheticGradeOutput();
+ for(const row of data.observations){
+  if(row.region.startsWith('corner'))row.evidence='Significant corner whitening and rounding.';
+  if(row.region.startsWith('edge'))row.evidence='Edge chipping and paper fraying.';
+ }
+ mark(data,'back','centering',observed('Slight perspective, borders still visible.'));
+ mark(data,'front','surface',observed('Prominent crease; minor glare, surface still visible.'));
+ data.observations.push({side:'front',region:'surface',location:'upper left',...observed('Second prominent crease.')});
+ data.photos[0].limitations=['glare'];
+ data.photos[1].limitations=['perspective'];
+ data.grading={range:[1,5],factors:['back/centering/favorable','front/corner_top_left/material','back/edge_top/moderate','front/surface/material']};
+ return data;
+}
+
+test('practical screen on the new protected branch saves a lower range despite many defects and qualified localized glare',async()=>{
+ const host='gempredict-live-unit123.vercel.app',headers={host,origin:'https://'+host};
+ const configuration={...env,...diagnosticsEnv,VERCEL_URL:host,VERCEL_GIT_COMMIT_REF:practicalPsaBranch,GEMPREDICT_FULL_ANALYSIS_CLAUDE_ROLLBACK:'false'};
+ headers.cookie=authorizeDiagnosticOwner({headers,method:'POST'},configuration.GEMPREDICT_SCAN_DIAGNOSTICS_OWNER_KEY,configuration).split(';')[0];
+ let attempts=0;
+ const result=await runScan({env:configuration,headers,frontBytes:front,backBytes:front,items:[],fields:{cardType:'pokemon'},
+  geminiCountFetch:countFetch,geminiClient:()=>({models:{async generateContent(request){
+   attempts++;
+   assert.equal(request.config.maxOutputTokens,4096);
+   assert.match(request.contents[0].parts.at(-1).text,/Evident damage can support a low range/);
+   return response(damagedPracticalOutput());
+  }}}),
+ });
+ assert.equal(result.status,200);
+ assert.equal(attempts,1);
+ assert.equal(result.payload.imageAnalysis.preliminaryPsa.method,practicalPsaMethod);
+ assert.deepEqual(result.payload.imageAnalysis.preliminaryPsa.range,[1,5]);
+ assert.equal(result.payload.financialDecision.allowed,false);
+ const historical=readSavedSnapshot({schema_version:1,payload:JSON.parse(JSON.stringify(createSavedSnapshot(result.payload)))});
+ const report=renderReports(historical,null,{historical:true,gradingPreview:true}).upper;
+ assert.match(report,/Estimated PSA grade: 1–5/);
+ assert.match(report,/Second prominent crease/);
+ assert.match(report,/Reported localized glare and perspective/);
+ const ticket=readDiagnosticTicket({headers,method:'POST'},result.responseHeaders[TICKET_HEADER],result.responseHeaders[SCAN_HEADER],configuration);
+ assert.equal(ticket.grading.proposalStatus,'proposed');
+ for(const field of ['proposedRange','serverRange','normalizedRange','reportEligibleRange'])assert.deepEqual(ticket.grading[field],[1,5]);
+ assert.equal(ticket.grading.reportStatus,'eligible_to_display');
+ assert.equal(ticket.grading.coverage.front.apparent,11);
+ assert.doesNotMatch(JSON.stringify(ticket.grading),/prominent crease/);
+});
+
+test('practical grade diagnostics distinguish missing, abstained, invalid, clean and withheld proposals',()=>{
+ const cases=[
+  ['missing',null,data=>{delete data.grading;}],
+  ['abstained','model_abstained',data=>{data.grading={concern:'private-abstention-marker'};}],
+  ['malformed','malformed_grading',data=>{data.grading={range:[0,15]};}],
+  ['proposed',null,()=>{}],
+  ['proposed','insufficient_precision',data=>{data.grading.range=[1,10];}],
+  ['proposed','authenticity',data=>{mark(data,'back','surface',observed('Evidence of recolored printing.'));}],
+  ['proposed','photo_coverage',data=>{data.photos[1].limitations=['sleeve','glare','blur'];mark(data,'back','surface',notAssessed('Reflection obscures surface.'));}],
+  ['proposed','photo_coverage',data=>{mark(data,'back','corner_top_left',notAssessed('Holder obscures corner.'));}],
+  ['proposed','photographic_limitations',data=>{data.grading.range=[5,8];data.photos[1].limitations=['glare'];}],
+  ['proposed',null,data=>{mark(data,'back','surface',observed('No evidence of trimming. Check for restoration.'));}],
+ ];
+ for(const [status,reason,mutate] of cases){
+  const data=syntheticGradeOutput();mutate(data);
+  let diagnostic;
+  const result=parseGeminiAnalysis(response(data),['front','back'],'pokemon',[],2,undefined,value=>{diagnostic=value;});
+  assert.equal(diagnostic.proposalStatus,status);
+  assert.equal(diagnostic.reason,reason);
+  assert.equal(diagnostic.serverStatus,status==='proposed'&&!reason?'accepted':'withheld');
+  assert.equal(result.compactPhotoObservations.length,20);
+  assert.doesNotMatch(JSON.stringify(diagnostic),/private-abstention-marker|restoration/);
+ }
+});
+
+test('significant physical damage blocks inconsistent high grades while retaining useful partial findings',()=>{
+ const data=damagedPracticalOutput();
+ data.photos.forEach(photo=>{photo.limitations=[];});
+ data.grading.range=[8,9];
+ const parsed=parseGeminiAnalysis(response(data),['front','back'],'pokemon',[],2);
+ assert.equal(parsed.preliminaryPsa.reason,'material_damage_conflict');
+ const html=renderReports({imageAnalysis:{...parsed,inspectedSides:['front','back']}},null,{gradingPreview:true}).upper;
+ assert.match(html,/Significant condition concerns/);
+ assert.match(html,/could materially reduce grading potential/);
+ assert.doesNotMatch(html,/Estimated PSA grade/);
 });

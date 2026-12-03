@@ -836,6 +836,7 @@ if (hasTypedCardName && looksLikeJunk(cardName)) {
           compactPhotoObservations:parsed.compactPhotoObservations,
           ...(parsed.identityReadingsIncomplete?{identityReadingsIncomplete:true}:{}),
           ...(parsed.preliminaryPsa?{preliminaryPsa:parsed.preliminaryPsa}:{}),
+          ...(parsed.gradingPhotoLimits?{gradingPhotoLimits:parsed.gradingPhotoLimits}:{}),
           ...(parsed.autographType?{observedAutographType:parsed.autographType}:{}),
           ...(parsed.foilTreatment?{observedFoilTreatment:parsed.foilTreatment}:{})});
         diagnostics?.normalized(result);
