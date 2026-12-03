@@ -423,7 +423,8 @@ test('Gemini parser classifies invalid response rules without retaining failed v
   ['identity_reading_length',data=>{data.identity.readings[0].text='x'.repeat(81);}],
   ['reading_side',data=>{data.identity.readings[0].side='private-marker';}],
   ['sports_collector_number',data=>{data.identity.readings.find(row=>row.field==='cardNumber').text='private-marker';}],
-  ['identity_reading',data=>{data.identity.readings[0].area='private-marker';}],
+  ['identity_schema',data=>{data.identity.readings[0].area=null;}],
+  ['identity_reading_unsafe_text',data=>{data.identity.readings[0].text='https://private-marker.invalid/';}],
   ['photo_side_coverage',data=>{data.photos[1].side='front';}],
   ['observation_side',data=>{data.observations[0].side='private-marker';}],
   ['observation_status',data=>{data.observations[0].status='private-marker';}],
@@ -597,4 +598,58 @@ test('manual centering hints preserve PSA discretion and never set an exact grad
  assert.equal(gemMintCenteringConcern('back',[74,26]),false);
  assert.equal(gemMintCenteringConcern('back',[80,20]),true);
  assert.equal(gemMintCenteringConcern('back',[120,-20]),false);
+});
+
+test('recoverable reading metadata is isolated while grading, condition and valid literal readings survive',()=>{
+ const data=syntheticGradeOutput();
+ data.identity.readings.push({field:'copyrightYear',text:'2019',side:'back',certainty:'clear',area:'unsupported-area-marker'});
+ data.identity.readings.push({field:'foilMark',text:'printing-note-marker',side:'front',certainty:'unsupported-certainty-marker',area:'body_text'});
+ const counts=[];
+ const parsed=parseGeminiAnalysis(response(data),['front','back'],'pokemon',[],true,reasons=>counts.push(...reasons));
+ assert.deepEqual(counts,['unsupported_area','unsupported_certainty']);
+ assert.deepEqual(parsed.identityReadings.map(row=>row.field),['subject','cardNumber']);
+ assert.equal(parsed.identityReadingsIncomplete,undefined);
+ assert.equal(parsed.compactPhotoObservations.length,20);
+ assert.deepEqual(parsed.preliminaryPsa.range,[9,10]);
+ assert.doesNotMatch(JSON.stringify(parsed),/unsupported-area-marker|printing-note-marker|unsupported-certainty-marker/);
+});
+
+test('recovery preserves unresolved core identity and exposes only bounded reason codes to the owner',async()=>{
+ const host='gempredict-live-unit123.vercel.app',headers={host,origin:'https://'+host};
+ const configuration={...env,...diagnosticsEnv,VERCEL_URL:host,VERCEL_GIT_COMMIT_REF:preliminaryPsaBranch,GEMPREDICT_FULL_ANALYSIS_CLAUDE_ROLLBACK:'false'};
+ headers.cookie=authorizeDiagnosticOwner({headers,method:'POST'},configuration.GEMPREDICT_SCAN_DIAGNOSTICS_OWNER_KEY,configuration).split(';')[0];
+ const data=syntheticGradeOutput();
+ data.identity.readings.find(row=>row.field==='cardNumber').text='discarded-transcription-marker';
+ const attempts=[];
+ const result=await runScan({env:configuration,headers,frontBytes:front,backBytes:front,fields:{cardType:'pokemon'},
+  geminiCountFetch:countFetch,geminiClient:()=>({models:{async generateContent(){attempts.push(1);return response(data);}}}),
+ });
+ assert.equal(result.status,200);
+ assert.equal(attempts.length,1);
+ assert.equal(result.payload.imageAnalysis.identityReadingsIncomplete,true);
+ assert.equal(result.payload.imageAnalysis.compactPhotoObservations.length,20);
+ assert.deepEqual(result.payload.imageAnalysis.preliminaryPsa.range,[9,10]);
+ assert.equal(result.payload.identityReviewToken,null);
+ assert.equal(result.payload.financialDecision.allowed,false);
+ assert.notEqual(result.payload.pokemonIdentityStatus?.catalogVerified,true);
+ assert.ok(result.payload.scanNotices.some(notice=>notice.code==='VERIFICATION_UNRESOLVED'));
+ assert.match(renderReports(result.payload,null,{gradingPreview:true}).upper,/Identity needs review/);
+ assert.equal(result.metrics.catalog,0);
+ assert.deepEqual(result.metrics.internal,[]);
+ assert.doesNotMatch(JSON.stringify(result.payload),/discarded-transcription-marker|geminiReadingRejections/);
+ const ticket=readDiagnosticTicket({headers,method:'POST'},result.responseHeaders[TICKET_HEADER],result.responseHeaders[SCAN_HEADER],configuration);
+ assert.deepEqual(ticket.geminiReadingRejections,{count:1,reasons:['collector_number_format']});
+ assert.equal(ticket.visionStatus,'normalized');
+ assert.doesNotMatch(JSON.stringify(ticket),/discarded-transcription-marker/);
+});
+
+test('recovery cannot turn a conflicting clear core reading into verified evidence or hide invalid side provenance',()=>{
+ const data=syntheticGradeOutput();
+ data.identity.readings.push({...data.identity.readings[0],text:'Different card',area:'unsupported-area-marker'});
+ assert.equal(parseGeminiAnalysis(response(data),['front','back'],'pokemon',[],true).identityReadingsIncomplete,true);
+ data.identity.readings.at(-1).side='back';
+ data.photos[1].status='uncertain';
+ data.observations=data.observations.filter(row=>row.side!=='back');
+ assert.throws(()=>parseGeminiAnalysis(response(data),['front','back'],'pokemon',[],true),
+  {geminiValidationRule:'uncertain_side_has_evidence'});
 });
