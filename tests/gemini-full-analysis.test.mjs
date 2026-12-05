@@ -1,3 +1,5 @@
+import {collectorGradeBranch,collectorGradeMethod} from '../lib/collectorGrade.mjs';
+import {practicalDamageFindings} from '../lib/preliminaryPsa.mjs';
 import {tentativePsaBranch,tentativePsaMethod} from '../lib/preliminaryPsa.mjs';
 import {practicalPsaBranch, practicalPsaMethod} from '../lib/preliminaryPsa.mjs';
 import {gemMintCenteringConcern, preliminaryPsaBranch} from '../lib/preliminaryPsa.mjs';
@@ -819,4 +821,108 @@ test('v3 keeps preliminary estimates and withholds unsupported tentative ranges 
  })))});
  assert.equal(saved.imageAnalysis.preliminaryPsa.level,'preliminary');
  assert.match(renderReports(saved,null,{historical:true,gradingPreview:true}).upper,/Estimated PSA grade: 9–10/);
+});
+
+function collectorFixture(scope='overall'){
+ const data=syntheticGradeOutput();
+ data.grading={scope,range:[8,9],summary:'The photographed areas appear generally clean.',next:'Inspect the card under even light.',
+  traits:[
+   {area:'centering',status:'favorable',text:'Borders appear approximately 55/45.'},
+   {area:'corners',status:'favorable',text:'No obvious fraying or denting.'},
+   {area:'edges',status:'favorable',text:'No significant whitening.'},
+   {area:'surface',status:'favorable',text:'No visible scratches.'},
+  ]};
+ // The new assessment intentionally does not require exhausting every region.
+ data.observations=data.observations.filter(row=>['corner_top_left','edge_top','centering','surface'].includes(row.region));
+ if(scope==='front'||scope==='back'){
+  data.photos=data.photos.filter(row=>row.side===scope);
+  data.observations=data.observations.filter(row=>row.side===scope);
+  data.identity.readings=data.identity.readings.filter(row=>row.side===scope);
+ }
+ return data;
+}
+
+test('Phase 6C contextual estimates work without exhaustive regions and negated defects never become significant',()=>{
+ for(const kind of ['clean','moderate','heavy']){
+  const data=collectorFixture();
+  if(kind==='moderate'){
+   data.photos[0].limitations=['glare','perspective'];
+   data.grading.traits[1]={area:'corners',status:'visible',text:'Minor whitening on the visible corner.'};
+   mark(data,'front','corner_top_left',observed('Minor whitening on the corner.'));
+   data.grading.range=[7,9];
+  }
+  if(kind==='heavy'){
+   data.grading.traits[3]={area:'surface',status:'significant',text:'Prominent crease across the face.'};
+   mark(data,'front','surface',observed('Prominent crease across the face.'));
+   data.grading.range=[1,3];
+  }
+  if(kind==='clean'){
+   data.grading.range=[9,10];
+   mark(data,'back','corner_top_left',observed('No obvious fraying or denting; corners appear clean.'));
+  }
+  const parsed=parseGeminiAnalysis(response(data),['front','back'],'pokemon',[],4);
+  assert.deepEqual(parsed.preliminaryPsa.range,data.grading.range);
+  assert.equal(parsed.preliminaryPsa.method,collectorGradeMethod);
+  const report={imageAnalysis:{...parsed,inspectedSides:['front','back']}};
+  const html=renderReports(report,null,{gradingPreview:true}).upper;
+  assert.match(html,new RegExp('Estimated PSA grade: '+data.grading.range.join('–')));
+  assert.match(html,/Approximate visual estimate/);
+  assert.match(html,/Inspect next/);
+  assert.doesNotMatch(html,/Significant condition concerns/);
+  if(kind==='clean')assert.deepEqual(practicalDamageFindings(report.imageAnalysis),[]);
+ }
+});
+
+test('back-only upload retains the real side through one provider attempt and the saved partial report',async()=>{
+ const host='gempredict-live-unit123.vercel.app',headers={host,origin:'https://'+host};
+ const configuration={...env,...diagnosticsEnv,VERCEL_URL:host,VERCEL_GIT_COMMIT_REF:collectorGradeBranch,GEMPREDICT_FULL_ANALYSIS_CLAUDE_ROLLBACK:'false'};
+ headers.cookie=authorizeDiagnosticOwner({headers,method:'POST'},configuration.GEMPREDICT_SCAN_DIAGNOSTICS_OWNER_KEY,configuration).split(';')[0];
+ let attempts=0,counted;
+ const result=await runScan({env:configuration,headers,front:false,backBytes:front,items:[],fields:{cardType:'pokemon',mode:'full'},
+  geminiCountFetch:async(_url,options)=>{counted=JSON.parse(options.body).generateContentRequest;return Response.json({totalTokens:2500});},
+  geminiClient:options=>({models:{async generateContent(request){
+   attempts++;
+   assert.equal(options.httpOptions.retryOptions.attempts,1);
+   assert.equal(request.config.maxOutputTokens,4096);
+   assert.equal(request.contents[0].parts[0].text,'Expected back photo:');
+   assert.deepEqual(request.contents,counted.contents);
+   assert.ok(request.config.responseJsonSchema.properties.grading.properties.traits);
+   return response(collectorFixture('back'));
+  }}}),
+ });
+ assert.equal(result.status,200);
+ assert.equal(attempts,1);
+ assert.deepEqual(result.payload.imageAnalysis.inspectedSides,['back']);
+ assert.equal(result.payload.imageAnalysis.preliminaryPsa.scope,'back');
+ assert.equal(result.payload.financialDecision.allowed,false);
+ assert.deepEqual(result.metrics.internal,[]);
+ const saved=readSavedSnapshot({schema_version:1,payload:JSON.parse(JSON.stringify(createSavedSnapshot(result.payload)))});
+ const html=renderReports(saved,null,{historical:true,gradingPreview:true}).upper;
+ assert.match(html,/Back-only condition screening: 8–9/);
+ assert.match(html,/No overall card grade/);
+ assert.doesNotMatch(html,/Estimated PSA grade/);
+ const ticket=readDiagnosticTicket({headers,method:'POST'},result.responseHeaders[TICKET_HEADER],result.responseHeaders[SCAN_HEADER],configuration);
+ assert.equal(ticket.grading.scope,'back');
+ assert.deepEqual(ticket.grading.reportEligibleRange,[8,9]);
+});
+
+test('partial and invalid proposals cannot claim an overall grade or discard valid regional analysis',()=>{
+ for(const change of [
+  d=>{d.grading.scope='overall';},
+  d=>{d.grading.range=[0,10];},
+  d=>{d.grading.traits[1].status='significant';},
+  d=>{d.grading.concern='authenticity';},
+  d=>{d.grading.summary='Guaranteed profit';},
+  d=>{mark(d,'front','surface',notAssessed('Glare obscures surface.'));},
+  d=>{mark(d,'front','surface',observed('A deep crease across the card.'));},
+ ]){
+  const data=collectorFixture('front');change(data);
+  const parsed=parseGeminiAnalysis(response(data),['front'],'pokemon',[],4);
+  assert.equal(parsed.compactPhotoObservations.length,4);
+  assert.equal(parsed.preliminaryPsa.range,null);
+ }
+ const d=collectorFixture('front');
+ d.grading.scope='insufficient';delete d.grading.range;d.grading.summary='The holder obscures the overall condition.';
+ const parsed=parseGeminiAnalysis(response(d),['front'],'pokemon',[],4);
+ assert.match(renderReports({imageAnalysis:{...parsed,inspectedSides:['front']}},null,{gradingPreview:true}).upper,/photo evidence does not support a numerical range/);
 });

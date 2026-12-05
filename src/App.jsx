@@ -1,3 +1,4 @@
+import {collectorGradeMethod} from '../lib/collectorGrade.mjs';
 import {practicalDamageFindings, preliminaryPsaForReport} from '../lib/preliminaryPsa.mjs';
 import {psaEstimateEligibility} from '../lib/photoCentering.mjs';
 import CatalogIdentityEvidence from './components/CatalogIdentityEvidence';
@@ -407,6 +408,8 @@ export function ResultCard({ data, index, onSave, isSaved,photos=null,completedS
   const assessment=collectorGradingAssessment(data.imageAnalysis);
   const psa=data.imageAnalysis?psaEstimateEligibility(assessment):null;
   const estimate=gradingPreview&&!demo?preliminaryPsaForReport(data.imageAnalysis):null;
+  const collector=estimate?.method===collectorGradeMethod&&estimate.traits?estimate:null;
+  const partial=collector&&['front','back'].includes(collector.scope)?collector.scope:null;
   const significant=gradingPreview&&!demo?practicalDamageFindings(data.imageAnalysis):[];
   const materialAreas=[...new Set(significant.map(row=>row.attribute))];
   const rarity=view.fields.find(field=>field.label==='Rarity')?.value;
@@ -421,15 +424,21 @@ export function ResultCard({ data, index, onSave, isSaved,photos=null,completedS
     <header className="gp-original-header" aria-label="Card identification"><div className="gp-header-copy"><p className="gp-report-kicker">Grading Decision Report <span className="gp-beta">BETA</span></p><h2>{hero.title}</h2><p className="gp-original-subtitle">{hero.subtitle}{hero.printing?' · Proposed '+hero.printing:''}{supportedRarity?' · '+supportedRarity:''}</p><p className="gp-original-note">{view.category} · {view.identityLabel} · printing not verified</p></div></header>
     <div className="gp-original-body">
      <section className="gp-reference-panel gp-decision-panel" aria-label="Grading decision">
-      {estimate?.range?<><h3>{estimate.level==='tentative'?'Tentative PSA grade':'Estimated PSA grade'}: {estimate.range[0]===estimate.range[1]?estimate.range[0]:estimate.range.join('–')}</h3>
+      {collector?<><h3>{collector.range?(partial?(partial==='front'?'Front-only':'Back-only')+' condition screening: ':'Estimated PSA grade: ')+collector.range.join('–'):
+        partial?(partial==='front'?'Front-only':'Back-only')+' condition assessment':'Visible condition assessment'}</h3>
+       {collector.range&&<p>{partial?'PSA-scale screen for the photographed side only. No overall card grade.':'Preliminary AI-assisted estimate · Uncalibrated. Professional grading may differ.'}</p>}
+       <p>{collector.summary}</p>
+       {collector.reason==='authenticity'?<p>Have the card checked in hand for possible alteration or authenticity concerns.</p>:
+        !collector.range&&<p>The photo evidence does not support a numerical range.</p>}
+      </>:estimate?.range?<><h3>{estimate.level==='tentative'?'Tentative PSA grade':'Estimated PSA grade'}: {estimate.range[0]===estimate.range[1]?estimate.range[0]:estimate.range.join('–')}</h3>
        <p>{estimate.level==='tentative'?'Tentative AI-assisted assessment · Photo limitations apply.':'Preliminary AI-assisted assessment.'} Uncalibrated. Professional grading may differ.</p>
        {estimate.findings.some(row=>row.severity!=='favorable')&&<ul>{estimate.findings.filter(row=>row.severity!=='favorable').slice(0,4).map(row=><li key={row.side+'/'+row.text}>{row.side==='front'?'Front':'Back'} · {row.text}</li>)}</ul>}
        {!!estimate.limitations?.length&&<p>Photo qualifications · Reported localized {estimate.limitations.join(' and ')}. Inspect those areas and centering in hand.{estimate.level==='tentative'?' Additional inspection may change this range.':''}</p>}
       </>:<h3>{significant.length?'Significant condition concerns':assessment.heading}</h3>}
-      {!estimate?.range&&significant.length>0&&<p>Reported damage in {materialAreas.join(', ')} could materially reduce grading potential if confirmed. {significant[0].text}</p>}
-      {assessment.highlights?.length>0&&<p>{assessment.highlights.join(' ')}</p>}
-      <p>{assessment.next}</p>
-      {!estimate?.range&&psa&&<p>{['photo_coverage','photographic_limitations','limitation_scope_unverified','tentative_damage_support_insufficient'].includes(estimate?.reason)?'Additional inspection needed before estimating grade. Check both sides for obscured or uncertain areas.':
+      {!collector&&!estimate?.range&&significant.length>0&&<p>Reported damage in {materialAreas.join(', ')} could materially reduce grading potential if confirmed. {significant[0].text}</p>}
+      {!collector&&assessment.highlights?.length>0&&<p>{assessment.highlights.join(' ')}</p>}
+      {!collector&&<p>{assessment.next}</p>}
+      {!collector&&!estimate?.range&&psa&&<p>{['photo_coverage','photographic_limitations','limitation_scope_unverified','tentative_damage_support_insufficient'].includes(estimate?.reason)?'Additional inspection needed before estimating grade. Check both sides for obscured or uncertain areas.':
        estimate?.reason==='manual_inspection'?'Inspect the card in hand before estimating a grade. Visible damage or possible alteration needs closer review.':
        estimate?.reason==='authenticity'?'Have the alteration or authenticity concern inspected professionally before relying on a grade estimate.':
        ['inconsistent','material_damage_conflict','insufficient_precision','malformed_grading'].includes(estimate?.reason)?'The proposed grade range could not be supported by the photo findings.':
@@ -440,8 +449,14 @@ export function ResultCard({ data, index, onSave, isSaved,photos=null,completedS
     </div>
    </div>
    <section className="gp-photo-analysis" id={prefix+'-condition'} aria-label="Condition evidence"><header className="gp-photo-analysis-header"><h3>Photo Condition Analysis <span className="gp-beta">BETA</span></h3>{demo&&<span className="gp-synthetic" aria-label="Synthetic observations">Synthetic</span>}</header><div className="gp-photo-analysis-body">
-    <ConditionSnapshot data={data.imageAnalysis} demo={demo} assessment={assessment}/>
-    {estimate?.range&&<details><summary>PSA estimate evidence</summary><div className="gp-detail-body">
+    {collector?<><div className="gp-condition-grid">{collector.traits.map(trait=><div className="gp-condition" key={trait.area}><h4>{trait.area[0].toUpperCase()+trait.area.slice(1)}</h4>
+     <p>{trait.text}{trait.area==='centering'&&/\d\s*[:/]\s*\d/.test(trait.text)?' · Approximate visual estimate.':''}</p></div>)}</div>
+     <p><strong>Inspect next</strong> · {collector.next}</p>
+     {!!data.imageAnalysis.imageLimitations?.length&&<p>Photo limitations · {data.imageAnalysis.imageLimitations.map(code=>code.replace(/_/g,' ')).join(', ')}.</p>}
+     <details><summary>Regional photo evidence</summary><ConditionSnapshot data={data.imageAnalysis} demo={demo} assessment={assessment}/></details>
+    </>:
+    <ConditionSnapshot data={data.imageAnalysis} demo={demo} assessment={assessment}/>}
+    {estimate?.range&&!collector&&<details><summary>PSA estimate evidence</summary><div className="gp-detail-body">
       {!!estimate.scopes?.length&&<ul>{estimate.scopes.map(scope=>{
        const [side,code,area,extent,impact]=scope.split('/');
        return <li key={scope}>{side==='front'?'Front':'Back'} · {area} · {extent} {code}{impact==='inspectable_uncertain'?' may affect the range':''}.</li>;
@@ -478,7 +493,7 @@ export function ResultCard({ data, index, onSave, isSaved,photos=null,completedS
 // ─── Main App ─────────────────────────────────────────────────────────────────
 const liveMarketReports=new WeakMap();
 
-export default function App({marketDashboard=null,gradingPreview=false}={}) {
+export default function App({marketDashboard=null,gradingPreview=false,collectorPreview=false}={}) {
   const [cardName,        setCardName]        = useState("");
   const [cardType,        setCardType]        = useState("pokemon");
   const cardTypeCurrent=useRef(cardType);cardTypeCurrent.current=cardType;
@@ -627,7 +642,7 @@ const emailRef    = useRef(null);
     if(controlled&&(!controlledCategorySubmission(prepared,cardTypeCurrent.current)||cardType!==cardTypeCurrent.current)){setError('Choose and confirm the current controlled card category, then prepare again. No scan submitted.');return;}
     if(controlled&&(!prepared||prepared.front!==imageFile||prepared.back!==backImageFile||prepared.version!==selectionVersions.current.front+':'+selectionVersions.current.back)){setError('Frozen preparation changed. Export and verify again.');return;}
     if(scanInFlight.current||mode==='identity'&&!imageFile)return;
-    if (loading || processingImages || photoErrors.front || photoErrors.back || (!cardName.trim() && !imageFile)) return;
+    if (loading || processingImages || photoErrors.front || photoErrors.back || (!cardName.trim() && !imageFile && !(collectorPreview&&backImageFile))) return;
     if (email && !isValidEmail(email)) { setError("Please enter a valid email address."); return; }
     scanInFlight.current=true;setActiveStage(mode);if(mode==='identity')setIdentityResult(null);
     setLoading(true); setLibraryMessage(''); setError(""); setRateLimitMsg(""); setEmailConfirm(false); setImageAnalysis(null);
@@ -635,25 +650,26 @@ const emailRef    = useRef(null);
     try {
       if(controlled||ownerValidation&&mode==='full'){
         const validationSelection=selectionVersions.current.front+':'+selectionVersions.current.back,validationCategory=cardTypeCurrent.current;
-        if(!imageFile)throw new UploadError('owner_validation_blocked','Owner validation requires a front photograph. No scan submitted.');
+        if(!imageFile&&!(collectorPreview&&mode==='full'&&backImageFile))throw new UploadError('owner_validation_blocked','Owner validation requires a front photograph. No scan submitted.');
         try{await requireOwnerDiagnosticAccess();}catch(e){throw new UploadError('owner_validation_blocked',e.message);}
         if(validationSelection!==selectionVersions.current.front+':'+selectionVersions.current.back||validationCategory!==cardTypeCurrent.current)throw new UploadError('owner_validation_blocked','Photos or category changed during the diagnostic authorization check. Review the selection before validation. No scan submitted.');
         if(controlled&&(!controlledCategorySubmission(prepared,cardTypeCurrent.current)||prepared.version!==selectionVersions.current.front+':'+selectionVersions.current.back))throw new UploadError('owner_validation_blocked','Frozen preparation changed during the authorization check. Prepare and verify again. No scan submitted.');
       }
       setFailedScanDiagnostic(null);
       let result;
-      if (imageFile) {
+      if (imageFile||(collectorPreview&&mode==='full'&&backImageFile)) {
         // Multipart/form-data when image is present
         const formData = new FormData();
         if(ownerValidation&&mode==='full')formData.append('ownerValidation','true');
         if(mode==='identity')formData.append("mode","identity");
+        if(!imageFile&&collectorPreview)formData.append("mode","full");
         if(controlled){formData.append("mode","condition-validation");formData.append("validationManifest",prepared.manifest);formData.append("validationCategorySelected",prepared.category);formData.append("validationCategoryConfirmed",prepared.confirmedCategory);formData.append("validationCategoryAttempt",prepared.confirmationAttemptId);if(prepared.validationMechanism){formData.append("validationMechanism",prepared.validationMechanism);formData.append("validationPreflightTicket",prepared.validationPreflightTicket||'');formData.append("validationSpendApproval",prepared.validationSpendApproval||'');}}
         formData.append("cardName", controlled&&prepared.validationMechanism?'':cardName.trim());
         formData.append("cardType",  controlled?prepared.category:cardType);
         formData.append("cardSet",   controlled&&prepared.validationMechanism?'':cardSet.trim());
         formData.append("condition", condition);
         if (email.trim()&&!(controlled&&prepared.validationMechanism)) formData.append("email", email.trim());
-        formData.append("image", controlled?prepared.front:imageFile);
+        if(imageFile)formData.append("image", controlled?prepared.front:imageFile);
         if (backImageFile) {
   formData.append("backImage", controlled?prepared.back:backImageFile);
 }
@@ -943,7 +959,7 @@ if (data.imageAnalysis) setImageAnalysis(protectFinancialReport(data).imageAnaly
                 <label style={labelSt}>Card Name</label>
                 <input ref={cardNameRef} value={cardName} onChange={function(e) { setCardName(e.target.value); }} onKeyDown={function(e) { if (e.key === "Enter") handleSubmit(); }} placeholder="e.g. Charizard Holo, LeBron Rookie, Black Lotus" style={inputSt} />
               </div>
-              <button onClick={()=>handleSubmit()} disabled={loading || processingImages > 0 || photoErrors.front || photoErrors.back || (!cardName.trim() && !imageFile)} style={{ padding: "0.85rem 1.75rem", background: loading || (!cardName.trim() && !imageFile) ? "#94a3b8" : C.ink, color: "#fff", border: "none", borderRadius: 12, fontSize: "1rem", fontWeight: 700, cursor: loading || (!cardName.trim() && !imageFile) ? "not-allowed" : "pointer", whiteSpace: "nowrap", minWidth: 155, display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem" }}>
+              <button onClick={()=>handleSubmit()} disabled={loading || processingImages > 0 || photoErrors.front || photoErrors.back || (!cardName.trim() && !imageFile && !(collectorPreview&&backImageFile))} style={{ padding: "0.85rem 1.75rem", background: loading || (!cardName.trim() && !imageFile && !(collectorPreview&&backImageFile)) ? "#94a3b8" : C.ink, color: "#fff", border: "none", borderRadius: 12, fontSize: "1rem", fontWeight: 700, cursor: loading || (!cardName.trim() && !imageFile && !(collectorPreview&&backImageFile)) ? "not-allowed" : "pointer", whiteSpace: "nowrap", minWidth: 155, display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem" }}>
                 {loading ? (<><span style={{ width: 18, height: 18, border: "2px solid rgba(255,255,255,0.4)", borderTopColor: "#fff", borderRadius: "50%", animation: "spin 0.7s linear infinite", flexShrink: 0 }} />Analyzing...</>) : "Analyze My Card"}
               </button>
             </div>
@@ -1170,6 +1186,7 @@ if (data.imageAnalysis) setImageAnalysis(protectFinancialReport(data).imageAnaly
           </div>
 
           <div style={{marginTop:16,display:'flex',gap:12,alignItems:'center',flexWrap:'wrap'}}>
+            {collectorPreview&&<p>Photograph the entire card in even light. Hold the camera directly above it, keep every corner in focus, and remove the holder if it is safe to do so.</p>}
             <button type="button" onClick={()=>handleSubmit('identity')} disabled={loading||processingImages>0||!!photoErrors.front||!!photoErrors.back||!imageFile} style={{padding:'0.85rem 1.75rem',borderRadius:12,border:'1px solid #d2b48c',background:C.ink,color:'#fff',fontWeight:700}}>Identify Card</button>
             <span style={{fontSize:'0.8rem',color:C.inkSoft}}>Front photo required; back optional. Identification only. Analyze My Card remains the separate full scan.</span>
           </div>

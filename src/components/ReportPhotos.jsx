@@ -1,7 +1,7 @@
 import React,{useState,useEffect} from 'react';
 import PhotoCentering from './PhotoCentering.jsx';
 export default function ReportPhotos({photos}){
- const [side,setSide]=useState('front'),[urls,setUrls]=useState({}),[failed,setFailed]=useState({});
+ const [side,setSide]=useState(photos?.front||!photos?.back?'front':'back'),[urls,setUrls]=useState({}),[failed,setFailed]=useState({});
  useEffect(()=>{const next={};for(const s of ['front','back'])if(photos?.[s] instanceof Blob&&photos[s].type==='image/jpeg')next[s]=URL.createObjectURL(photos[s]);setUrls(next);setFailed({});return ()=>Object.values(next).forEach(url=>URL.revokeObjectURL(url));},[photos]);
  const available=urls[side]&&!failed[side];
  if(!photos)return <section className="gp-report-photo gp-photo-empty" aria-label="Submitted card photographs" style={{padding:14,background:'#f5f3ee',border:'1px solid #e3e0d8',borderRadius:14,color:'#66695f'}}><p style={{fontSize:13,margin:0}}>Photo unavailable</p><details style={{fontSize:11,marginTop:8}}><summary>Photo availability</summary><p>Submitted photos are not retained in saved or restored reports. Re-upload to view them. No catalog artwork is substituted.</p></details></section>;

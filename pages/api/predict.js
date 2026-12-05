@@ -1,3 +1,4 @@
+import {collectorGradeBranch} from '../../lib/collectorGrade.mjs';
 import { createLibraryScanId, saveCompletedLibraryReport } from '../../lib/savedReportsServer.mjs';
 import { GEMINI_MODEL } from '../../lib/geminiFullAnalysis.mjs';
 import { withCompactPhotoObservations } from '../../lib/compactPhotoObservations.mjs';
@@ -175,7 +176,9 @@ async function parseRequest(req) {
           };
           const front = await readImage('image');
           const back = await readImage('backImage');
-          if (back.buffer && !front.buffer) throw new Error('Front photo required');
+          if(back.buffer&&!front.buffer&&!(process.env.VERCEL==='1'&&process.env.VERCEL_ENV==='preview'&&
+            process.env.VERCEL_GIT_COMMIT_REF===collectorGradeBranch&&flat.mode==='full'&&
+            process.env.GEMPREDICT_FULL_ANALYSIS_CLAUDE_ROLLBACK!=='true'))throw new Error('Front photo required');
           resolve({ fields: flat, imageBuffer: front.buffer, imageMimeType: front.mime, backImageBuffer: back.buffer, backImageMimeType: back.mime });
         } catch (error) { reject(error); }
         finally {
@@ -676,7 +679,8 @@ await scanDiagnostics?.images(imageBuffer,backImageBuffer);
 
   scanDiagnostics?.category(cardType);
   if(['condition-validation','condition-preflight'].includes(fields.mode))scanDiagnostics?.categorySelection(fields);
-  const hasImage = !!imageBuffer;
+  const hasImage = !!(imageBuffer||backImageBuffer);
+  const backOnly = !imageBuffer&&!!backImageBuffer;
 const hasTypedCardName = !!(cardName && cardName.trim());
 
 if (!hasTypedCardName && !hasImage) {
@@ -757,7 +761,7 @@ if (hasTypedCardName && looksLikeJunk(cardName)) {
   const diagnosticValidation=ownerValidation||['condition-validation','condition-preflight'].includes(fields.mode);
   if(diagnosticValidation){
     try{requireValidationDiagnostics(req,scanDiagnostics);}catch{return res.status(403).json({error:'Owner validation blocked: active Preview Scan Diagnostics authorization and available diagnostic capture are required. Authorize diagnostics before validation. No provider request was made.'});}
-    if(ownerValidation&&(!imageBuffer||fields.mode&&fields.mode!=='full'))return res.status(400).json({error:'Owner validation requires photographic Full Analysis. No provider request was made.'});
+    if(ownerValidation&&(!hasImage||fields.mode&&fields.mode!=='full'))return res.status(400).json({error:'Owner validation requires photographic Full Analysis. No provider request was made.'});
   }
   let conditionValidation=null;
   if(['condition-validation','condition-preflight'].includes(fields.mode)){
@@ -772,7 +776,7 @@ if (hasTypedCardName && looksLikeJunk(cardName)) {
     catch{return res.status(403).json({error:'Structured preflight requires a current owner session, Sports category and matching frozen pair. No provider request was made.'});}
   }
   if(fields.validationMechanism&&!conditionValidation)return res.status(403).json({error:'An explicit experimental mechanism requires verified controlled owner authorization. No provider request or prompt-JSON fallback was made.'});
-  const geminiPhotoAnalysis=imageBuffer&&fields.mode!=='identity'&&!claudeRollback;
+  const geminiPhotoAnalysis=hasImage&&fields.mode!=='identity'&&!claudeRollback;
   if(geminiPhotoAnalysis){
     try{requireValidationDiagnostics(req,scanDiagnostics);}
     catch{return res.status(403).json({error:'Gemini Full Analysis requires an authorized Preview Scan Diagnostics session.'});}
@@ -815,14 +819,14 @@ if (hasTypedCardName && looksLikeJunk(cardName)) {
     let analysisFailure=null;
     let analysisModelVersion=null;
 
-    if (imageBuffer) {
+    if (hasImage) {
       const analyze = claudeRollback ? fetchClaudeImageAnalysis : async (
         front, frontMime, back, backMime, _name, category, diagnostics
       ) => {
         requireValidationDiagnostics(req,diagnostics);
         const parsed = await requestGeminiAnalysis({
           images: [
-            { side: 'front', buffer: front, mimeType: frontMime },
+            ...(front ? [{ side: 'front', buffer: front, mimeType: frontMime }] : []),
             ...(back ? [{ side: 'back', buffer: back, mimeType: backMime }] : []),
           ],
           cardType: category,
@@ -830,11 +834,11 @@ if (hasTypedCardName && looksLikeJunk(cardName)) {
         });
         analysisModelVersion=parsed.modelVersion??null;
         diagnostics?.model(parsed);
-        const normalized=normaliseImageAnalysis(parsed,back?['front','back']:['front'],category);
+        const normalized=normaliseImageAnalysis(parsed,front?(back?['front','back']:['front']):['back'],category);
         if(!normalized)throw Error('ANALYSIS_NORMALIZATION_FAILED');
         const result=withCompactPhotoObservations({...normalized,photoSideUncertain:parsed.photoSideUncertain,
           compactPhotoObservations:parsed.compactPhotoObservations,
-          ...(parsed.identityReadingsIncomplete?{identityReadingsIncomplete:true}:{}),
+          ...(parsed.identityReadingsIncomplete||backOnly?{identityReadingsIncomplete:true}:{}),
           ...(parsed.preliminaryPsa?{preliminaryPsa:parsed.preliminaryPsa}:{}),
           ...(parsed.gradingPhotoLimits?{gradingPhotoLimits:parsed.gradingPhotoLimits}:{}),
           ...(parsed.autographType?{observedAutographType:parsed.autographType}:{}),
@@ -863,7 +867,7 @@ if (hasTypedCardName && looksLikeJunk(cardName)) {
 
     // A photo upload must never result in a fabricated generic-card valuation.
     // Retain the original full report behavior whenever vision actually succeeds.
-    if (imageBuffer && !imageAnalysis) {
+    if (hasImage && !imageAnalysis) {
       console.error("[GemPredict] Photo scan stopped: no usable image-analysis result");
       const failure=analysisFailure||scanFailure('ANALYSIS_NORMALIZATION_FAILED');
       return res.status(failure.status).json(failure.payload);
