@@ -1,5 +1,5 @@
 import { diagnosticDeployment } from '../lib/scanDiagnosticsAuth.mjs';
-import { preliminaryPsaBranch, practicalPsaBranch } from '../lib/preliminaryPsa.mjs';
+import { preliminaryPsaBranch, practicalPsaBranch, tentativePsaBranch } from '../lib/preliminaryPsa.mjs';
 /// GemPredict — Homepage with SEO metadata
 import Head from "next/head";
 import App from "../src/App";
@@ -8,7 +8,7 @@ import { cardApiPilotPage, collectorDashboardBranch, catalogFoundationBranch, co
 
 export function getServerSideProps({req,res}) {
   const pilot=[collectorDashboardBranch,catalogFoundationBranch,comparablesBranch,salesLookbackBranch,gradingEconomicsBranch,priceConfirmationRepairBranch,crosswalkBranch,...catalogPreviewBranches].includes(process.env.VERCEL_GIT_COMMIT_REF)?cardApiPilotPage(req):null;
-  const gradingPreview=[preliminaryPsaBranch,practicalPsaBranch].includes(process.env.VERCEL_GIT_COMMIT_REF)&&!!diagnosticDeployment(req);
+  const gradingPreview=[preliminaryPsaBranch,practicalPsaBranch,tentativePsaBranch].includes(process.env.VERCEL_GIT_COMMIT_REF)&&!!diagnosticDeployment(req);
   if (pilot||gradingPreview) res.setHeader('Cache-Control','private, no-store, max-age=0');
   return {props:{gradingPreview,marketDashboard:pilot?{today:pilot.today,earliest:pilot.earliest,catalogEvidence:[catalogFoundationBranch,comparablesBranch,salesLookbackBranch,gradingEconomicsBranch,priceConfirmationRepairBranch,crosswalkBranch,...catalogPreviewBranches].includes(process.env.VERCEL_GIT_COMMIT_REF),comparableEvidence:[comparablesBranch,salesLookbackBranch,gradingEconomicsBranch,priceConfirmationRepairBranch,crosswalkBranch,...catalogPreviewBranches].includes(process.env.VERCEL_GIT_COMMIT_REF),lookback:pilot.lookback===true,catalogStatus:catalogPreviewBranches.includes(process.env.VERCEL_GIT_COMMIT_REF)?catalogConfiguration().status:null}:null}};
 }

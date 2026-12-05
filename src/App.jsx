@@ -421,15 +421,15 @@ export function ResultCard({ data, index, onSave, isSaved,photos=null,completedS
     <header className="gp-original-header" aria-label="Card identification"><div className="gp-header-copy"><p className="gp-report-kicker">Grading Decision Report <span className="gp-beta">BETA</span></p><h2>{hero.title}</h2><p className="gp-original-subtitle">{hero.subtitle}{hero.printing?' · Proposed '+hero.printing:''}{supportedRarity?' · '+supportedRarity:''}</p><p className="gp-original-note">{view.category} · {view.identityLabel} · printing not verified</p></div></header>
     <div className="gp-original-body">
      <section className="gp-reference-panel gp-decision-panel" aria-label="Grading decision">
-      {estimate?.range?<><h3>Estimated PSA grade: {estimate.range[0]===estimate.range[1]?estimate.range[0]:estimate.range.join('–')}</h3>
-       <p>Preliminary AI-assisted assessment · Uncalibrated. Professional grading may differ.</p>
+      {estimate?.range?<><h3>{estimate.level==='tentative'?'Tentative PSA grade':'Estimated PSA grade'}: {estimate.range[0]===estimate.range[1]?estimate.range[0]:estimate.range.join('–')}</h3>
+       <p>{estimate.level==='tentative'?'Tentative AI-assisted assessment · Photo limitations apply.':'Preliminary AI-assisted assessment.'} Uncalibrated. Professional grading may differ.</p>
        {estimate.findings.some(row=>row.severity!=='favorable')&&<ul>{estimate.findings.filter(row=>row.severity!=='favorable').slice(0,4).map(row=><li key={row.side+'/'+row.text}>{row.side==='front'?'Front':'Back'} · {row.text}</li>)}</ul>}
-       {!!estimate.limitations?.length&&<p>Photo qualifications · Reported localized {estimate.limitations.join(' and ')}. Inspect those areas and centering in hand.</p>}
+       {!!estimate.limitations?.length&&<p>Photo qualifications · Reported localized {estimate.limitations.join(' and ')}. Inspect those areas and centering in hand.{estimate.level==='tentative'?' Additional inspection may change this range.':''}</p>}
       </>:<h3>{significant.length?'Significant condition concerns':assessment.heading}</h3>}
       {!estimate?.range&&significant.length>0&&<p>Reported damage in {materialAreas.join(', ')} could materially reduce grading potential if confirmed. {significant[0].text}</p>}
       {assessment.highlights?.length>0&&<p>{assessment.highlights.join(' ')}</p>}
       <p>{assessment.next}</p>
-      {!estimate?.range&&psa&&<p>{['photo_coverage','photographic_limitations'].includes(estimate?.reason)?'Additional inspection needed before estimating grade. Check both sides for obscured or uncertain areas.':
+      {!estimate?.range&&psa&&<p>{['photo_coverage','photographic_limitations','limitation_scope_unverified','tentative_damage_support_insufficient'].includes(estimate?.reason)?'Additional inspection needed before estimating grade. Check both sides for obscured or uncertain areas.':
        estimate?.reason==='manual_inspection'?'Inspect the card in hand before estimating a grade. Visible damage or possible alteration needs closer review.':
        estimate?.reason==='authenticity'?'Have the alteration or authenticity concern inspected professionally before relying on a grade estimate.':
        ['inconsistent','material_damage_conflict','insufficient_precision','malformed_grading'].includes(estimate?.reason)?'The proposed grade range could not be supported by the photo findings.':
@@ -442,6 +442,10 @@ export function ResultCard({ data, index, onSave, isSaved,photos=null,completedS
    <section className="gp-photo-analysis" id={prefix+'-condition'} aria-label="Condition evidence"><header className="gp-photo-analysis-header"><h3>Photo Condition Analysis <span className="gp-beta">BETA</span></h3>{demo&&<span className="gp-synthetic" aria-label="Synthetic observations">Synthetic</span>}</header><div className="gp-photo-analysis-body">
     <ConditionSnapshot data={data.imageAnalysis} demo={demo} assessment={assessment}/>
     {estimate?.range&&<details><summary>PSA estimate evidence</summary><div className="gp-detail-body">
+      {!!estimate.scopes?.length&&<ul>{estimate.scopes.map(scope=>{
+       const [side,code,area,extent,impact]=scope.split('/');
+       return <li key={scope}>{side==='front'?'Front':'Back'} · {area} · {extent} {code}{impact==='inspectable_uncertain'?' may affect the range':''}.</li>;
+      })}</ul>}
       <p>Gemini photo screening · {estimate.method}. Factors reference existing regional observations.</p>
       <ul>{estimate.findings.map(row=><li key={row.side+'/'+row.text}>{row.side==='front'?'Front':'Back'} · Model assessment: {row.severity} · {row.text}</li>)}</ul>
     </div></details>}

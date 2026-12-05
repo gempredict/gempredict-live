@@ -1,3 +1,4 @@
+import {tentativePsaBranch,tentativePsaMethod} from '../lib/preliminaryPsa.mjs';
 import {practicalPsaBranch, practicalPsaMethod} from '../lib/preliminaryPsa.mjs';
 import {gemMintCenteringConcern, preliminaryPsaBranch} from '../lib/preliminaryPsa.mjs';
 import {createSavedSnapshot,readSavedSnapshot} from '../lib/savedReportSnapshot.mjs';
@@ -736,4 +737,86 @@ test('significant physical damage blocks inconsistent high grades while retainin
  assert.match(html,/Significant condition concerns/);
  assert.match(html,/could materially reduce grading potential/);
  assert.doesNotMatch(html,/Estimated PSA grade/);
+});
+
+function tentativeJolteonFixture(){
+ const data=damagedPracticalOutput();
+ mark(data,'front','surface',observed('Prominent crease across glossy finish; glare in lower quadrant.'));
+ mark(data,'back','centering',observed('Subtle border imbalance and camera angle.'));
+ data.observations.push({side:'back',region:'surface',location:'upper left',...observed('Prominent crease near the corner.')});
+ data.grading.range=[1,2];
+ data.grading.scopes=['front/glare/surface/localized/inspectable_uncertain','back/perspective/centering/slight/inspectable_uncertain'];
+ return data;
+}
+
+test('protected Phase 6B.3 accepts and saves a tentative lower range without exact visibility phrases',async()=>{
+ const host='gempredict-live-unit123.vercel.app',headers={host,origin:'https://'+host};
+ const configuration={...env,...diagnosticsEnv,VERCEL_URL:host,VERCEL_GIT_COMMIT_REF:tentativePsaBranch,GEMPREDICT_FULL_ANALYSIS_CLAUDE_ROLLBACK:'false'};
+ headers.cookie=authorizeDiagnosticOwner({headers,method:'POST'},configuration.GEMPREDICT_SCAN_DIAGNOSTICS_OWNER_KEY,configuration).split(';')[0];
+ let attempts=0,counted;
+ const result=await runScan({env:configuration,headers,frontBytes:front,backBytes:front,items:[],fields:{cardType:'pokemon'},
+  geminiCountFetch:async(_url,options)=>{
+   counted=JSON.parse(options.body).generateContentRequest;
+   assert.ok(counted.generationConfig.responseJsonSchema.properties.grading.properties.scopes);
+   return Response.json({totalTokens:3709});
+  },
+  geminiClient:options=>({models:{async generateContent(request){
+   attempts++;
+   assert.equal(options.httpOptions.retryOptions.attempts,1);
+   assert.equal(request.config.maxOutputTokens,4096);
+   assert.deepEqual(request.contents,counted.contents);
+   assert.deepEqual(request.config.responseJsonSchema,counted.generationConfig.responseJsonSchema);
+   return response(tentativeJolteonFixture());
+  }}}),
+ });
+ assert.equal(result.status,200);
+ assert.equal(attempts,1);
+ assert.equal(result.payload.imageAnalysis.preliminaryPsa.method,tentativePsaMethod);
+ assert.equal(result.payload.imageAnalysis.preliminaryPsa.level,'tentative');
+ assert.equal(result.payload.financialDecision.allowed,false);
+ const historical=readSavedSnapshot({schema_version:1,payload:JSON.parse(JSON.stringify(createSavedSnapshot(result.payload)))});
+ const report=renderReports(historical,null,{historical:true,gradingPreview:true}).upper;
+ assert.match(report,/Tentative PSA grade: 1–2/);
+ assert.match(report,/Additional inspection may change this range/);
+ assert.match(report,/Prominent crease/);
+ assert.doesNotMatch(renderReports(historical,null,{historical:true}).upper,/Tentative PSA grade/);
+ const ticket=readDiagnosticTicket({headers,method:'POST'},result.responseHeaders[TICKET_HEADER],result.responseHeaders[SCAN_HEADER],configuration);
+ assert.equal(ticket.grading.tentativeEligible,true);
+ assert.equal(ticket.grading.preliminaryEligible,false);
+ assert.equal(ticket.grading.reportAssessmentLevel,'tentative');
+ assert.equal(ticket.grading.limitations.glare,'structured_inspectable_uncertain');
+ assert.equal(ticket.grading.coverage.front.apparent,11);
+ assert.equal(ticket.grading.coverage.back.apparent,11);
+ for(const field of ['proposedRange','serverRange','normalizedRange','reportEligibleRange'])assert.deepEqual(ticket.grading[field],[1,2]);
+ assert.doesNotMatch(JSON.stringify(ticket.grading),/Prominent crease/);
+});
+
+test('v3 keeps preliminary estimates and withholds unsupported tentative ranges and contradictory evidence',()=>{
+ const cases=[
+  ['limitation_scope_unverified',data=>{delete data.grading.scopes;}],
+  ['limitation_scope_unverified',data=>{data.grading.scopes[0]='back/glare/surface/localized/inspectable_uncertain';}],
+  ['photo_coverage',data=>{mark(data,'back','edge_top',notAssessed('Holder obscures edge.'));}],
+  ['photographic_limitations',data=>{data.photos[1].limitations.push('sleeve','blur');}],
+  ['material_damage_conflict',data=>{data.grading.range=[7,8];}],
+  ['tentative_damage_support_insufficient',data=>{data.grading.range=[2,5];}],
+  ['authenticity',data=>{mark(data,'back','edge_top',observed('Evidence of trimming.'));}],
+ ];
+ for(const [reason,mutate] of cases){
+  const data=tentativeJolteonFixture();mutate(data);
+  let diagnostic;
+  const parsed=parseGeminiAnalysis(response(data),['front','back'],'pokemon',[],3,undefined,d=>{diagnostic=d;});
+  assert.equal(parsed.preliminaryPsa.reason,reason);
+  assert.equal(diagnostic.preliminaryEligible,false);
+  assert.equal(diagnostic.tentativeEligible,false);
+  assert.equal(diagnostic.serverRange,null);
+  const html=renderReports({imageAnalysis:{...parsed,inspectedSides:['front','back']}},null,{gradingPreview:true}).upper;
+  assert.doesNotMatch(html,/Tentative PSA grade|Estimated PSA grade/);
+ }
+ const clean=parseGeminiAnalysis(response(syntheticGradeOutput()),['front','back'],'pokemon',[],3);
+ const saved=readSavedSnapshot({schema_version:1,payload:JSON.parse(JSON.stringify(createSavedSnapshot({
+  success:true,prediction:{cardTitle:'Synthetic clean card'},financialDecision:{allowed:false},
+  imageAnalysis:{...clean,inspectedSides:['front','back']},
+ })))});
+ assert.equal(saved.imageAnalysis.preliminaryPsa.level,'preliminary');
+ assert.match(renderReports(saved,null,{historical:true,gradingPreview:true}).upper,/Estimated PSA grade: 9–10/);
 });
