@@ -926,3 +926,64 @@ test('partial and invalid proposals cannot claim an overall grade or discard val
  const parsed=parseGeminiAnalysis(response(d),['front'],'pokemon',[],4);
  assert.match(renderReports({imageAnalysis:{...parsed,inspectedSides:['front']}},null,{gradingPreview:true}).upper,/photo evidence does not support a numerical range/);
 });
+
+test('Phase 6C recovers a supported range from optional formatting errors and persists it',async()=>{
+ const host='gempredict-live-unit123.vercel.app',headers={host,origin:'https://'+host};
+ const configuration={...env,...diagnosticsEnv,VERCEL_URL:host,VERCEL_GIT_COMMIT_REF:collectorGradeBranch,GEMPREDICT_FULL_ANALYSIS_CLAUDE_ROLLBACK:'false'};
+ headers.cookie=authorizeDiagnosticOwner({headers,method:'POST'},configuration.GEMPREDICT_SCAN_DIAGNOSTICS_OWNER_KEY,configuration).split(';')[0];
+ const data=collectorFixture();
+ data.photos[0].limitations=['glare'];
+ data.grading.summary='A descriptive line. '.repeat(12)+'But some corners are uncertain.';
+ data.grading.next={instruction:'untrusted-nested-text'};
+ data.grading.traits[0].extra='discard-extra-marker';
+ data.grading.traits[1].text='   ';
+ data.grading.traits.pop();
+ data.grading.extra='discard-extra-marker';
+ let attempts=0,requests=0;
+ const result=await runScan({env:configuration,headers,frontBytes:front,backBytes:front,items:[],fields:{cardType:'pokemon',mode:'full'},
+  geminiCountFetch:async(_url,options)=>{
+   requests++;
+   const wire=JSON.parse(options.body).generateContentRequest;
+   assert.deepEqual(wire.generationConfig.responseJsonSchema.properties.grading.required,['scope']);
+   return Response.json({totalTokens:2500});
+  },
+  geminiClient:()=>({models:{async generateContent(){attempts++;return response(data);}}}),
+ });
+ assert.equal(result.status,200);
+ assert.equal(attempts,1);
+ assert.equal(requests,1);
+ assert.deepEqual(result.payload.imageAnalysis.preliminaryPsa.range,[8,9]);
+ assert.equal(result.payload.financialDecision.allowed,false);
+ const saved=readSavedSnapshot({schema_version:1,payload:JSON.parse(JSON.stringify(createSavedSnapshot(result.payload)))});
+ const html=renderReports(saved,null,{historical:true,gradingPreview:true}).upper;
+ assert.match(html,/Estimated PSA grade: 8–9/);
+ assert.match(html,/The analysis reported uncertainty/);
+ assert.equal(attempts,1);
+ const ticket=readDiagnosticTicket({headers,method:'POST'},result.responseHeaders[TICKET_HEADER],result.responseHeaders[SCAN_HEADER],configuration);
+ assert.equal(ticket.grading.proposalStatus,'proposed');
+ assert.deepEqual(ticket.grading.reportEligibleRange,[8,9]);
+ assert.deepEqual(new Set(ticket.grading.presentationIssues),new Set([
+  'unexpected_grading_fields','traits_format','unexpected_trait_fields','trait_text_format','summary_format','next_format',
+ ]));
+ assert.doesNotMatch(JSON.stringify(ticket.grading),/discard-extra-marker|untrusted-nested-text|descriptive line/);
+ assert.doesNotMatch(JSON.stringify(saved),/discard-extra-marker|untrusted-nested-text|descriptive line/);
+});
+
+test('format recovery preserves safety and distinguishes formatting from insufficient photo evidence',()=>{
+ for(const [reason,mutate,copy] of [
+  ['scope_invalid',d=>{d.grading.scope='unsupported';},/format could not be safely interpreted/],
+  ['range_invalid',d=>{d.grading.range=[9,8];},/invalid numerical range/],
+  ['unsafe_grading_text',d=>{d.grading.next='https://private.invalid';},/format could not be safely interpreted/],
+  ['trait_conflict',d=>{d.grading.traits.push({...d.grading.traits[0],status:'limited'});},/format could not be safely interpreted/],
+  ['photo_coverage',d=>{mark(d,'back','surface',notAssessed('The holder obscures the surface.'));},/photo evidence does not support a numerical range/],
+  ['authenticity',d=>{d.grading.summary='A possible alteration is visible. '.repeat(8);},/possible alteration or authenticity/],
+  ['inconsistent',d=>{d.grading.traits[3].status='visible';d.grading.traits[3].text='A crease runs across the face. '.repeat(5);},/conflicts with the reported condition/],
+ ]){
+  const d=collectorFixture();mutate(d);
+  let diagnostic;
+  const parsed=parseGeminiAnalysis(response(d),['front','back'],'pokemon',[],4,undefined,value=>{diagnostic=value;});
+  assert.equal(parsed.preliminaryPsa.range,null);
+  assert.equal(diagnostic.reason,reason);
+  assert.match(renderReports({imageAnalysis:{...parsed,inspectedSides:['front','back']}},null,{gradingPreview:true}).upper,copy);
+ }
+});

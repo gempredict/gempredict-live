@@ -427,9 +427,12 @@ export function ResultCard({ data, index, onSave, isSaved,photos=null,completedS
       {collector?<><h3>{collector.range?(partial?(partial==='front'?'Front-only':'Back-only')+' condition screening: ':'Estimated PSA grade: ')+collector.range.join('–'):
         partial?(partial==='front'?'Front-only':'Back-only')+' condition assessment':'Visible condition assessment'}</h3>
        {collector.range&&<p>{partial?'PSA-scale screen for the photographed side only. No overall card grade.':'Preliminary AI-assisted estimate · Uncalibrated. Professional grading may differ.'}</p>}
-       <p>{collector.summary}</p>
+       {collector.summary&&<p>{collector.summary}</p>}
+       {collector.presentationUncertainty&&<p>The analysis reported uncertainty. Review the regional photo findings.</p>}
        {collector.reason==='authenticity'?<p>Have the card checked in hand for possible alteration or authenticity concerns.</p>:
-        !collector.range&&<p>The photo evidence does not support a numerical range.</p>}
+        !collector.range&&<p>{collector.reason==='range_invalid'?'The grading response contained an invalid numerical range.':
+         collector.reason==='inconsistent'?'The proposed range conflicts with the reported condition.':
+         collector.reason==='model_abstained'?'The analysis did not propose a numerical range.':'The photo evidence does not support a numerical range.'}</p>}
       </>:estimate?.range?<><h3>{estimate.level==='tentative'?'Tentative PSA grade':'Estimated PSA grade'}: {estimate.range[0]===estimate.range[1]?estimate.range[0]:estimate.range.join('–')}</h3>
        <p>{estimate.level==='tentative'?'Tentative AI-assisted assessment · Photo limitations apply.':'Preliminary AI-assisted assessment.'} Uncalibrated. Professional grading may differ.</p>
        {estimate.findings.some(row=>row.severity!=='favorable')&&<ul>{estimate.findings.filter(row=>row.severity!=='favorable').slice(0,4).map(row=><li key={row.side+'/'+row.text}>{row.side==='front'?'Front':'Back'} · {row.text}</li>)}</ul>}
@@ -441,6 +444,7 @@ export function ResultCard({ data, index, onSave, isSaved,photos=null,completedS
       {!collector&&!estimate?.range&&psa&&<p>{['photo_coverage','photographic_limitations','limitation_scope_unverified','tentative_damage_support_insufficient'].includes(estimate?.reason)?'Additional inspection needed before estimating grade. Check both sides for obscured or uncertain areas.':
        estimate?.reason==='manual_inspection'?'Inspect the card in hand before estimating a grade. Visible damage or possible alteration needs closer review.':
        estimate?.reason==='authenticity'?'Have the alteration or authenticity concern inspected professionally before relying on a grade estimate.':
+       ['grading_object_shape','scope_invalid','concern_invalid','unsafe_grading_text','trait_conflict'].includes(estimate?.reason)?'The grading response format could not be safely interpreted. The regional photo findings are still available.':
        ['inconsistent','material_damage_conflict','insufficient_precision','malformed_grading'].includes(estimate?.reason)?'The proposed grade range could not be supported by the photo findings.':
        gradingPreview?(historical?'This saved analysis has no numerical interpretation. A new Full Analysis is optional.':'No supported numerical interpretation was returned. Use the visible condition findings below.'):psa.explanation}</p>}
      </section>
@@ -449,9 +453,9 @@ export function ResultCard({ data, index, onSave, isSaved,photos=null,completedS
     </div>
    </div>
    <section className="gp-photo-analysis" id={prefix+'-condition'} aria-label="Condition evidence"><header className="gp-photo-analysis-header"><h3>Photo Condition Analysis <span className="gp-beta">BETA</span></h3>{demo&&<span className="gp-synthetic" aria-label="Synthetic observations">Synthetic</span>}</header><div className="gp-photo-analysis-body">
-    {collector?<><div className="gp-condition-grid">{collector.traits.map(trait=><div className="gp-condition" key={trait.area}><h4>{trait.area[0].toUpperCase()+trait.area.slice(1)}</h4>
+    {collector?.traits.length===4&&collector.traits.every(trait=>trait.text)?<><div className="gp-condition-grid">{collector.traits.map(trait=><div className="gp-condition" key={trait.area}><h4>{trait.area[0].toUpperCase()+trait.area.slice(1)}</h4>
      <p>{trait.text}{trait.area==='centering'&&/\d\s*[:/]\s*\d/.test(trait.text)?' · Approximate visual estimate.':''}</p></div>)}</div>
-     <p><strong>Inspect next</strong> · {collector.next}</p>
+     <p><strong>Inspect next</strong> · {collector.next||assessment.next}</p>
      {!!data.imageAnalysis.imageLimitations?.length&&<p>Photo limitations · {data.imageAnalysis.imageLimitations.map(code=>code.replace(/_/g,' ')).join(', ')}.</p>}
      <details><summary>Regional photo evidence</summary><ConditionSnapshot data={data.imageAnalysis} demo={demo} assessment={assessment}/></details>
     </>:

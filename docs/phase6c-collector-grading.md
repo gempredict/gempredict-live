@@ -31,3 +31,15 @@ images, instructions, and schema. Existing cost, deadline, output, and
 retry settings are unchanged. Owner diagnostics record the proposed
 range and scope and report-render eligibility without retaining grading
 prose. The financial gates do not consume condition ranges.
+
+## Presentation recovery
+
+The response requires a valid grading scope when the grading object is
+present. Summary, inspection advice and trait prose are optional
+presentation. Recoverable omissions, lengths, and formatting errors
+fall back to the validated regional findings. Overlong prose is dropped
+intact to avoid cutting off a qualifier. The safety and consistency checks
+still examine the original recognized assessment prose, including text
+that won't be displayed. A dropped uncertainty cue remains visible as
+a qualification. Unknown fields are excluded. Owner diagnostics retain
+only bounded formatting issue codes alongside the eligibility result.
