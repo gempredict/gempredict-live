@@ -456,7 +456,7 @@ test('Gemini parser classifies invalid response rules without retaining failed v
  }
 });
 
-test('sports validation rule is available only in encrypted owner diagnostics',async()=>{
+test('sports validation rule reaches safe runtime logs and owner diagnostics without entering the public response',async()=>{
  const host='gempredict-live-unit123.vercel.app';
  const headers={host,origin:'https://'+host};
  const configuration={...env,...diagnosticsEnv,VERCEL_URL:host,GEMPREDICT_FULL_ANALYSIS_CLAUDE_ROLLBACK:'false'};
@@ -470,6 +470,12 @@ test('sports validation rule is available only in encrypted owner diagnostics',a
  assert.equal(attempts,1);
  assert.equal(result.payload.code,'ANALYSIS_RESPONSE_INVALID');
  assert.ok(!JSON.stringify(result.payload).includes('sports_collector_number'));
+ const analysisLog=result.metrics.errors.find(([message])=>message==='[GemPredict] Image analysis failed');
+ assert.equal(JSON.stringify(analysisLog),JSON.stringify([
+  '[GemPredict] Image analysis failed','ANALYSIS_RESPONSE_INVALID',
+  {provider:'gemini',validationRule:'sports_collector_number'},
+ ]));
+ assert.ok(!JSON.stringify(result.metrics.errors).includes('private-marker'));
  const ticket=readDiagnosticTicket({headers,method:'POST'},result.responseHeaders[TICKET_HEADER],result.responseHeaders[SCAN_HEADER],configuration);
  assert.deepEqual(ticket.geminiValidation,{rule:'sports_collector_number'});
  assert.equal(ticket.visionStatus,'gemini_response_rejected');
