@@ -1,3 +1,4 @@
+import GuidedCardCapture from './components/GuidedCardCapture';
 import {completedSalesScenarioInputs} from '../lib/completedSales.mjs';
 import {collectorGradeMethod} from '../lib/collectorGrade.mjs';
 import {practicalDamageFindings, preliminaryPsaForReport} from '../lib/preliminaryPsa.mjs';
@@ -499,7 +500,7 @@ export function ResultCard({ data, index, onSave, isSaved,photos=null,completedS
 // ─── Main App ─────────────────────────────────────────────────────────────────
 const liveMarketReports=new WeakMap();
 
-export default function App({marketDashboard=null,gradingPreview=false,collectorPreview=false}={}) {
+export default function App({marketDashboard=null,gradingPreview=false,collectorPreview=false,guidedCapture=false}={}) {
   const [cardName,        setCardName]        = useState("");
   const [cardType,        setCardType]        = useState("pokemon");
   const cardTypeCurrent=useRef(cardType);cardTypeCurrent.current=cardType;
@@ -985,6 +986,10 @@ if (data.imageAnalysis) setImageAnalysis(protectFinancialReport(data).imageAnaly
               </select>
             </div>
 
+            {guidedCapture && <GuidedCardCapture disabled={loading || processingImages > 0} onAccept={(front, back) => {
+              handleImageSelect(front);
+              handleBackImageSelect(back);
+            }} />}
             {/* ── IMAGE UPLOAD ──────────────────────────────────────────────── */}
             <div style={{ marginBottom: "0.9rem" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.45rem" }}>

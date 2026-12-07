@@ -5,9 +5,9 @@ Use these milestones to prioritize work. See [Project status](PROJECT_STATUS.md)
 ## 1. Integrated scanning and grading intelligence
 
 - **Exists:** Pokémon and sports identification, photo preparation, Gemini Full Analysis, condition summaries, overall and side-only grading screens, and owner diagnostics.
-- **Remaining and blockers:** Exact deployed Phase 7A Preview and live numerical browser display and saved reopen remain unverified. The owner has already seen a range accepted at the server. Owner-authorized spend and effective credentials, pricing, limits and protection are dependencies for a fresh scan. Known individual identity gaps are tracked in Project status.
+- **Remaining and blockers:** The owner confirmed live numerical display and saved-report access on the Checkpoint 1 revision. The unassessable centering result and earlier intermittent response-validation failure have unresolved causes. Owner-authorized spend and effective credentials, pricing, limits and protection are dependencies for a fresh scan. Known individual identity gaps are tracked in Project status.
 - **Accept when:** The owner completes an ordinary iPhone scan, understands identity, grade or withholding, and photo limitations, then reopens the same saved outcome without another generation.
-- **Checkpoint 1:** Offline verification is complete. The remaining acceptance step is one owner-approved iPhone scan on the exact protected Preview, followed by reopening that saved report without another generation. Fix only demonstrated blockers.
+- **Checkpoint 1:** Accepted as the development baseline. Zamazenta displayed a preliminary PSA 7–9 range and reopened from the Card Library after one generation.
 
 ## 2. Market and financial intelligence
 
@@ -18,10 +18,10 @@ Use these milestones to prioritize work. See [Project status](PROJECT_STATUS.md)
 
 ## 3. Mobile application and collection experience
 
-- **Exists:** Responsive scanner/report, iPhone image preparation and Preview Card Library with sign-in and recovery.
+- **Exists:** Responsive scanner/report, iPhone image preparation and Preview Card Library with sign-in and recovery. Checkpoint 2 adds guided front/back capture, review and retake, measured pixel dimensions and the existing photo-library fallback.
 - **Remaining and dependencies:** Validate the scan, library and economics flows on real devices. Where needed, improve only documented mobile friction, then package for the intended distribution channel. Native or store distribution readiness is unverified. Production collection access depends on a separately approved data and activation plan.
 - **Accept when:** An invited collector can sign in, capture or upload photos, understand the report, and find and reopen it without rescanning on the target device.
-- **Next assignment:** Run the intended-device collection flow and resolve the highest-impact mobile blocker before packaging.
+- **Next assignment:** Accept guided capture on iPhone Safari before choosing a packaging path. Verify permission and fallback, full-card framing on both sides, retakes and preparation without submitting a scan.
 
 ## 4. Commercial infrastructure, subscriptions and billing
 
@@ -39,6 +39,6 @@ Use these milestones to prioritize work. See [Project status](PROJECT_STATUS.md)
 
 ## Shortest path
 
-1. Close owner acceptance on one protected Phase 7A revision. Open both synthetic valuations and verify break-even arithmetic and the handoff. Reopen an existing report. After owner approval, run one ordinary two-sided iPhone scan and check the displayed range or reason for withholding and its saved reopen.
+1. Complete Checkpoint 2 owner acceptance on the protected Preview. Open the guided camera on iPhone Safari, take and retake each side, verify both prepared previews and try photo-library fallback. A later approved scan can check the downstream report and its centering explanation.
 2. Fix confirmed blockers and finish the minimum Phase 7B economics workflow. In parallel, verify the selected provider’s commercial entitlement and data coverage. An invited scanning and collection beta can proceed once those flows and access controls are accepted, with restricted sales research and live valuations excluded from customer access until rights are established.
 3. Validate mobile distribution and customer access, then add the approved subscription lifecycle. Launch publicly only when the advertised capabilities, including any live valuation, have passed acceptance and Matt authorizes Production release.
