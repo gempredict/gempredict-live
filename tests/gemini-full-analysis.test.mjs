@@ -987,3 +987,18 @@ test('format recovery preserves safety and distinguishes formatting from insuffi
   assert.match(renderReports({imageAnalysis:{...parsed,inspectedSides:['front','back']}},null,{gradingPreview:true}).upper,copy);
  }
 });
+
+test('qualified Gem Mint potential distinguishes lighting from damage and preserves the legacy grading path',()=>{
+ const data=collectorFixture();
+ data.grading.range=[9,10];data.photos[0].limitations=['glare','perspective'];
+ const grade=fixture=>parseGeminiAnalysis(response(fixture),['front','back'],'pokemon',[],5);
+ assert.equal(parseGeminiAnalysis(response(data),['front','back'],'pokemon',[],4).preliminaryPsa.range,null);
+ const accepted=grade(data);
+ assert.deepEqual(accepted.preliminaryPsa.range,[9,10]);
+ assert.equal(accepted.preliminaryPsa.conditionalGemMint,true);
+ assert.match(renderReports({imageAnalysis:{...accepted,inspectedSides:['front','back']}},null,{gradingPreview:true}).upper,/Gem Mint potential is conditional/);
+ mark(data,'front','surface',observed('Glare hides fine scratches.'));
+ assert.equal(grade(data).preliminaryPsa.range,null);
+ mark(data,'front','surface',observed('A visible crease crosses the surface.'));
+ assert.equal(grade(data).preliminaryPsa.range,null);
+});

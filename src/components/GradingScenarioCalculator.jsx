@@ -11,8 +11,9 @@ const css=`
 @media(max-width:620px){.economics{padding:0 16px 24px}.econ-header{padding:18px 0}.econ-brand{font-size:22px}.econ-back{font-size:12px}.econ-hero{padding:30px 0 24px}.econ-progress{gap:8px;margin-bottom:22px}.econ-progress button{font-size:11px;gap:6px}.econ-number{width:23px;height:23px}.econ-panel{padding:22px 18px;border-radius:16px}.econ-grid,.econ-outcomes,.econ-lower{grid-template-columns:1fr}.econ-price-grid{grid-template-columns:1fr}.econ-summary{padding:22px 18px;gap:15px}.econ-summary strong{font-size:26px}.econ-outcome{padding:22px}.econ-difference{font-size:36px}.econ-footer{display:block}.econ-navigation .econ-button{flex:1;padding:11px 12px}}
 `;
 
-export default function GradingScenarioCalculator({embedded=false,cardDescription='',cardCategory}={}){
+export default function GradingScenarioCalculator({embedded=false,cardDescription='',cardCategory,marketAssumptions=null,syntheticMarket=false}={}){
  const Container=embedded?'section':'main';
+ const [sampleLoaded,setSampleLoaded]=useState(false);
  const [step,setStep]=useState(0),[common,setCommon]=useState({currency:'USD'}),[submission,setSubmission]=useState(()=>({...initialSubmission,feeEligibility:{category:cardCategory}})),[prices,setPrices]=useState({}),[description,setDescription]=useState(cardDescription),[lower,setLower]=useState(false),[example,setExample]=useState(false),[advanced,setAdvanced]=useState({raw:false,psa:false,financial:false});
  const money=c=>c==null?'Unavailable':new Intl.NumberFormat('en-US',{style:'currency',currency:common.currency}).format(c/100);
  const resultFor=grade=>calculateGradingScenario(common,{...submission,grade:grade+' (hypothetical)',gradedSalePrice:prices[grade]??''});
@@ -47,6 +48,15 @@ export default function GradingScenarioCalculator({embedded=false,cardDescriptio
   <section className="econ-panel" aria-label={steps[step]}>
    {step===0&&<><p className="econ-eyebrow">01 / Your Card</p><h2>Start with the card you own.</h2><p className="econ-note">{embedded?'The card is filled from your report. Enter your own hypothetical resale and costs.':'Enter your own estimates. These prices are hypothetical.'}</p>
     {embedded?<p><strong>{cardDescription}</strong></p>:<label className="econ-field">Card name or description (optional)<input aria-label="Card name or description (optional)" type="text" maxLength="160" value={description} placeholder="e.g. Pokémon card, set and collector number" onChange={e=>setDescription(e.target.value)}/></label>}
+    {marketAssumptions&&<>
+     <p className="econ-note">{syntheticMarket?'Synthetic example. ':''}Use completed-sale medians as editable assumptions. Raw condition: {marketAssumptions.condition.replaceAll('_',' ')}. Shipping {marketAssumptions.shipping}; tax {marketAssumptions.tax}.{common.currency!==marketAssumptions.currency?' Select '+marketAssumptions.currency+' before importing.':''}</p>
+     <button type="button" className="econ-button secondary" disabled={common.currency!==marketAssumptions.currency} onClick={()=>{
+      setCommon(current=>({...current,rawSalePrice:{value:marketAssumptions.rawSalePrice,basis:'assumed'}}));
+      setPrices({...marketAssumptions.prices});
+      setSampleLoaded(true);
+     }}>Use {syntheticMarket?'synthetic ':'qualified '}sale medians</button>
+    </>}
+    {sampleLoaded&&<p className="econ-note" role="status">Sale medians copied as assumptions. Enter grading and selling costs to compare outcomes.</p>}
     <div style={{marginTop:18}}>{field('rawSalePrice',common,changeCommon)}</div>
     <details id="econ-raw-advanced" aria-label="Raw advanced costs and assumptions" open={advanced.raw} onToggle={toggleAdvanced('raw')}><summary>Advanced costs &amp; assumptions</summary><p className="econ-note">Add selling expenses for a complete net comparison. Blank means not supplied; enter or explicitly confirm zero when appropriate.</p><div className="econ-grid">{rawSellingKeys.map(k=>field(k,common,changeCommon))}{field('acquisitionCost',common,changeCommon)}<label className="econ-field">Currency<select aria-label="Currency" value={common.currency} onChange={e=>setCommon(c=>({...c,currency:e.target.value}))}>{SCENARIO_CURRENCIES.map(c=><option key={c}>{c}</option>)}</select></label></div><p className="econ-note">Purchase price is optional and affects lifetime results only. Include delivery and applicable taxes in other expenses. Currency changes do not convert your inputs.</p><button className="econ-button secondary" type="button" onClick={()=>setCommon(c=>({...c,...Object.fromEntries(rawSellingKeys.filter(k=>displayScenarioInput(c[k])==='').map(k=>[k,{value:'0',basis:'assumed'}]))}))}>Confirm blank raw selling expenses are zero</button><p className="econ-note">Only use this if no raw selling fees or other expenses apply. Prices and purchase cost stay untouched.</p></details>
 

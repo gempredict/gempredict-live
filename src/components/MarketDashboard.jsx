@@ -27,7 +27,7 @@ const catalogLabels={
  catalog_schema_invalid:'The catalog response failed validation.',
  catalog_unavailable:'The catalog request failed.',
 };
-function CatalogResults({data}) {
+function CatalogResults({data,onReview,disabled}) {
  if(data?.error)return <p role="alert">{catalogLabels[data.error]||labels[data.error]||catalogLabels.catalog_unavailable}</p>;
  if(!data?.result)return null;
  const evidence=data.result;
@@ -40,6 +40,9 @@ function CatalogResults({data}) {
   <ul>{evidence.candidates.map((row,index)=><li key={index}>
    <strong>{[row.claims.subjects?.join(' / '),row.claims.set,row.claims.number&&'#'+row.claims.number].filter(Boolean).join(' · ')||row.recordId}</strong>
    <p>{row.provenance} · {row.compatible?'Possible variant':'Conflicting variant'}</p>
+   {(row.claims.parallel||row.claims.finish)&&<p>{[row.claims.parallel,row.claims.finish].filter(Boolean).join(' · ')}</p>}
+   {row.compatible&&row.exactIdentifier&&(row.claims.parallel||['holo','non-holo','reverse-holo'].includes(row.claims.finish))&&
+    <button type="button" disabled={disabled} onClick={()=>onReview(row.claims)}>Use printing for review</button>}
    {!!row.contradictions.length&&<p>Conflicts: {row.contradictions.join(', ')}.</p>}
    {!!row.identifiers.length&&<p>{row.identifiers.map(id=>id.type+' '+id.value).join(' · ')}</p>}
    {!!row.missing.length&&<p>Missing: {row.missing.join(', ')}.</p>}
@@ -75,6 +78,9 @@ export default function MarketDashboard({report,reportId,token,today,name,compar
   const [authorizationError,setAuthorizationError]=useState('');
   const [expiresAt,setExpiresAt]=useState(0);
   const request=useRef(null);
+  const reviewForm=useRef(null);
+  const reviewPanel=useRef(null);
+  const [reviewNotice,setReviewNotice]=useState('');
   const review=extractScanSalesIdentity(report);
   const from=new Date(Date.parse(today)-2*86400000).toISOString().slice(0,10);
 
@@ -111,6 +117,18 @@ export default function MarketDashboard({report,reportId,token,today,name,compar
     const timer=setTimeout(clear,Number.isFinite(expiry)?Math.max(0,expiry-Date.now()):5*60000);
     return ()=>clearTimeout(timer);
   },[results]);
+
+  function reviewPrinting(claims) {
+    const form=reviewForm.current,panel=reviewPanel.current;
+    if(!form||!panel)return;
+    if(typeof claims.parallel==='string'&&claims.parallel.length<=80)form.elements.namedItem('parallel').value=claims.parallel;
+    if(['holo','non-holo','reverse-holo'].includes(claims.finish))form.elements.namedItem('finish').value=claims.finish;
+    form.elements.namedItem('confirmed').checked=false;
+    clear();
+    setReviewNotice('Catalog printing copied for your review. Confirm it before searching. The physical printing remains unverified.');
+    panel.open=true;
+    form.elements.namedItem('parallel').focus();
+  }
 
   async function authorize() {
     if (request.current || !token) return;
@@ -188,7 +206,7 @@ export default function MarketDashboard({report,reportId,token,today,name,compar
     <MarketEvidenceStyles/>
     <h3>Market Intelligence Dashboard</h3>
     <p className="market-muted">Owner Preview · Temporary, noncommercial evaluation. Review the card details carried from this report before requesting evidence.</p>
-    <form onSubmit={search} onChange={clear} noValidate>
+    <form ref={reviewForm} onSubmit={search} onChange={clear} noValidate>
       {Object.entries(names).map(([source,title])=><details key={source} className="market-dashboard-panel"
         onToggle={event=>{const open=event.currentTarget.open;setOpened(current=>({...current,[source]:open}));}}>
         <summary><strong>{title}</strong><small>{busy===source?'Requesting evidence…':countLine(source,results[source])}</small></summary>
@@ -215,13 +233,14 @@ export default function MarketDashboard({report,reportId,token,today,name,compar
            !expiresAt?<button type="button" disabled={!!busy} onClick={authorize}>Authorize Preview owner</button>:
            <button type="submit" value="catalog" disabled={!!busy}>Request catalog candidates</button>}
           {busy==='catalog'&&<p role="status">Checking catalog…</p>}
-          <CatalogResults data={results.catalog}/>
+          <CatalogResults data={results.catalog} onReview={reviewPrinting} disabled={!!busy}/>
         </div>
       </details>}
-      {canRequest&&<details className="market-dashboard-panel">
+      {canRequest&&<details ref={reviewPanel} className="market-dashboard-panel">
         <summary>Review identity and cohort</summary>
         <div className="market-dashboard-body" style={controls}>
           <MarketIdentityFields review={review} name={name}/>
+          {reviewNotice&&<p role="status">{reviewNotice}</p>}
           <label style={fields}>Cohort<select name="cohort">{SALES_COHORTS.map(group=><option key={group}>{group}</option>)}</select></label>
         </div>
       </details>}

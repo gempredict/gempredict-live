@@ -27,3 +27,17 @@ test('wrong years, numbers, parallels, serials, products and explicitly rejected
 test('duplicate listing records, malformed data, missing prices and unsafe images are handled conservatively',()=>{
  assert.equal(reportListings(report([item(),item()])).candidates.length,1);const x={...item(),price:null,image:'javascript:alert(1)'};const row=reportListings(report([x])).candidates[0];assert.equal(row.amount,null);assert.equal(row.image,null);assert.deepEqual(reportListings({marketData:{success:true,items:{bad:true}}}).candidates,[]);
 });
+
+test('rejection details explain missing printing evidence without moving rejected rows into price evidence',()=>{
+ const r=report([{...item(),accepted:false,rejectionReasons:['Listing language not verified','Holo finish mismatch','untrusted-detail']},
+  {...item(1),accepted:false,rejectionReasons:['graded_not_raw']}]);
+ const view=reportListings(r);
+ assert.equal(view.rejectedCount,2);
+ assert.deepEqual(view.qualified,[]);
+ assert.deepEqual(view.candidates,[]);
+ const html=renderReports(r).upper;
+ assert.match(html,/Language missing/);
+ assert.match(html,/Printing or finish missing or different/);
+ assert.match(html,/Graded listing in a raw search/);
+ assert.doesNotMatch(html,/untrusted-detail|USD 42.50/);
+});

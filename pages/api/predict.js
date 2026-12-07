@@ -1,4 +1,4 @@
-import {collectorGradeBranch} from '../../lib/collectorGrade.mjs';
+import {isCollectorGradeBranch} from '../../lib/collectorGrade.mjs';
 import { createLibraryScanId, saveCompletedLibraryReport } from '../../lib/savedReportsServer.mjs';
 import { GEMINI_MODEL } from '../../lib/geminiFullAnalysis.mjs';
 import { withCompactPhotoObservations } from '../../lib/compactPhotoObservations.mjs';
@@ -177,7 +177,7 @@ async function parseRequest(req) {
           const front = await readImage('image');
           const back = await readImage('backImage');
           if(back.buffer&&!front.buffer&&!(process.env.VERCEL==='1'&&process.env.VERCEL_ENV==='preview'&&
-            process.env.VERCEL_GIT_COMMIT_REF===collectorGradeBranch&&flat.mode==='full'&&
+            isCollectorGradeBranch(process.env.VERCEL_GIT_COMMIT_REF)&&flat.mode==='full'&&
             process.env.GEMPREDICT_FULL_ANALYSIS_CLAUDE_ROLLBACK!=='true'))throw new Error('Front photo required');
           resolve({ fields: flat, imageBuffer: front.buffer, imageMimeType: front.mime, backImageBuffer: back.buffer, backImageMimeType: back.mime });
         } catch (error) { reject(error); }

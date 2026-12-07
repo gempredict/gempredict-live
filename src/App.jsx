@@ -1,3 +1,4 @@
+import {completedSalesScenarioInputs} from '../lib/completedSales.mjs';
 import {collectorGradeMethod} from '../lib/collectorGrade.mjs';
 import {practicalDamageFindings, preliminaryPsaForReport} from '../lib/preliminaryPsa.mjs';
 import {psaEstimateEligibility} from '../lib/photoCentering.mjs';
@@ -428,6 +429,7 @@ export function ResultCard({ data, index, onSave, isSaved,photos=null,completedS
         partial?(partial==='front'?'Front-only':'Back-only')+' condition assessment':'Visible condition assessment'}</h3>
        {collector.range&&<p>{partial?'PSA-scale screen for the photographed side only. No overall card grade.':'Preliminary AI-assisted estimate · Uncalibrated. Professional grading may differ.'}</p>}
        {collector.summary&&<p>{collector.summary}</p>}
+       {collector.conditionalGemMint&&<p>Gem Mint potential is conditional. Check the affected areas in hand for defects that lighting or angle could conceal.</p>}
        {collector.presentationUncertainty&&<p>The analysis reported uncertainty. Review the regional photo findings.</p>}
        {collector.reason==='authenticity'?<p>Have the card checked in hand for possible alteration or authenticity concerns.</p>:
         !collector.range&&<p>{collector.reason==='range_invalid'?'The grading response contained an invalid numerical range.':
@@ -483,12 +485,12 @@ export function ResultCard({ data, index, onSave, isSaved,photos=null,completedS
      </section>}
      {!demo&&marketContext?.catalogEvidence&&<CatalogIdentityEvidence report={data}/>}
 
-    <div className="gp-report-evidence"><details><summary>Listing evidence and limitations</summary><div className="gp-detail-body"><p>{view.discovery.status}. Exact-printing matches: {listings.qualified.length}. Unverified candidates: {listings.candidates.length}. {listings.rejectedCount} rejected or unsafe records are excluded.</p><p>{view.printingStatus} Only the first six screened candidates are shown; not exhaustive market coverage.</p>{(Array.isArray(data.scanNotices)?data.scanNotices:[]).map(safeScanFailure).filter(n=>['MARKETPLACE_UNAVAILABLE','VERIFICATION_UNRESOLVED'].includes(n?.code)).map(n=><p key={n.code} role="status">{n.error}</p>)}</div></details>
+    <div className="gp-report-evidence"><details><summary>Listing evidence and limitations</summary><div className="gp-detail-body"><p>{view.discovery.status}. Exact-printing matches: {listings.qualified.length}. Unverified candidates: {listings.candidates.length}. {listings.rejectedCount} rejected or unsafe records are excluded.</p>{!!listings.rejectionSummary?.length&&<><p>A listing can fail more than one check.</p><ul>{listings.rejectionSummary.map(({label,count})=><li key={label}>{label} · {count}</li>)}</ul></>}<p>{view.printingStatus} Only the first six screened candidates are shown; not exhaustive market coverage.</p>{(Array.isArray(data.scanNotices)?data.scanNotices:[]).map(safeScanFailure).filter(n=>['MARKETPLACE_UNAVAILABLE','VERIFICATION_UNRESOLVED'].includes(n?.code)).map(n=><p key={n.code} role="status">{n.error}</p>)}</div></details>
       <details><summary>Completed-sales comparisons</summary><CompletedSalesSection evidence={completedSalesEvidence} demo={demo} sectionId={prefix+'-market'}/></details></div></div></details>
     <details id={prefix+'-psa'} aria-label="Grading economics"><summary>Grading economics · break-even</summary><div className="gp-detail-body"><h3>Grading break-even</h3>
        <p>Valuation and grading recommendations are withheld pending verified printing, qualified sales, applicable costs and validated grade probabilities. Photo observations do not establish a PSA grade.</p>
        <p>Compare against selling raw using your own costs and raw resale assumption. Graded resale prices are optional for break-even. No prices are filled from unverified market evidence.</p>
-       <details><summary>Explore manual PSA scenarios</summary><div className="gp-legacy-details"><GradingScenarioCalculator key={data.scanId||hero.title+'|'+hero.subtitle} embedded cardDescription={[hero.title,hero.subtitle].join(' · ')} cardCategory={['pokemon','sports'].includes(data.identityV2?.category)?data.identityV2.category:undefined}/></div></details>
+       <details><summary>Explore manual PSA scenarios</summary><div className="gp-legacy-details"><GradingScenarioCalculator key={data.scanId||hero.title+'|'+hero.subtitle} embedded marketAssumptions={completedSalesScenarioInputs(completedSalesEvidence)} syntheticMarket={demo} cardDescription={[hero.title,hero.subtitle].join(' · ')} cardCategory={['pokemon','sports'].includes(data.identityV2?.category)?data.identityV2.category:undefined}/></div></details>
       </div></details>
    </div></section>
   </article>;

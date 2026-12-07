@@ -61,3 +61,37 @@ test('actual API route delegates exclusively to owner-gated handler and limits r
  const s=fs.readFileSync('pages/api/demo-report.js','utf8').replace(/^import.*;$/gm,'').replace('export const config','const config').replace('export default function handler','function handler');
  let calls=0;const h=vm.runInNewContext(s+';handler',{demoApi:(req,res)=>{calls++;return demoApi(req,res,env,now);}});const r=response();h(request(cookie(),{query:{example:'sports'}}),r);assert.equal(calls,1);assert.equal(r.body.synthetic,true);assert.ok(s.includes("sizeLimit:'2kb'"));
 });
+
+test('owner-only Phase 7A demo qualifies synthetic cohorts for Pokémon and sports with editable assumptions',async()=>{
+ const configuration={...env,VERCEL_GIT_COMMIT_REF:'feature/market-valuation-phase7a'};
+ const req=request();
+ const authorization=authorizeDiagnosticOwner({...req,method:'POST',headers:{...req.headers,origin}},configuration.GEMPREDICT_SCAN_DIAGNOSTICS_OWNER_KEY,configuration,now).split(';')[0];
+ assert.deepEqual(demoPageProps({req,res:response()},configuration,now),{notFound:true});
+ const {completedSalesScenarioInputs}=await import('../lib/completedSales.mjs');
+ const {scenarioCalculatorInteraction}=await import('./helpers/renderReports.mjs');
+ for(const [example,raw,psa10] of [['pokemon','3','50'],['sports','10','80']]){
+  const {props}=demoPageProps({req:request(authorization),res:response(),query:{example}},configuration,now);
+  const {records,context}=JSON.parse(JSON.stringify(props.salesExample));
+  const evidence=qualifyCompletedSales(records,context);
+  assert.equal(evidence.qualified.length,12);
+  assert.equal(evidence.automaticEconomicsAllowed,false);
+  assert.equal(evidence.summaries.length,4);
+  assert.ok(evidence.summaries.every(row=>row.samples[0].count===3));
+  const html=renderReports(props.report,evidence,{demo:true}).upper;
+  assert.match(html,/DEMO — SYNTHETIC DATA/);
+  assert.match(html,/Qualified sample median/);
+  assert.match(html,/Use synthetic sale medians/);
+  assert.match(html,/Active asking prices/);
+  assert.doesNotMatch(html,/href="https:\/\/example.invalid/);
+  const reference=completedSalesScenarioInputs(evidence);
+  assert.equal(reference.rawSalePrice,raw);
+  assert.equal(reference.prices['10'],psa10);
+  assert.equal(completedSalesScenarioInputs(JSON.parse(JSON.stringify(evidence))),null);
+  const ui=await scenarioCalculatorInteraction({}, {embedded:true,marketAssumptions:reference,syntheticMarket:true});
+  let tree=ui.render();
+  ui.nodes(tree,node=>node.type==='button').find(node=>node.props.children.join?.('')==='Use synthetic sale medians').props.onClick();
+  tree=ui.render();
+  assert.equal(ui.nodes(tree,node=>node.type==='input'&&node.props['aria-label']==='Estimated raw resale price')[0].props.value,raw);
+  assert.match(ui.html(tree),/Sale medians copied as assumptions/);
+ }
+});
