@@ -1,5 +1,7 @@
 # GemPredict Product Charter
 
+> Historical charter. [Product vision](../PRODUCT_VISION.md) governs current scope. [Decisions](../DECISIONS.md) records current evidence and financial safeguards.
+
 ## North Star
 
 **GemPredict helps collectors make smarter decisions about their cards. By bringing together card identity, visible condition, real market evidence, grading probabilities, and total costs, GemPredict shows collectors what to grade, sell, hold, or take a closer look at—and why.**
