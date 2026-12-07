@@ -2,6 +2,8 @@
 
 Reviewed December 7, 2026 against the Phase 7A application baseline, commit `e1e799ef02cc84a722fa265c186d746d8c102135` on `feature/market-valuation-phase7a`. This continuity document records that implementation separately from subsequent documentation commits.
 
+Checkpoint 1 passed 775 offline checks, the production build and both packaging checks. Coverage included sports and Pokémon identification, Gemini condition analysis, preliminary grading, conditional Gem Mint potential, saved-report reopening without generation, and both synthetic valuation demos. An independent calculator check confirmed profitable, unprofitable and break-even results against a raw sale, including the one-cent break-even boundary. Qualified historical medians that fall on a half-cent now transfer as whole-cent editable calculator assumptions without changing the source evidence. Live owner acceptance still requires a scan and saved-report reopen on the exact protected Preview after spending approval. Commercial valuation still requires authorized and independently qualified completed-sale evidence. [Regression coverage](tests/completed-sales.test.mjs)
+
 ## Deployment and verification
 
 | Surface | Evidence and status |

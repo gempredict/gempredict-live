@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {qualifyCompletedSales as qualify,completedSalesView,completedSalesEconomicsReference,SALES_COHORTS} from '../lib/completedSales.mjs';
+import {qualifyCompletedSales as qualify,completedSalesView,completedSalesEconomicsReference,completedSalesScenarioInputs,SALES_COHORTS} from '../lib/completedSales.mjs';
 import {readLiveCompletedSales,evaluateOfflineSalesAdapter} from '../lib/completedSalesProvider.mjs';
 import {salesContext,pokemonTarget,sportsTarget,syntheticSale as sale,syntheticSales,offlineFixtureAdapter} from './helpers/completedSalesFixture.mjs';
 import {renderReports,unifiedReportInteraction} from './helpers/renderReports.mjs';
@@ -65,7 +65,7 @@ test('dates, freshness, exact mapping and permissions fail closed independently 
 });
 test('sparse, currency and price-basis partitions; exact even median arithmetic; no fake lookback history',()=>{
  const b=qualify(syntheticSales('Raw',['20','30']),salesContext());assert.equal(summary(b).count,2);assert.equal(summary(b).medianMinor,null);assert.equal(summary(b).lowMinor,null);
- const even=qualify(syntheticSales('Raw',['1.00','1.01','2.00','2.01']),salesContext());assert.equal(summary(even).medianMinor,150.5);assert.equal(completedSalesEconomicsReference(even,{group:'Raw',currency:'USD',shipping:'excluded',tax:'excluded',condition:'near_mint'}).available,false);
+ const even=qualify(syntheticSales('Raw',['1.00','1.01','2.00','2.01']),salesContext());assert.equal(summary(even).medianMinor,150.5);assert.equal(completedSalesEconomicsReference(even,{group:'Raw',currency:'USD',shipping:'excluded',tax:'excluded',condition:'near_mint'}).salePrice,1.51);
  const records=syntheticSales();records.push(sale('eur',{amount:{value:'99',unit:'major',basis:'per_card',currency:'EUR'}}),sale('inc',{shipping:'included'}));const out=qualify(records,salesContext());assert.equal(out.summaries[0].samples.length,3);assert.equal(out.coverage.lookbackDays,3);assert.equal(out.coverage.complete,false);assert.equal(out.coverage.reportedTotal,2105);assert.equal(summary(out).firstSale,'2026-11-09');
 });
 test('licensed summary-only policy never exports individual transactions to the view; unsafe source URLs are suppressed',()=>{
@@ -88,4 +88,16 @@ test('actual unified report renders all four qualified sample cohorts but no aut
  assert.doesNotMatch(renderReports(saved).upper,/USD 43.49|Permitted supporting transactions/);assert.match(renderReports(saved,forged).upper,/Verified sales data isn&#x27;t available yet/);assert.doesNotMatch(protectedCopySummary(saved),/USD 43.49/);
  const readOnly=completedSalesEconomicsReference(e,{group:'PSA 9',currency:'USD',shipping:'excluded',tax:'excluded'});assert.equal(readOnly.available,true);assert.equal(readOnly.salePrice,43.49);assert.equal(readOnly.automaticEconomicsAllowed,false);assert.ok(Object.isFrozen(readOnly));
  let copied='',out;const ui=unifiedReportInteraction(report,{navigator:{clipboard:{writeText:s=>{copied=s;}}}});const tree=ui.render({completedSalesEvidence:e,onSave:r=>{out=r;}});for(const name of ['Copy Summary','Save Report'])ui.nodes(tree,n=>n.type==='button'&&n.props.children===name)[0].props.onClick();assert.equal(out.completedSalesEvidence,undefined);assert.equal(out.financialDecision.allowed,false);assert.doesNotMatch(copied,/USD 43.49/);
+});
+
+test('compatible half-cent medians transfer as whole-cent scenario assumptions',()=>{
+ const result=qualify([
+  ...syntheticSales('Raw',['10','11','11.01','12']),
+  ...syntheticSales('PSA 9',['20','21','21.01','22']),
+ ],salesContext());
+ assert.equal(summary(result).medianMinor,1100.5);
+ const inputs=completedSalesScenarioInputs(result);
+ assert.equal(inputs.rawSalePrice,'11.01');
+ assert.deepEqual(inputs.prices,{'9':'21.01'});
+ assert.equal(result.automaticEconomicsAllowed,false);
 });

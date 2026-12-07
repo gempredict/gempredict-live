@@ -7,12 +7,12 @@ Use these milestones to prioritize work. See [Project status](PROJECT_STATUS.md)
 - **Exists:** Pokémon and sports identification, photo preparation, Gemini Full Analysis, condition summaries, overall and side-only grading screens, and owner diagnostics.
 - **Remaining and blockers:** Exact deployed Phase 7A Preview and live numerical browser display and saved reopen remain unverified. The owner has already seen a range accepted at the server. Owner-authorized spend and effective credentials, pricing, limits and protection are dependencies for a fresh scan. Known individual identity gaps are tracked in Project status.
 - **Accept when:** The owner completes an ordinary iPhone scan, understands identity, grade or withholding, and photo limitations, then reopens the same saved outcome without another generation.
-- **Next assignment:** Close Phase 7A owner acceptance using the existing integrated flow. Fix only demonstrated blockers.
+- **Checkpoint 1:** Offline verification is complete. The remaining acceptance step is one owner-approved iPhone scan on the exact protected Preview, followed by reopening that saved report without another generation. Fix only demonstrated blockers.
 
 ## 2. Market and financial intelligence
 
-- **Exists:** eBay active listings, protected Card API research, comparable qualification, synthetic Raw and PSA 8/9/10 valuations, compatible median import and manual break-even.
-- **Remaining and blockers:** Qualified live data and commercial rights are required for real valuations. Provider entitlement, exact variant/grade links, transaction and settlement evidence, price basis, attribution, retention and cost need verification. Phase 7B must finish the collector’s net-versus-raw workflow and verify the calculator on a real device.
+- **Exists:** eBay active listings, protected Card API research, comparable qualification, synthetic Raw and PSA 8/9/10 valuations, compatible median import and manual break-even. Checkpoint 1 verified profitable, unprofitable and break-even scenarios offline and corrected the transfer of half-cent historical medians into whole-cent editable assumptions.
+- **Remaining and blockers:** Qualified live data and commercial rights are required for real valuations. Provider entitlement, exact variant/grade links, transaction and settlement evidence, price basis, attribution, retention and cost need verification. The existing net-versus-raw calculator passed offline verification. Owner acceptance on a real device remains open.
 - **Accept when:** Pokémon and sports reports show evidence-backed values by cohort where licensed and available, explain sparse or unresolved results, and let collectors compare net outcomes with itemized costs without assuming grade probabilities.
 - **Next assignment after acceptance:** Complete the Phase 7B customer-facing economics workflow on the existing calculator. Matt can review the selected provider’s commercial terms in parallel. Keep examples synthetic or manual until live commercial access is authorized.
 
