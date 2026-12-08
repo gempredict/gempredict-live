@@ -38,7 +38,8 @@ test('published fee is bound to provider, tier, eligibility, revision and amount
  assert.equal(calculateGradingScenario(e.common,{...s,costs:{gradingFee:s.costs.gradingFee}},now).gradingInvestmentCents,null);
  assert.equal(r.recommendation,null);assert.equal(r.expectedValue,null);assert.equal(r.verifiedMarketValue,false);
 });
-test('actual PSA workflow preserves published fee eligibility, fee provenance and manual overrides',async()=>{
+test('actual PSA workflow preserves published fee eligibility, fee provenance and manual overrides',async(t)=>{
+ t.mock.timers.enable({apis:['Date'],now});
  const ui=await scenarioCalculatorInteraction();let tree=ui.render();
  ui.nodes(tree,n=>n.type==='button'&&n.props.children?.includes?.('Continue to PSA Grading'))[0].props.onClick();tree=ui.render();
  const input=(name,value,checked)=>{ui.nodes(tree,n=>n.props?.['aria-label']===name)[0].props.onChange({target:{value,checked}});tree=ui.render();};

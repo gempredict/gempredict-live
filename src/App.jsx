@@ -272,7 +272,7 @@ export function ImageAnalysisCard({report,embedded=false}) {
   <p>Grading recommendations and financial estimates remain withheld.</p>
   <details><summary style={{cursor:'pointer',fontWeight:700}}>Technical Details</summary>
    <VerificationStatus report={safe}/>
-   <p>{data.imageSummary}</p><p>{data.gradingRisk}</p><p>Unassessed attributes are not proof of clean condition.</p>
+   <p><strong>Original Gemini summary · unverified</strong></p><p>{data.imageSummary}</p><p>Use the detailed centering section to see which sides have assessable evidence.</p><p>{data.gradingRisk}</p><p>Unassessed attributes are not proof of clean condition.</p>
       {/* Original observation is secondary and never supplies the heading. */}
       {(observation.identifiedSubject ||
         observation.identifiedBrandSet ||

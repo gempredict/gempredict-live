@@ -1,0 +1,79 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { inspectCardFrame } from '../lib/cardCaptureGeometry.mjs';
+
+// Synthetic color rasters with known outer and inner geometry. No provider
+// requests, private card photos or claims of field accuracy.
+const straight = [[94, 41], [314, 41], [314, 349], [94, 349]];
+function synthetic({ corners = straight, border = [.08, .04, .04, .08], borderless = false,
+  reflected = false, occluded = false, inverted = false, soft = false } = {}) {
+  const width = 400, height = 400, data = new Uint8ClampedArray(width * height * 4);
+  const mix = (a, b, t) => a.map((value, i) => value + (b[i] - value) * t);
+  const at = (u, v) => mix(mix(corners[0], corners[1], u), mix(corners[3], corners[2], u), v);
+  const [l, r, t, b] = border;
+  const inner = [at(l,t),at(1-r,t),at(1-r,1-b),at(l,1-b)];
+  const inside = (poly, x, y) => poly.every(([a, b], i) => {
+    const [c, d] = poly[(i + 1) % 4];
+    return (c - a) * (y - b) - (d - b) * (x - a) >= 0;
+  });
+  const background = inverted ? 220 : 25;
+  const printing = inverted ? 52 : 214;
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    let shade = background + 9 * Math.sin(x / 90) + 5 * Math.sin(y / 54);
+    if (inside(corners,x,y)) shade = printing;
+    if (!borderless && inside(inner,x,y)) shade = inverted ? 135 : 82;
+    if (reflected && (x-204)**2+(y-159)**2 < 22**2) shade = 255;
+    if (occluded && x < 144 && y > 250) shade = background;
+    if (soft) {
+      const edge = Math.min(x - 94, 314 - x, y - 41, 349 - y);
+      if (Math.abs(edge) <= 4) shade = background + (printing - background) * (edge + 4) / 8;
+    }
+    data.set([shade, shade, shade, 255], 4 * (y * width + x));
+  }
+  return { data, width, height };
+}
+const inspect = options => inspectCardFrame(synthetic(options), 1920, 1920, true);
+const close = (value, target, tolerance) => assert.ok(Math.abs(value - target) <= tolerance, `${value} differs from ${target}`);
+test('straight off-center printing yields independent ratios and measured outer geometry', () => {
+  for (const inverted of [false, true]) {
+    const result = inspect({ inverted });
+    assert.equal(result.status, 'detected');
+    result.corners.forEach(({x,y},i)=>{
+      close(x * 400, straight[i][0], 2);
+      close(y * 400, straight[i][1], 2);
+    });
+    close(result.occupancy, 220 * 308 / 160000, .012);
+    close(result.cardWidth, 220 * 4.8, 12);
+    close(result.cardHeight, 308 * 4.8, 12);
+    close(result.centering?.horizontal?.[0], 67, 3);
+    close(result.centering?.vertical?.[0], 33, 3);
+    assert.equal(result.centering.border.length, 4);
+  }
+});
+test('angled framing detects perspective and withholds border ratios', () => {
+  const result = inspect({corners:[[118,45],[285,56],[320,348],[87,349]]});
+  assert.equal(result.status, 'detected');
+  assert.equal(result.tilted, true);
+  assert.equal(result.centering, undefined);
+});
+test('bright patch warns without claiming reflection certainty or producing ratios', () => {
+  const result = inspect({reflected:true});
+  assert.equal(result.status, 'detected');
+  assert.equal(result.brightPatch, true);
+  assert.equal(result.centering, undefined);
+});
+test('a clipped or obscured frame withholds the full-card outline and centering', () => {
+  for (const options of [{ occluded:true }, { corners:[[-15,41],[205,41],[205,349],[-15,349]] }]) {
+    assert.deepEqual(inspect(options), { status:'unconfirmed' });
+  }
+});
+test('borderless designs support framing independently of printed-border measurement', () => {
+  const result = inspect({borderless:true});
+  assert.equal(result.status, 'detected');
+  assert.equal(result.centering, undefined);
+});
+test('diffuse boundaries either fail detection or withhold centering and flag soft edges', () => {
+  const result = inspect({soft:true});
+  assert.ok(result.status === 'unconfirmed' || result.softEdges, JSON.stringify(result));
+  assert.equal(result.centering, undefined);
+});
