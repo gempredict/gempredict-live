@@ -1,3 +1,4 @@
+import {rememberCaptureCentering} from '../lib/captureCentering.mjs';
 import GuidedCardCapture from './components/GuidedCardCapture';
 import {completedSalesScenarioInputs} from '../lib/completedSales.mjs';
 import {collectorGradeMethod} from '../lib/collectorGrade.mjs';
@@ -566,7 +567,7 @@ const emailRef    = useRef(null);
   const [photoErrors, setPhotoErrors] = useState({ front: false, back: false });
   const selectionVersions = useRef({ front: 0, back: 0 });
 
-  async function selectPhoto(file, side) {
+  async function selectPhoto(file, side, centering) {
     if (!file) return;
     const version = ++selectionVersions.current[side];
     const setFile = side === "front" ? setImageFile : setBackImageFile;
@@ -582,6 +583,7 @@ const emailRef    = useRef(null);
     try {
       const normalized = await normalizeMobileImage(file);
       if (selectionVersions.current[side] !== version) return;
+      if (centering) rememberCaptureCentering(normalized, centering);
       setFile(normalized);
       setPreview(URL.createObjectURL(normalized));
     } catch (error) {
@@ -986,9 +988,9 @@ if (data.imageAnalysis) setImageAnalysis(protectFinancialReport(data).imageAnaly
               </select>
             </div>
 
-            {guidedCapture && <GuidedCardCapture disabled={loading || processingImages > 0} onAccept={(front, back) => {
-              handleImageSelect(front);
-              handleBackImageSelect(back);
+            {guidedCapture && <GuidedCardCapture disabled={loading || processingImages > 0} onAccept={(front, back, centering) => {
+              selectPhoto(front, "front", centering.front);
+              selectPhoto(back, "back", centering.back);
             }} />}
             {/* ── IMAGE UPLOAD ──────────────────────────────────────────────── */}
             <div style={{ marginBottom: "0.9rem" }}>

@@ -21,7 +21,7 @@ Use these milestones to prioritize work. See [Project status](PROJECT_STATUS.md)
 - **Exists:** Responsive scanner/report, iPhone image preparation and Preview Card Library with sign-in and recovery. Checkpoint 2 adds guided front/back capture, review and retake, on-device card framing and advisory feedback, optional review-confirmed border ratios, and the existing photo-library fallback.
 - **Remaining and dependencies:** Validate the scan, library and economics flows on real devices. Where needed, improve only documented mobile friction, then package for the intended distribution channel. Native or store distribution readiness is unverified. Production collection access depends on a separately approved data and activation plan.
 - **Accept when:** An invited collector can sign in, capture or upload photos, understand the report, and find and reopen it without rescanning on the target device.
-- **Next assignment:** Accept guided capture on iPhone Safari before choosing a packaging path. Verify live outline alignment, measured framing feedback, each side’s border overlay or withholding, retakes, preparation and photo-library fallback without submitting a scan.
+- **Next assignment:** Accept guided capture on iPhone Safari before choosing a packaging path. Verify hands-free capture on iPhone Safari with physical trading-card samples on plain and wood-grain surfaces. Check motion rejection, both sides, optional border dragging, withholding where needed, manual capture, retakes, preparation and photo-library fallback without submitting a scan.
 
 ## 4. Commercial infrastructure, subscriptions and billing
 

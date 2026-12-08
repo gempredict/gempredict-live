@@ -16,6 +16,8 @@ Checkpoint 2 now evaluates a small disposable raster on device. It estimates a f
 
 On iPhone, the owner captured and prepared both sides of a One Piece card on wood grain, but did not see intelligent feedback. The previous UI placed feedback below the live view and treated canvas processing errors like an unconfirmed outline. Scanner CP2.2 moves status alongside the camera, distinguishes waiting, active detection, an unconfirmed boundary and processing errors, and keeps manual capture available. The owner’s exact device and scene failure remains unverified. Textured backgrounds can produce competing edges. Use a plain contrasting surface for the comparison during acceptance. [Scanner feedback](src/components/GuidedCardCapture.jsx)
 
+Checkpoint 2 Capture Intelligence adds browser-side OpenCV contours, conservative hands-free capture by default, manual capture and draggable printed borders. A held frame must pass minimum card pixel size, framing, perspective, edge softness, exposure cues and a consecutive-frame stability check. Confirmed measurements follow the exact prepared photograph into its current session report, with automatic or owner-adjusted provenance. Saved reports and numerical grading eligibility do not use those measurements. The pinned OpenCV build is lazy-loaded and adds approximately 11 MB before transfer compression. iPhone loading time, real card and household surface coverage, and actual camera quality remain acceptance items. [Implementation](lib/cardContour.mjs) · [Offline geometry tests](tests/card-capture-geometry.test.mjs)
+
 ## Deployment and verification
 
 | Surface | Evidence and status |

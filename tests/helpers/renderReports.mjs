@@ -1,3 +1,4 @@
+import {captureCenteringFor} from '../../lib/captureCentering.mjs';
 import {collectorGradeMethod} from '../../lib/collectorGrade.mjs';
 import {gemMintCenteringConcern,practicalDamageFindings,preliminaryPsaForReport} from '../../lib/preliminaryPsa.mjs';
 import {centeringAxes,measurePhotoBorders,psaEstimateEligibility} from '../../lib/photoCentering.mjs';
@@ -39,7 +40,7 @@ const {default:CompletedSalesSection}=components('src/components/CompletedSalesS
 const {default:ReportStyle}=components('src/components/ReportStyle.jsx');
 const {default:ConditionSnapshot}=components('src/components/ConditionSnapshot.jsx',{...collector,compactFindingLabel,collectorGradingAssessment});
 const {default:PhotoCentering}=components('src/components/PhotoCentering.jsx',{useState:React.useState,centeringAxes,measurePhotoBorders,gemMintCenteringConcern});
-const {default:ReportPhotos}=components('src/components/ReportPhotos.jsx',{PhotoCentering,useState:React.useState,useEffect:React.useEffect});
+const {default:ReportPhotos}=components('src/components/ReportPhotos.jsx',{captureCenteringFor,PhotoCentering,useState:React.useState,useEffect:React.useEffect});
 const {default:GradingScenarioCalculator}=components('src/components/GradingScenarioCalculator.jsx',{...economics,...feeReference,useState:React.useState});
 const {default:AtlasPanel}=components('src/components/AtlasPanel.jsx');
 const {default:ReportIdentityResult}=components('src/components/IdentityResult.jsx',{...financial,reportTitle,verificationRows,ScanDiagnostics:()=>null});
@@ -105,7 +106,7 @@ export function unifiedReportInteraction(report,bindings={}){
 
 export function photoInteraction(photos,bindings={}){
  const slots=[];let index=0,effect;const useState=initial=>{const i=index++;if(!(i in slots))slots[i]=initial;return [slots[i],v=>{slots[i]=typeof v==='function'?v(slots[i]):v;}];};
- const {default:View}=components('src/components/ReportPhotos.jsx',{PhotoCentering,useState,useEffect:fn=>{effect=fn;},...bindings});
+ const {default:View}=components('src/components/ReportPhotos.jsx',{captureCenteringFor,PhotoCentering,useState,useEffect:fn=>{effect=fn;},...bindings});
  const nodes=(root,p)=>{const out=[];const walk=n=>{if(!n||typeof n!=='object')return;if(Array.isArray(n)){n.forEach(walk);return;}if(p(n))out.push(n);walk(n.props?.children);};walk(root);return out;};
  return {render(){index=0;return View({photos});},effect(){return effect();},nodes};
 }

@@ -77,3 +77,40 @@ test('diffuse boundaries either fail detection or withhold centering and flag so
   assert.ok(result.status === 'unconfirmed' || result.softEdges, JSON.stringify(result));
   assert.equal(result.centering, undefined);
 });
+
+test('OpenCV verifies a quadrilateral and hands-free capture needs consecutive stable frames', async () => {
+  const { default: module } = await import('@techstark/opencv-js');
+  const { cardContour, stableCardWindow } = await import('../lib/cardContour.mjs');
+  const { cv } = await new Promise(resolve => {
+    if (typeof module.findContours === 'function') resolve({ cv:module });
+    else module.onRuntimeInitialized = () => resolve({ cv:module });
+  });
+  const image = synthetic();
+  const polygon = cardContour(cv, image);
+  assert.equal(polygon?.length, 4);
+  const frame = inspectCardFrame(image, 1920, 1920, true, polygon);
+  assert.equal(frame.status, 'detected');
+  assert.equal(cardContour(cv, synthetic({ occluded:true })), null);
+  let window = null;
+  for (const now of [0,250,500,750]) {
+    window = stableCardWindow(window, frame, now);
+    assert.equal(window?.ready, false);
+  }
+  assert.equal(stableCardWindow(window, frame, 1000)?.ready, true);
+  assert.equal(stableCardWindow(window, frame, 1600)?.ready, false);
+  assert.equal(stableCardWindow(window, {...frame, brightPatch:true}, 1000), null);
+  const moved = {...frame, corners:frame.corners.map(p=>({...p,x:p.x+.02}))};
+  assert.equal(stableCardWindow(window, moved, 1000)?.frames, 1);
+});
+
+test('optional border adjustments recompute ratios and stay attached to the exact prepared photo', async () => {
+  const { adjustCaptureBorders, rememberCaptureCentering, captureCenteringFor } = await import('../lib/captureCentering.mjs');
+  const frame = inspect({});
+  const updated = adjustCaptureBorders(frame, [.10,.05,.08,.08]);
+  assert.deepEqual(updated.horizontal, [67,33]);
+  assert.deepEqual(updated.vertical, [50,50]);
+  const prepared = new Blob(['synthetic photo']);
+  rememberCaptureCentering(prepared, updated);
+  assert.equal(captureCenteringFor(prepared), updated);
+  assert.equal(captureCenteringFor(prepared.slice()), undefined);
+});
