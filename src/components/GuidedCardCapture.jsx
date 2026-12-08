@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { inspectCardFrame } from '../../lib/cardCaptureGeometry.mjs';
 
+const scannerRevision = 'CP2.2';
+
 function readFrame(canvas, source, width, height, review = false) {
   const scale = Math.min(1, 400 / Math.max(width, height));
   canvas.width = Math.max(1, Math.round(width * scale));
@@ -11,13 +13,29 @@ function readFrame(canvas, source, width, height, review = false) {
 }
 
 function guidance(frame) {
-  if (frame?.status !== 'detected') return 'Outline unconfirmed. Show all four corners on a plain, contrasting background.';
+  if (frame?.status === 'failed') return 'Live measurements are unavailable. Use the white guide to capture manually, or reopen in Safari.';
+  if (frame?.status === 'paused') return 'Return to the camera tab to resume feedback.';
+  if (!frame) return 'Waiting for a readable camera frame. If this continues, reopen in Safari.';
+  if (frame.status === 'unconfirmed') return 'Keep all four corners visible. Try a plain matte background that contrasts with the card edges.';
   if (frame.nearEdge) return 'Move back slightly to leave space around every edge.';
   if (frame.occupancy < .22) return 'Move closer while keeping every corner in view.';
   if (frame.tilted) return 'Hold the camera parallel to the card.';
   if (frame.softEdges) return 'Card edges look soft. Hold steady and let the camera focus.';
   if (frame.brightPatch) return 'Bright patch detected. Check for glare and move the light if needed.';
   return 'Framing looks ready. Check printed detail and reflections before capturing.';
+}
+
+function DetectorFeedback({ frame }) {
+  const status = frame?.status;
+  const title = status === 'detected' ? 'Detector active · card outline found' :
+    status === 'unconfirmed' ? 'Detector active · card boundary unconfirmed' :
+    status === 'failed' ? 'Detector processing failed' :
+    status === 'paused' ? 'Detector paused' : 'Detector waiting for camera';
+  return <div className="detector-feedback" data-detector-state={status || 'waiting'}>
+    <strong role="status">{title}</strong>
+    <p>{guidance(frame)}</p>
+    <CaptureMetrics frame={frame} />
+  </div>;
 }
 
 function FrameOverlay({ frame, showBorder = false }) {
@@ -45,9 +63,14 @@ export default function GuidedCardCapture({ disabled, onAccept }) {
   const [frame, setFrame] = useState(null);
   const [confirmedBorder, setConfirmedBorder] = useState(false);
   const [error, setError] = useState('');
+  const panelRef = useRef(null);
   const videoRef = useRef(null);
   const session = useRef(0);
   const side = front ? 'back' : 'front';
+
+  useEffect(() => {
+    if (open) panelRef.current?.scrollIntoView({ block: 'start' });
+  }, [open]);
 
   useEffect(() => {
     if (!open || shot || disabled) return;
@@ -87,10 +110,11 @@ export default function GuidedCardCapture({ disabled, onAccept }) {
     const canvas = document.createElement('canvas');
     function inspect() {
       const { videoWidth, videoHeight } = video;
-      if (!videoWidth || !videoHeight || video.readyState < 2 || document.hidden) return;
+      if (document.hidden) { setFrame({ status: 'paused' }); return; }
+      if (!videoWidth || !videoHeight || video.readyState < 2) { setFrame(null); return; }
       setFrameRatio(videoWidth / videoHeight);
       try { setFrame(readFrame(canvas, video, videoWidth, videoHeight)); }
-      catch { setFrame(null); }
+      catch { setFrame({ status: 'failed' }); }
     }
     inspect();
     const timer = window.setInterval(inspect, 250);
@@ -133,9 +157,9 @@ export default function GuidedCardCapture({ disabled, onAccept }) {
       if (blob?.type !== 'image/jpeg') throw Error();
       const file = new File([blob], `card-${side}.jpg`, { type: blob.type });
       const measurement = document.createElement('canvas');
-      let review = null;
+      let review;
       try { review = readFrame(measurement, canvas, width, height, true); }
-      catch { /* Manual review remains available. */ }
+      catch { review = { status: 'failed' }; }
       finally { measurement.width = measurement.height = 1; }
       setConfirmedBorder(false);
       setShot({ file, url: URL.createObjectURL(file), width, height, review });
@@ -158,12 +182,13 @@ export default function GuidedCardCapture({ disabled, onAccept }) {
     close();
   }
 
-  if (!open) return <button type="button" className="guided-open" disabled={disabled} onClick={() => setOpen(true)}>Guided camera capture</button>;
+  if (!open) return <button type="button" className="guided-open" disabled={disabled} onClick={() => setOpen(true)}>Guided camera capture <small>· {scannerRevision}</small></button>;
 
-  return <section className="guided-capture" aria-labelledby="guided-title">
+  return <section ref={panelRef} className="guided-capture" aria-labelledby="guided-title">
     <div className="guided-heading">
       <h3 id="guided-title" aria-live="polite">{shot ? 'Review' : 'Photograph'} the {side} · {front ? '2' : '1'} of 2</h3>
       <button type="button" onClick={close}>Close guide</button>
+      <small>Scanner {scannerRevision}</small>
     </div>
     {shot ? <>
       <div className="guided-review-frame" style={{ aspectRatio: shot.width / shot.height,
@@ -173,7 +198,9 @@ export default function GuidedCardCapture({ disabled, onAccept }) {
       </div>
       <p><strong>Measured image size</strong> · {shot.width} × {shot.height} pixels</p>
       <CaptureMetrics frame={shot.review} />
-      <p>{guidance(shot.review)}</p>
+      <p>{shot.review.status === 'failed'
+        ? 'Photo measurement processing failed. You can review the photo and continue manually.'
+        : guidance(shot.review)}</p>
       <div className="centering-check">
         <strong>On-device {side} centering</strong>
         {shot.review?.centering ? <>
@@ -188,7 +215,8 @@ export default function GuidedCardCapture({ disabled, onAccept }) {
         <button type="button" disabled={disabled} onClick={accept}>{front ? 'Use both photos' : 'Use front photo'}</button>
       </div>
     </> : <>
-      <p>{front ? 'Turn the card over. ' : ''}Hold the camera directly above the card. Move closer until the card nearly fills the outline, with all four edges and corners inside. Hold steady for focus. Use even light and move the light source if you see glare.</p>
+      {error && !ready ? <p role="alert">{error}</p> : <DetectorFeedback frame={ready ? frame : null} />}
+      {front && <p>Turn the card over to capture the back.</p>}
       <div className="guided-viewfinder">
         <div className="guided-frame" style={{ aspectRatio: frameRatio, width: `min(100%, ${420 * frameRatio}px, ${58 * frameRatio}vh)` }}>
           <video ref={videoRef} muted playsInline onLoadedMetadata={event => {
@@ -199,17 +227,12 @@ export default function GuidedCardCapture({ disabled, onAccept }) {
           <FrameOverlay frame={ready ? frame : null} />
         </div>
       </div>
-      {!ready && !error && <p role="status">Waiting for camera…</p>}
-      {ready && <>
-        <p className="capture-status" data-detected={frame?.status === 'detected'}><strong>{guidance(frame)}</strong></p>
-        <CaptureMetrics frame={frame} />
-      </>}
       <button type="button" disabled={!ready || capturing || disabled} onClick={capture}>Take {side} photo</button>
     </>}
-    {error && <p role="alert">{error}</p>}
-    <p className="guided-note">White outline: alignment guide. Green outline: detected card. Camera feedback is advisory.</p>
+    {error && (ready || shot) && <p role="alert">{error}</p>}
+    <p className="guided-note">White outline: alignment guide. Green outline: detected card. Hold the camera straight above the card, keep all edges in view and use even light.</p>
     <style jsx>{`
-      .guided-capture { margin: 12px 0; padding: 14px; border: 1px solid #d2b48c; border-radius: 12px; background: #fff; }
+      .guided-capture { scroll-margin-top: 72px; margin: 12px 0; padding: 14px; border: 1px solid #d2b48c; border-radius: 12px; background: #fff; }
       .guided-heading,.guided-actions { display: flex; align-items:center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
       h3 { margin: 0; font-size: 1rem; }
       p { margin: 8px 0; font-size: .85rem; }
@@ -222,8 +245,11 @@ export default function GuidedCardCapture({ disabled, onAccept }) {
       @supports (width: 1cqh) { .guided-outline { height:auto; width:min(78cqw, 55.7cqh); } }
       .guided-review-frame { position:relative; margin:10px auto; overflow:hidden; border-radius:8px; background:#282019; }
       .guided-review { display:block; width:100%; height:100%; object-fit:contain; }
-      .capture-status,.centering-check { padding: 8px 10px; background:#f3efe7; border-radius:8px; }
-      .capture-status[data-detected="true"] { background:#e4f4ec; color:#174834; }
+      .guided-capture :global(.detector-feedback),.centering-check { padding: 8px 10px; background:#f3efe7; border-radius:8px; }
+      .guided-capture :global(.detector-feedback) { margin:8px 0; font-size:.85rem; }
+      .guided-capture :global(.detector-feedback p) { margin:4px 0 0; }
+      .guided-capture :global(.detector-feedback[data-detector-state="detected"]) { background:#e4f4ec; color:#174834; }
+      .guided-capture :global(.detector-feedback[data-detector-state="failed"]) { background:#fff0e2; color:#743711; }
       .centering-check { margin:10px 0; font-size:.85rem; }
       .centering-check label { display:block; margin-top:6px; }
       .guided-note { color:#554b42; }
