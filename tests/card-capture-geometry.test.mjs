@@ -121,3 +121,35 @@ test('optional border adjustments recompute ratios and stay attached to the exac
   assert.equal(captureCenteringFor(prepared), updated);
   assert.equal(captureCenteringFor(prepared.slice()), undefined);
 });
+
+test('physical edge refinement repairs a bad coarse corner and withholds an obscured side', async () => {
+  const {refineCardContour}=await import('../lib/refineCardContour.mjs');
+  const coarse=straight.map(([x,y],i)=>({x:x+(i===3?-17:0),y:y+(i===2?-4:0)}));
+  const trace={};
+  const raster=synthetic();
+  assert.equal(inspectCardFrame(raster,1920,1920,false,coarse).status,'unconfirmed');
+  const refined=refineCardContour(raster,coarse,trace);
+  assert.equal(refined?.length,4);
+  refined.forEach(({x,y},i)=>{
+    close(x,straight[i][0],3);
+    close(y,straight[i][1],3);
+  });
+  assert.equal(inspectCardFrame(raster,1920,1920,false,refined,trace,true).status,'detected');
+  assert.equal(refineCardContour(synthetic({occluded:true}),coarse),null);
+});
+
+test('opponent color recovers a card with an almost isoluminant background', async () => {
+  const {initializeOpenCv}=await import('../lib/openCvCapture.mjs');
+  const {detectCardFrame}=await import('../lib/detectCardFrame.mjs');
+  const {cv}=await initializeOpenCv();
+  const raster=synthetic({borderless:true});
+  for (let y=0;y<raster.height;y++) for(let x=0;x<raster.width;x++) {
+    const inside=x>=94&&x<=314&&y>=41&&y<=349;
+    raster.data.set(inside?[98,100,210,255]:[118,118,118,255],4*(y*raster.width+x));
+  }
+  const trace={};
+  const result=detectCardFrame(cv,raster,1920,1920,true,trace);
+  assert.equal(result.contourVerified,true);
+  assert.equal(trace.mode,'blue_green');
+  assert.equal(result.centering,undefined);
+});

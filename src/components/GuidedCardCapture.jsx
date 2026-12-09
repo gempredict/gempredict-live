@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { inspectCardFrame } from '../../lib/cardCaptureGeometry.mjs';
+import { detectCardFrame } from '../../lib/detectCardFrame.mjs';
 
-import { cardContour, stableCardWindow } from '../../lib/cardContour.mjs';
+import { stableCardWindow } from '../../lib/cardContour.mjs';
 import { adjustCaptureBorders } from '../../lib/captureCentering.mjs';
 
 import { requireOwnerDiagnosticAccess } from '../../lib/scanDiagnosticClient.mjs';
 import { downloadScannerFile, drawScannerOutlines, scannerCapabilities } from '../../lib/scannerDiagnosticExport.mjs';
 
-const scannerRevision = 'CP2.3-diagnostic.1';
+const scannerRevision = 'CP2.4';
 let openCv;
 function loadOpenCv() {
   openCv ||= import('../../lib/openCvCapture.mjs').then(({initializeOpenCv}) => initializeOpenCv()).catch(error => {
@@ -25,12 +25,9 @@ function readFrame(canvas, source, width, height, review = false, cv = null, tra
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
   const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  if (trace) trace.stage='opencv';
-  const contour = cv && cardContour(cv, pixels, trace);
-  if (trace) { trace.candidate = contour || null; trace.openCv = cv ? (contour?'candidate_selected':'no_candidate') : 'unavailable'; trace.stage='geometry'; }
-  const frame = inspectCardFrame(pixels, width, height, review, contour, trace);
+  const frame = detectCardFrame(cv, pixels, width, height, review, trace);
   if (trace) { trace.stage='complete'; trace.result=frame; }
-  return { ...frame, contourVerified: !!contour && frame.status === 'detected' };
+  return frame;
 }
 
 function guidance(frame) {
@@ -273,7 +270,7 @@ export default function GuidedCardCapture({ disabled, onAccept }) {
         setFrame(next);
         sequence = auto && next.contourVerified ? stableCardWindow(sequence, next, performance.now(), trace) : null;
         if (trace) trace.stability=sequence ? {frames:sequence.frames,durationMs:sequence.last-sequence.start,ready:sequence.ready,reset:trace.reset} :
-          {reset:trace.reset || (!auto?'manual_mode':trace.openCv==='candidate_selected'?'geometry_rejected':trace.openCv)};
+          {reset:trace.reset || (!auto?'manual_mode':trace.openCv==='candidate_rejected'?'geometry_rejected':trace.openCv)};
         setStable(!!sequence);
         if (sequence?.ready) void capture(true);
       } catch (error) {
