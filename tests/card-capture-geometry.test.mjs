@@ -153,3 +153,32 @@ test('opponent color recovers a card with an almost isoluminant background', asy
   assert.equal(trace.mode,'blue_green');
   assert.equal(result.centering,undefined);
 });
+
+test('tracking rechecks current edges, bounds the overlay, and resets on lost evidence or motion', async()=>{
+  const {initializeOpenCv}=await import('../lib/openCvCapture.mjs');
+  const {trackCardFrame}=await import('../lib/trackCardFrame.mjs');
+  const {stableCardWindow}=await import('../lib/cardContour.mjs');
+  const {cv}=await initializeOpenCv();
+  let state=null, sequence=null;
+  const shifts=[0,1,-1,2,0,1];
+  for(const [i,shift] of shifts.entries()){
+    const raster=synthetic({corners:straight.map(([x,y])=>[x+shift,y])});
+    const trace={};
+    const result=trackCardFrame(cv,raster,1920,1920,i*250,state,trace);
+    assert.equal(result.frame.contourVerified,true);
+    if(i>0&&i<4) assert.equal(trace.temporal.source,'refitted_prior');
+    assert.ok(result.overlay.every((p,j)=>Math.hypot(p.x-result.frame.corners[j].x,p.y-result.frame.corners[j].y)<=.00901));
+    state=result.state;
+    sequence=stableCardWindow(sequence,result.frame,i*250);
+    if(i<4)assert.equal(sequence?.ready,false);
+  }
+  assert.equal(sequence?.ready,true);
+  const hidden=trackCardFrame(cv,synthetic({occluded:true}),1920,1920,1500,state);
+  assert.equal(hidden.frame.contourVerified,false);
+  assert.equal(hidden.state,null);
+  const moved=trackCardFrame(cv,synthetic({corners:straight.map(([x,y])=>[x+24,y])}),1920,1920,1500,state);
+  assert.equal(stableCardWindow(sequence,moved.frame,1500)?.ready??false,false);
+  const expiredTrace={};
+  trackCardFrame(cv,synthetic(),1920,1920,3000,state,expiredTrace);
+  assert.equal(expiredTrace.temporal?.source,'global_contour');
+});

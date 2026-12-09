@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { trackCardFrame } from '../../lib/trackCardFrame.mjs';
 import { detectCardFrame } from '../../lib/detectCardFrame.mjs';
 
 import { stableCardWindow } from '../../lib/cardContour.mjs';
@@ -7,7 +8,7 @@ import { adjustCaptureBorders } from '../../lib/captureCentering.mjs';
 import { requireOwnerDiagnosticAccess } from '../../lib/scanDiagnosticClient.mjs';
 import { downloadScannerFile, drawScannerOutlines, scannerCapabilities } from '../../lib/scannerDiagnosticExport.mjs';
 
-const scannerRevision = 'CP2.4';
+const scannerRevision = 'CP2.5';
 let openCv;
 function loadOpenCv() {
   openCv ||= import('../../lib/openCvCapture.mjs').then(({initializeOpenCv}) => initializeOpenCv()).catch(error => {
@@ -17,7 +18,7 @@ function loadOpenCv() {
   return openCv;
 }
 
-function readFrame(canvas, source, width, height, review = false, cv = null, trace) {
+function readFrame(canvas, source, width, height, review = false, cv = null, trace, tracking) {
   const scale = Math.min(1, 400 / Math.max(width, height));
   canvas.width = Math.max(1, Math.round(width * scale));
   canvas.height = Math.max(1, Math.round(height * scale));
@@ -25,8 +26,10 @@ function readFrame(canvas, source, width, height, review = false, cv = null, tra
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
   const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  const frame = detectCardFrame(cv, pixels, width, height, review, trace);
-  if (trace) { trace.stage='complete'; trace.result=frame; }
+  const frame = tracking
+    ? trackCardFrame(cv,pixels,width,height,tracking.now,tracking.previous,trace)
+    : detectCardFrame(cv, pixels, width, height, review, trace);
+  if (trace) { trace.stage='complete'; trace.result=tracking?frame.frame:frame; }
   return frame;
 }
 
@@ -240,6 +243,7 @@ export default function GuidedCardCapture({ disabled, onAccept }) {
     const video = videoRef.current;
     const canvas = document.createElement('canvas');
     let sequence = null;
+    let tracking = null;
     let lastTime = -1;
     function inspect() {
       const { videoWidth, videoHeight } = video;
@@ -253,8 +257,8 @@ export default function GuidedCardCapture({ disabled, onAccept }) {
         }
         log.video={width:videoWidth,height:videoHeight,readyState:video.readyState,presentedFrames:presented ?? null};
       }
-      if (document.hidden) { if (log) { log.counts.paused++; log.lastReset='tab_hidden'; } sequence = null; setStable(false); setFrame({ status: 'paused' }); return; }
-      if (!videoWidth || !videoHeight || video.readyState < 2) { if (log) { log.counts.waiting++; log.lastReset='frame_unreadable'; } sequence = null; setStable(false); setFrame(null); return; }
+      if (document.hidden) { if (log) { log.counts.paused++; log.lastReset='tab_hidden'; } sequence = tracking = null; setStable(false); setFrame({ status: 'paused' }); return; }
+      if (!videoWidth || !videoHeight || video.readyState < 2) { if (log) { log.counts.waiting++; log.lastReset='frame_unreadable'; } sequence = tracking = null; setStable(false); setFrame(null); return; }
       if (video.currentTime === lastTime) { if (log) log.counts.duplicateTime++; return; }
       lastTime = video.currentTime;
       setFrameRatio(videoWidth / videoHeight);
@@ -262,12 +266,15 @@ export default function GuidedCardCapture({ disabled, onAccept }) {
       const started=trace && performance.now();
       if (log) log.counts.newVideoSamples++;
       try {
-        const next = readFrame(canvas, video, videoWidth, videoHeight, false, cameraCv.current, trace);
+        const observed = readFrame(canvas, video, videoWidth, videoHeight, false, cameraCv.current, trace,
+          {now:performance.now(),previous:tracking});
+        const next=observed.frame;
+        tracking=observed.state;
         if (trace) {
           log.counts.processed++;
           setCandidateOutline(trace.candidate?.map(({x,y})=>({x:(x+.5)/trace.raster.width,y:(y+.5)/trace.raster.height})) || null);
         }
-        setFrame(next);
+        setFrame(observed.overlay ? {...next,corners:observed.overlay} : next);
         sequence = auto && next.contourVerified ? stableCardWindow(sequence, next, performance.now(), trace) : null;
         if (trace) trace.stability=sequence ? {frames:sequence.frames,durationMs:sequence.last-sequence.start,ready:sequence.ready,reset:trace.reset} :
           {reset:trace.reset || (!auto?'manual_mode':trace.openCv==='candidate_rejected'?'geometry_rejected':trace.openCv)};
@@ -275,7 +282,7 @@ export default function GuidedCardCapture({ disabled, onAccept }) {
         if (sequence?.ready) void capture(true);
       } catch (error) {
         if (trace) { log.counts.errors++; trace.error=error?.name || 'Error'; trace.stability={reset:'processing_failure'}; setCandidateOutline(null); }
-        sequence = null;
+        sequence = tracking = null;
         setStable(false);
         setFrame({ status: 'failed' });
       } finally {
