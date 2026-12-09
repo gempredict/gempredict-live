@@ -4,7 +4,10 @@ import { inspectCardFrame } from '../../lib/cardCaptureGeometry.mjs';
 import { cardContour, stableCardWindow } from '../../lib/cardContour.mjs';
 import { adjustCaptureBorders } from '../../lib/captureCentering.mjs';
 
-const scannerRevision = 'CP2.3';
+import { requireOwnerDiagnosticAccess } from '../../lib/scanDiagnosticClient.mjs';
+import { downloadScannerFile, drawScannerOutlines, scannerCapabilities } from '../../lib/scannerDiagnosticExport.mjs';
+
+const scannerRevision = 'CP2.3-diagnostic.1';
 let openCv;
 function loadOpenCv() {
   openCv ||= import('../../lib/openCvCapture.mjs').then(({initializeOpenCv}) => initializeOpenCv()).catch(error => {
@@ -14,15 +17,19 @@ function loadOpenCv() {
   return openCv;
 }
 
-function readFrame(canvas, source, width, height, review = false, cv = null) {
+function readFrame(canvas, source, width, height, review = false, cv = null, trace) {
   const scale = Math.min(1, 400 / Math.max(width, height));
   canvas.width = Math.max(1, Math.round(width * scale));
   canvas.height = Math.max(1, Math.round(height * scale));
+  if (trace) { trace.stage='canvas'; trace.raster={width:canvas.width,height:canvas.height}; }
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
   const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  const contour = cv && cardContour(cv, pixels);
-  const frame = inspectCardFrame(pixels, width, height, review, contour);
+  if (trace) trace.stage='opencv';
+  const contour = cv && cardContour(cv, pixels, trace);
+  if (trace) { trace.candidate = contour || null; trace.openCv = cv ? (contour?'candidate_selected':'no_candidate') : 'unavailable'; trace.stage='geometry'; }
+  const frame = inspectCardFrame(pixels, width, height, review, contour, trace);
+  if (trace) { trace.stage='complete'; trace.result=frame; }
   return { ...frame, contourVerified: !!contour && frame.status === 'detected' };
 }
 
@@ -102,6 +109,11 @@ export default function GuidedCardCapture({ disabled, onAccept }) {
   const [capturing, setCapturing] = useState(false);
   const [frame, setFrame] = useState(null);
   const [detector, setDetector] = useState('loading');
+  const [diagnosticEnabled, setDiagnosticEnabled] = useState(false);
+  const [diagnosticMessage, setDiagnosticMessage] = useState('');
+  const [candidateOutline, setCandidateOutline] = useState(null);
+  const diagnostics = useRef(null);
+  const lifecycle = useRef({});
   const [auto, setAuto] = useState(true);
   const [stable, setStable] = useState(false);
   const [adjustments, setAdjustments] = useState(null);
@@ -115,6 +127,69 @@ export default function GuidedCardCapture({ disabled, onAccept }) {
   const frontCentering = useRef(null);
   const side = front ? 'back' : 'front';
 
+  function currentDiagnostics() {
+    const log=diagnostics.current;
+    return log && log.expiresAt > Date.now() ? log : null;
+  }
+
+  async function enableDiagnostics() {
+    const current=session.current;
+    try {
+      const access=await requireOwnerDiagnosticAccess();
+      if (current!==session.current) return;
+      diagnostics.current={expiresAt:access.expiresAt, deploymentRevision:access.revision,
+        scannerRevision, startedAt:new Date().toISOString(), capabilities:scannerCapabilities(videoRef.current),
+        lifecycle:{...lifecycle.current}, counts:{ticks:0,newVideoSamples:0,processed:0,errors:0,waiting:0,duplicateTime:0,paused:0},
+        frames:[], reviews:[]};
+      setDiagnosticEnabled(true);
+      setDiagnosticMessage('Diagnostics recording. Hold the camera over the card for several seconds.');
+    } catch { setDiagnosticMessage('Authorize Preview Scan Diagnostics first, then enable scanner diagnostics.'); }
+  }
+
+  function lifecycleEvent(key, detail) {
+    lifecycle.current[key]=detail;
+    const log=currentDiagnostics();
+    if (log) log.lifecycle[key]=detail;
+  }
+
+  async function exportDiagnostics(withPhoto) {
+    const log=currentDiagnostics();
+    if (!log) { diagnostics.current=null; setDiagnosticEnabled(false); setCandidateOutline(null); setDiagnosticMessage('Diagnostic authorization expired. Enable diagnostics again.'); return; }
+    const video=videoRef.current;
+    const trace={side,kind:'export_review'};
+    const canvas=document.createElement('canvas');
+    const raster=document.createElement('canvas');
+    try {
+      if (shot || video?.readyState >= 2) {
+        const source=shot ? new Image() : video;
+        if (shot) { source.src=shot.url; await source.decode(); }
+        try {
+          canvas.width=shot?.width || video.videoWidth;
+          canvas.height=shot?.height || video.videoHeight;
+          if (!canvas.width || !canvas.height) throw Error();
+          canvas.getContext('2d').drawImage(source,0,0,canvas.width,canvas.height);
+          try { readFrame(raster,canvas,canvas.width,canvas.height,true,cameraCv.current,trace); }
+          catch (error) { trace.error=error?.name || 'Error'; }
+          if (withPhoto) {
+            drawScannerOutlines(canvas,trace);
+            const photo=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+            if (!photo) throw Error();
+            if (currentDiagnostics()===log) downloadScannerFile(photo,'gempredict-scanner-overlay.png');
+          }
+        } finally { if (shot) source.removeAttribute('src'); }
+      } else if (withPhoto) {
+        setDiagnosticMessage('No readable photo is available yet.');
+        return;
+      }
+      if (!withPhoto && currentDiagnostics()===log) {
+        const report={...log, exportReview:trace};
+        delete report.expiresAt;
+        downloadScannerFile(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}),'gempredict-scanner-diagnostics.json');
+      }
+    } catch { setDiagnosticMessage('Could not export this camera frame. Try exporting JSON from the live camera.'); }
+    finally { canvas.width=canvas.height=raster.width=raster.height=1; }
+  }
+
   useEffect(() => {
     if (open) panelRef.current?.scrollIntoView({ block: 'start' });
   }, [open]);
@@ -126,9 +201,12 @@ export default function GuidedCardCapture({ disabled, onAccept }) {
     let stream;
     setReady(false);
     setFrame(null);
+    lifecycleEvent('camera',{status:'requesting'});
+    lifecycleEvent('openCv',{status:'loading'});
+    const cvStarted=performance.now();
     loadOpenCv().then(({cv}) => {
-      if (active) { cameraCv.current = cv; setDetector('ready'); }
-    }).catch(() => { if (active) setDetector('failed'); });
+      if (active) { cameraCv.current = cv; setDetector('ready'); lifecycleEvent('openCv',{status:'ready',durationMs:Math.round(performance.now()-cvStarted)}); }
+    }).catch(error => { if (active) { setDetector('failed'); lifecycleEvent('openCv',{status:'failed',phase:error?.message==='Detector startup timed out'?'initialization_timeout':error?.name==='ChunkLoadError'?'bundle_load':'load_or_initialization',error:error?.name}); } });
     (async () => {
       try {
         stream = await navigator.mediaDevices.getUserMedia({
@@ -141,9 +219,15 @@ export default function GuidedCardCapture({ disabled, onAccept }) {
         }
         video.srcObject = stream;
         await video.play();
-        if (active) setReady(true);
-      } catch {
+        if (active) {
+          setReady(true);
+          const track=stream.getVideoTracks()[0]?.getSettings?.();
+          lifecycleEvent('camera',{status:'playing',width:video.videoWidth,height:video.videoHeight,
+            track:{width:track?.width,height:track?.height,frameRate:track?.frameRate,facingMode:track?.facingMode}});
+        }
+      } catch (error) {
         stream?.getTracks().forEach(track => track.stop());
+        if (active) lifecycleEvent('camera',{status:'failed',error:error?.name});
         if (active) setError('Camera unavailable. Check camera permission or close the guide and use the photo library.');
       }
     })();
@@ -162,21 +246,47 @@ export default function GuidedCardCapture({ disabled, onAccept }) {
     let lastTime = -1;
     function inspect() {
       const { videoWidth, videoHeight } = video;
-      if (document.hidden) { sequence = null; setStable(false); setFrame({ status: 'paused' }); return; }
-      if (!videoWidth || !videoHeight || video.readyState < 2) { sequence = null; setStable(false); setFrame(null); return; }
-      if (video.currentTime === lastTime) return;
+      const log=currentDiagnostics();
+      if (log) {
+        log.counts.ticks++;
+        const presented=video.getVideoPlaybackQuality?.()?.totalVideoFrames;
+        if (Number.isFinite(presented)) {
+          if (presented >= (log.video?.presentedFrames ?? presented))
+            log.counts.presentedFrameDelta=(log.counts.presentedFrameDelta || 0)+presented-(log.video?.presentedFrames ?? presented);
+        }
+        log.video={width:videoWidth,height:videoHeight,readyState:video.readyState,presentedFrames:presented ?? null};
+      }
+      if (document.hidden) { if (log) { log.counts.paused++; log.lastReset='tab_hidden'; } sequence = null; setStable(false); setFrame({ status: 'paused' }); return; }
+      if (!videoWidth || !videoHeight || video.readyState < 2) { if (log) { log.counts.waiting++; log.lastReset='frame_unreadable'; } sequence = null; setStable(false); setFrame(null); return; }
+      if (video.currentTime === lastTime) { if (log) log.counts.duplicateTime++; return; }
       lastTime = video.currentTime;
       setFrameRatio(videoWidth / videoHeight);
+      const trace=log ? {side,mediaTime:video.currentTime} : null;
+      const started=trace && performance.now();
+      if (log) log.counts.newVideoSamples++;
       try {
-        const next = readFrame(canvas, video, videoWidth, videoHeight, false, cameraCv.current);
+        const next = readFrame(canvas, video, videoWidth, videoHeight, false, cameraCv.current, trace);
+        if (trace) {
+          log.counts.processed++;
+          setCandidateOutline(trace.candidate?.map(({x,y})=>({x:(x+.5)/trace.raster.width,y:(y+.5)/trace.raster.height})) || null);
+        }
         setFrame(next);
-        sequence = auto && next.contourVerified ? stableCardWindow(sequence, next, performance.now()) : null;
+        sequence = auto && next.contourVerified ? stableCardWindow(sequence, next, performance.now(), trace) : null;
+        if (trace) trace.stability=sequence ? {frames:sequence.frames,durationMs:sequence.last-sequence.start,ready:sequence.ready,reset:trace.reset} :
+          {reset:trace.reset || (!auto?'manual_mode':trace.openCv==='candidate_selected'?'geometry_rejected':trace.openCv)};
         setStable(!!sequence);
         if (sequence?.ready) void capture(true);
-      } catch {
+      } catch (error) {
+        if (trace) { log.counts.errors++; trace.error=error?.name || 'Error'; trace.stability={reset:'processing_failure'}; setCandidateOutline(null); }
         sequence = null;
         setStable(false);
         setFrame({ status: 'failed' });
+      } finally {
+        if (trace) {
+          trace.durationMs=Math.round((performance.now()-started)*10)/10;
+          log.frames.push(trace);
+          if (log.frames.length>100) log.frames.shift();
+        }
       }
     }
     inspect();
@@ -191,6 +301,11 @@ export default function GuidedCardCapture({ disabled, onAccept }) {
 
   function close() {
     session.current++;
+    diagnostics.current=null;
+    lifecycle.current={};
+    setDiagnosticEnabled(false);
+    setDiagnosticMessage('');
+    setCandidateOutline(null);
     setOpen(false);
     setReady(false);
     setCapturing(false);
@@ -224,9 +339,12 @@ export default function GuidedCardCapture({ disabled, onAccept }) {
       const file = new File([blob], `card-${side}.jpg`, { type: blob.type });
       const measurement = document.createElement('canvas');
       let review;
-      try { review = readFrame(measurement, canvas, width, height, true, cameraCv.current); }
-      catch { review = { status: 'failed' }; }
-      finally { measurement.width = measurement.height = 1; }
+      const log=currentDiagnostics();
+      const trace=log ? {side,kind:automatic?'automatic_capture':'manual_capture'} : null;
+      try { review = readFrame(measurement, canvas, width, height, true, cameraCv.current, trace); }
+      catch (error) { review = {status:'failed'}; if (trace) trace.error=error?.name || 'Error'; }
+      if (trace && log.reviews.length<12) log.reviews.push(trace);
+      measurement.width = measurement.height = 1;
       setConfirmedBorder(false);
       setAdjustments(null);
       setShot({ file, url: URL.createObjectURL(file), width, height, review, automatic });
@@ -272,6 +390,16 @@ export default function GuidedCardCapture({ disabled, onAccept }) {
       <button type="button" onClick={close}>Close guide</button>
       <small>Scanner {scannerRevision}</small>
     </div>
+    <details open={diagnosticEnabled || undefined}>
+      <summary>Owner scanner diagnostics</summary>
+      {!diagnosticEnabled && <button type="button" onClick={enableDiagnostics}>Enable diagnostics</button>}
+      {diagnosticEnabled && <>
+        <button type="button" onClick={()=>exportDiagnostics(false)}>Export diagnostic JSON</button>
+        <button type="button" onClick={()=>exportDiagnostics(true)}>Export photo with overlays</button>
+        <p>Magenta shows the OpenCV candidate. Green shows the geometry accepted by the scanner. Exports stay local.</p>
+      </>}
+      {diagnosticMessage && <p role="status">{diagnosticMessage}</p>}
+    </details>
     {shot ? <>
       {shot.automatic && <p role="status">Photo captured automatically.</p>}
       <div className="guided-review-frame" style={{ aspectRatio: shot.width / shot.height,
@@ -314,10 +442,14 @@ export default function GuidedCardCapture({ disabled, onAccept }) {
           }} aria-label={`Live camera for card ${side}`} />
           {ready && <div className="guided-outline" aria-hidden="true" />}
           <FrameOverlay frame={ready ? frame : null} />
+          {ready && diagnosticEnabled && candidateOutline && <svg aria-hidden="true" viewBox="0 0 1000 1000" preserveAspectRatio="none"
+            style={{position:'absolute',inset:0,width:'100%',height:'100%',pointerEvents:'none'}}>
+            <polygon points={candidateOutline.map(({x,y})=>`${x*1000},${y*1000}`).join(' ')} fill="none" stroke="#ff64ff" strokeDasharray="5 4" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+          </svg>}
         </div>
       </div>
       <div className="guided-actions">
-        <label><input type="checkbox" checked={auto} onChange={event => { setAuto(event.target.checked); setStable(false); }} /> Automatic capture</label>
+        <label><input type="checkbox" checked={auto} onChange={event => { const log=currentDiagnostics(); if (log) log.lastReset='auto_mode_changed'; setAuto(event.target.checked); setStable(false); }} /> Automatic capture</label>
         <button type="button" disabled={!ready || capturing || disabled} onClick={() => capture()}>Take {side} photo manually</button>
       </div>
     </>}

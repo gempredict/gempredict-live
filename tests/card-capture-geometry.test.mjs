@@ -86,9 +86,15 @@ test('OpenCV verifies a quadrilateral and hands-free capture needs consecutive s
     else module.onRuntimeInitialized = () => resolve({ cv:module });
   });
   const image = synthetic();
-  const polygon = cardContour(cv, image);
+  const trace = {};
+  const polygon = cardContour(cv, image, trace);
+  assert.ok(trace.contourCount > 0);
+  assert.ok(trace.contourReasons.candidate > 0);
   assert.equal(polygon?.length, 4);
-  const frame = inspectCardFrame(image, 1920, 1920, true, polygon);
+  const frame = inspectCardFrame(image, 1920, 1920, true, polygon, trace);
+  assert.equal(trace.geometry, 'passed');
+  assert.equal(trace.printedBorders.status, 'measured');
+  assert.deepEqual(frame, inspectCardFrame(image, 1920, 1920, true, polygon));
   assert.equal(frame.status, 'detected');
   assert.equal(cardContour(cv, synthetic({ occluded:true })), null);
   let window = null;
@@ -100,7 +106,8 @@ test('OpenCV verifies a quadrilateral and hands-free capture needs consecutive s
   assert.equal(stableCardWindow(window, frame, 1600)?.ready, false);
   assert.equal(stableCardWindow(window, {...frame, brightPatch:true}, 1000), null);
   const moved = {...frame, corners:frame.corners.map(p=>({...p,x:p.x+.02}))};
-  assert.equal(stableCardWindow(window, moved, 1000)?.frames, 1);
+  assert.equal(stableCardWindow(window, moved, 1000, trace)?.frames, 1);
+  assert.equal(trace.reset, 'corner_motion');
 });
 
 test('optional border adjustments recompute ratios and stay attached to the exact prepared photo', async () => {

@@ -18,6 +18,8 @@ On iPhone, the owner captured and prepared both sides of a One Piece card on woo
 
 Checkpoint 2 Capture Intelligence adds browser-side OpenCV contours, conservative hands-free capture by default, manual capture and draggable printed borders. A held frame must pass minimum card pixel size, framing, perspective, edge softness, exposure cues and a consecutive-frame stability check. Confirmed measurements follow the exact prepared photograph into its current session report, with automatic or owner-adjusted provenance. Saved reports and numerical grading eligibility do not use those measurements. The pinned OpenCV build is lazy-loaded and adds approximately 11 MB before transfer compression. iPhone loading time, real card and household surface coverage, and actual camera quality remain acceptance items. [Implementation](lib/cardContour.mjs) · [Offline geometry tests](tests/card-capture-geometry.test.mjs)
 
+The owner confirmed CP2.3 on iPhone but reported no outline, hands-free capture or draggable borders. The failure stage is unresolved. CP2.3-diagnostic.1 adds an authorized scanner-only recording and local JSON export, plus an optional full-frame PNG with overlays. It distinguishes missing OpenCV candidates from geometry rejections and records stability and printed-border results. No thresholds, capture eligibility or grading rules were changed. The next acceptance step is to record several seconds on the affected iPhone and share the exported JSON. [Diagnostic instrumentation](src/components/GuidedCardCapture.jsx)
+
 ## Deployment and verification
 
 | Surface | Evidence and status |
