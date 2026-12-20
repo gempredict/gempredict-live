@@ -501,7 +501,7 @@ export function ResultCard({ data, index, onSave, isSaved,photos=null,completedS
 // ─── Main App ─────────────────────────────────────────────────────────────────
 const liveMarketReports=new WeakMap();
 
-export default function App({marketDashboard=null,gradingPreview=false,collectorPreview=false,guidedCapture=false}={}) {
+export default function App({marketDashboard=null,gradingPreview=false,collectorPreview=false,guidedCapture=false,capturePilot=false}={}) {
   const [cardName,        setCardName]        = useState("");
   const [cardType,        setCardType]        = useState("pokemon");
   const cardTypeCurrent=useRef(cardType);cardTypeCurrent.current=cardType;
@@ -988,7 +988,7 @@ if (data.imageAnalysis) setImageAnalysis(protectFinancialReport(data).imageAnaly
               </select>
             </div>
 
-            {guidedCapture && <GuidedCardCapture disabled={loading || processingImages > 0} onAccept={(front, back, centering) => {
+            {guidedCapture && <GuidedCardCapture pilot={capturePilot} disabled={loading || processingImages > 0} onAccept={(front, back, centering) => {
               selectPhoto(front, "front", centering.front);
               selectPhoto(back, "back", centering.back);
             }} />}

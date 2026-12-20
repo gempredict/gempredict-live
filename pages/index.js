@@ -1,3 +1,4 @@
+import {geminiCapturePilotBranch} from '../lib/geminiCapturePilot.mjs';
 import {guidedCaptureBranch,isCollectorGradeBranch} from '../lib/collectorGrade.mjs';
 import { diagnosticDeployment } from '../lib/scanDiagnosticsAuth.mjs';
 import { preliminaryPsaBranch, practicalPsaBranch, tentativePsaBranch } from '../lib/preliminaryPsa.mjs';
@@ -10,13 +11,14 @@ import { cardApiPilotPage, collectorDashboardBranch, catalogFoundationBranch, co
 export function getServerSideProps({req,res}) {
   const pilot=[collectorDashboardBranch,catalogFoundationBranch,comparablesBranch,salesLookbackBranch,gradingEconomicsBranch,priceConfirmationRepairBranch,crosswalkBranch,...catalogPreviewBranches].includes(process.env.VERCEL_GIT_COMMIT_REF)?cardApiPilotPage(req):null;
   const gradingPreview=([preliminaryPsaBranch,practicalPsaBranch,tentativePsaBranch].includes(process.env.VERCEL_GIT_COMMIT_REF)||isCollectorGradeBranch(process.env.VERCEL_GIT_COMMIT_REF))&&!!diagnosticDeployment(req);
-  const guidedCapture=process.env.VERCEL_ENV==='preview'&&process.env.VERCEL_GIT_COMMIT_REF===guidedCaptureBranch;
+  const capturePilot=process.env.VERCEL_ENV==='preview'&&process.env.VERCEL_GIT_COMMIT_REF===geminiCapturePilotBranch;
+  const guidedCapture=capturePilot||process.env.VERCEL_ENV==='preview'&&process.env.VERCEL_GIT_COMMIT_REF===guidedCaptureBranch;
   if (pilot||gradingPreview||guidedCapture) res.setHeader('Cache-Control','private, no-store, max-age=0');
-  return {props:{guidedCapture,gradingPreview,collectorPreview:gradingPreview&&isCollectorGradeBranch(process.env.VERCEL_GIT_COMMIT_REF),marketDashboard:pilot?{today:pilot.today,earliest:pilot.earliest,catalogEvidence:[catalogFoundationBranch,comparablesBranch,salesLookbackBranch,gradingEconomicsBranch,priceConfirmationRepairBranch,crosswalkBranch,...catalogPreviewBranches].includes(process.env.VERCEL_GIT_COMMIT_REF),comparableEvidence:[comparablesBranch,salesLookbackBranch,gradingEconomicsBranch,priceConfirmationRepairBranch,crosswalkBranch,...catalogPreviewBranches].includes(process.env.VERCEL_GIT_COMMIT_REF),lookback:pilot.lookback===true,catalogStatus:catalogPreviewBranches.includes(process.env.VERCEL_GIT_COMMIT_REF)?catalogConfiguration().status:null}:null}};
+  return {props:{capturePilot,guidedCapture,gradingPreview,collectorPreview:gradingPreview&&isCollectorGradeBranch(process.env.VERCEL_GIT_COMMIT_REF),marketDashboard:pilot?{today:pilot.today,earliest:pilot.earliest,catalogEvidence:[catalogFoundationBranch,comparablesBranch,salesLookbackBranch,gradingEconomicsBranch,priceConfirmationRepairBranch,crosswalkBranch,...catalogPreviewBranches].includes(process.env.VERCEL_GIT_COMMIT_REF),comparableEvidence:[comparablesBranch,salesLookbackBranch,gradingEconomicsBranch,priceConfirmationRepairBranch,crosswalkBranch,...catalogPreviewBranches].includes(process.env.VERCEL_GIT_COMMIT_REF),lookback:pilot.lookback===true,catalogStatus:catalogPreviewBranches.includes(process.env.VERCEL_GIT_COMMIT_REF)?catalogConfiguration().status:null}:null}};
 }
 
 
-export default function Home({marketDashboard,gradingPreview,collectorPreview,guidedCapture}) {
+export default function Home({marketDashboard,gradingPreview,collectorPreview,guidedCapture,capturePilot}) {
   return (
     <>
       <Head>
@@ -58,7 +60,7 @@ export default function Home({marketDashboard,gradingPreview,collectorPreview,gu
         <link rel="canonical" href="https://gempredict.com" />
       </Head>
 
-      <App guidedCapture={guidedCapture} marketDashboard={marketDashboard} gradingPreview={gradingPreview} collectorPreview={collectorPreview} />
+      <App capturePilot={capturePilot} guidedCapture={guidedCapture} marketDashboard={marketDashboard} gradingPreview={gradingPreview} collectorPreview={collectorPreview} />
     </>
   );
 }

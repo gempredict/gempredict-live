@@ -21,7 +21,7 @@ Use these milestones to prioritize work. See [Project status](PROJECT_STATUS.md)
 - **Exists:** Responsive scanner/report, iPhone image preparation and Preview Card Library with sign-in and recovery. Checkpoint 2 adds guided front/back capture, review and retake, on-device card framing and advisory feedback, optional review-confirmed border ratios, and the existing photo-library fallback.
 - **Remaining and dependencies:** Validate the scan, library and economics flows on real devices. Where needed, improve only documented mobile friction, then package for the intended distribution channel. Native or store distribution readiness is unverified. Production collection access depends on a separately approved data and activation plan.
 - **Accept when:** An invited collector can sign in, capture or upload photos, understand the report, and find and reopen it without rescanning on the target device.
-- **Next assignment:** Checkpoint 2 is at technology review following rejection of CP2.5. Resume only after CTO review of the comparative evidence. Target-iPhone camera and geometry validation precede any customer detector integration or packaging decision.
+- **Next assignment:** Checkpoint 2 is at technology review following rejection of CP2.5. The CTO approved an isolated Gemini Flash and OpenCV pilot. Target-iPhone camera and geometry validation, under separate owner spending authorization, precede any customer detector integration or packaging decision.
 
 ## 4. Commercial infrastructure, subscriptions and billing
 

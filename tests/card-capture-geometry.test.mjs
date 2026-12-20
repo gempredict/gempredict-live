@@ -182,3 +182,22 @@ test('tracking rechecks current edges, bounds the overlay, and resets on lost ev
   trackCardFrame(cv,synthetic(),1920,1920,3000,state,expiredTrace);
   assert.equal(expiredTrace.temporal?.source,'global_contour');
 });
+
+test('pilot corners preserve physical aspect for a rotated card and discard changed scenes',async()=>{
+ const {pilotCorners,samePilotScene}=await import('../lib/geminiCapturePilot.mjs');
+ const angle=Math.PI/3;
+ const points=[[330,260],[470,260],[470,456],[330,456]].map(([x,y])=>{
+  const dx=x-400,dy=y-358;
+  return [(358+dx*Math.sin(angle)+dy*Math.cos(angle))*1000/800,
+    (400+dx*Math.cos(angle)-dy*Math.sin(angle))*1000/800];
+ });
+ const corners=pilotCorners(points,800,800);
+ const distance=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y);
+ assert.ok(Math.abs(distance(corners[0],corners[1])/distance(corners[1],corners[2])-5/7)<.001);
+ assert.equal(pilotCorners(Array(4).fill(points[0]),800,800),null);
+ const before=new Uint8ClampedArray(96*96*4).fill(90);
+ const changed=before.slice();
+ for(let y=12;y<24;y++)for(let x=12;x<24;x++)changed[4*(y*96+x)]=150;
+ assert.equal(samePilotScene(before,before),true);
+ assert.equal(samePilotScene(before,changed),false);
+});
