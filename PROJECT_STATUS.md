@@ -36,6 +36,8 @@ The CTO approved an isolated Gemini Flash and OpenCV capture pilot on `feature/g
 
 Proposed live pilot authorization is one front and one back localization with a total ceiling of $0.52 through December 31, 2026 UTC. At the CTO-verified Standard rates of $0.75 per million input and $3.75 per million output, two requests capped at 2,500 input and 2,048 response tokens plus a separate 65,536 thinking reserve each are bounded at $0.51063. Enablement requires a fresh rate expiry, explicit session identifier and pre-existing approved Upstash-compatible Redis bindings for atomic one-use reservations across Vercel instances. Reopening the scanner or reauthorizing diagnostics does not replenish the two reservations. The current pilot has no live spending configuration. January rates require a fresh cost calculation and authorization.
 
+The owner approved up to $0.52 for one front and one back Gemini localization attempt. Durable reservation and protected Preview configuration remain unverified, so no live localization was initiated. Provisional per-card engineering targets are under $0.01 for intelligent capture, under $0.06 for Full Grading Analysis and under $0.07 combined. These targets guide future development and do not set billing limits.
+
 ## Deployment and verification
 
 | Surface | Evidence and status |

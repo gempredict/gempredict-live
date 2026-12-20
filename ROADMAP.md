@@ -25,6 +25,9 @@ Use these milestones to prioritize work. See [Project status](PROJECT_STATUS.md)
 
 ## 4. Commercial infrastructure, subscriptions and billing
 
+- **Provisional AI cost targets per card:** Intelligent capture under $0.01, Full Grading Analysis under $0.06, and combined AI expense under $0.07 per completed scan. Measure both sides and billed thinking where applicable. These are engineering targets. Each pilot still uses its own owner-approved spending ceiling.
+
+
 - **Exists:** Preview deployment protection, isolated library authorization, model spending admission and bounded marketplace access.
 - **Remaining and dependencies:** Customer onboarding, production account and entitlement rules, paid subscription and billing lifecycle, provider usage budgets, support and data lifecycle controls, and release approval. Choose a billing and distribution path only after Matt approves plan, pricing, and spend. Do not expose Preview owner tooling as customer Auth.
 - **Accept when:** An authorized customer can obtain and manage access, quotas and spend are enforced, and failure or cancellation leaves a predictable customer experience.
