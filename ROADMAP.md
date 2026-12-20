@@ -21,7 +21,7 @@ Use these milestones to prioritize work. See [Project status](PROJECT_STATUS.md)
 - **Exists:** Responsive scanner/report, iPhone image preparation and Preview Card Library with sign-in and recovery. Checkpoint 2 adds guided front/back capture, review and retake, on-device card framing and advisory feedback, optional review-confirmed border ratios, and the existing photo-library fallback.
 - **Remaining and dependencies:** Validate the scan, library and economics flows on real devices. Where needed, improve only documented mobile friction, then package for the intended distribution channel. Native or store distribution readiness is unverified. Production collection access depends on a separately approved data and activation plan.
 - **Accept when:** An invited collector can sign in, capture or upload photos, understand the report, and find and reopen it without rescanning on the target device.
-- **Next assignment:** Accept guided capture on iPhone Safari before choosing a packaging path. Verify hands-free capture on iPhone Safari with physical trading-card samples on plain and wood-grain surfaces. Check motion rejection, both sides, optional border dragging, withholding where needed, manual capture, retakes, preparation and photo-library fallback without submitting a scan.
+- **Next assignment:** Checkpoint 2 is at technology review following rejection of CP2.5. Resume only after CTO review of the comparative evidence. Target-iPhone camera and geometry validation precede any customer detector integration or packaging decision.
 
 ## 4. Commercial infrastructure, subscriptions and billing
 
@@ -39,6 +39,6 @@ Use these milestones to prioritize work. See [Project status](PROJECT_STATUS.md)
 
 ## Shortest path
 
-1. Complete Checkpoint 2 owner acceptance on the protected Preview. Open the guided camera on iPhone Safari, take and retake each side, verify both prepared previews and try photo-library fallback. A later approved scan can check the downstream report and its centering explanation.
+1. Complete Checkpoint 2 technology review and approve an isolated target-iPhone evaluation before changing the customer scanner. Preserve the current capture and analysis workflow during review.
 2. Fix confirmed blockers and finish the minimum Phase 7B economics workflow. In parallel, verify the selected provider’s commercial entitlement and data coverage. An invited scanning and collection beta can proceed once those flows and access controls are accepted, with restricted sales research and live valuations excluded from customer access until rights are established.
 3. Validate mobile distribution and customer access, then add the approved subscription lifecycle. Launch publicly only when the advertised capabilities, including any live valuation, have passed acceptance and Matt authorizes Production release.
