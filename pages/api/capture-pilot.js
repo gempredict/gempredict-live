@@ -1,4 +1,6 @@
 import sharp from 'sharp';
+import {libraryConfiguration} from '../../lib/savedReportsServer.mjs';
+import {capturePilotReservationStore} from '../../lib/capturePilotReservations.mjs';
 import {diagnosticSession} from '../../lib/scanDiagnosticsAuth.mjs';
 import {inspectGeminiPricing} from '../../lib/geminiPricing.mjs';
 import {geminiCapturePilotBranch,pilotCorners} from '../../lib/geminiCapturePilot.mjs';
@@ -18,19 +20,17 @@ function pilotAdmission(env){
   GEMPREDICT_GEMINI_OUTPUT_USD_PER_MILLION:env.GEMPREDICT_CAPTURE_FLASH_OUTPUT_RATE,
   GEMPREDICT_GEMINI_MAX_SCAN_USD:env.GEMPREDICT_CAPTURE_AUTHORIZED_USD,
  });
- if(!pricing||pricing.ceiling>1||!/^[a-zA-Z0-9_-]{12,80}$/.test(env.GEMPREDICT_CAPTURE_AUTHORIZATION_ID||'')||
-    !env.VISION_BENCH_GEMINI_KEY||!env.GEMPREDICT_CAPTURE_KV_TOKEN) return null;
- try {
-  const url=new URL(env.GEMPREDICT_CAPTURE_KV_URL);
-  if(url.protocol!=='https:'||!url.hostname.endsWith('.upstash.io')||url.username||url.password||url.pathname!=='/'||url.search||url.hash) return null;
-  const bound=(inputCap*pricing.input+(responseCap+thinkingReserve)*pricing.output)/1e6;
-  return 2*bound<=pricing.ceiling ? {pricing,url:url.origin,bound}:null;
- } catch {return null;}
+ const database=libraryConfiguration(env);
+ const authorizationId=env.GEMPREDICT_CAPTURE_AUTHORIZATION_ID;
+ if(!database||!pricing||pricing.ceiling>.52||!/^[a-zA-Z0-9_-]{12,80}$/.test(authorizationId||'')||
+    !env.VISION_BENCH_GEMINI_KEY?.trim())return null;
+ const bound=(inputCap*pricing.input+(responseCap+thinkingReserve)*pricing.output)/1e6;
+ return 2*bound<=pricing.ceiling ? {pricing,database,authorizationId}:null;
 }
 
-async function request(url,body,key,timeout,google=false){
+async function request(url,body,key,timeout){
  const response=await fetch(url,{method:'POST',redirect:'error',signal:AbortSignal.timeout(timeout),
-  headers:{'Content-Type':'application/json',...(google?{'x-goog-api-key':key}:{authorization:'Bearer '+key})},
+  headers:{'Content-Type':'application/json','x-goog-api-key':key},
   body:JSON.stringify(body)});
  if(!response.ok)throw Error('request_failed');
  return response.json();
@@ -42,7 +42,12 @@ export default async function handler(req,res){
  if(env.VERCEL_ENV!=='preview'||env.VERCEL_GIT_COMMIT_REF!==geminiCapturePilotBranch||
    !diagnosticSession(req))return res.status(404).json({error:'unavailable'});
  const admitted=pilotAdmission(env);
- if(req.method==='GET')return res.status(200).json({live:!!admitted});
+ if(req.method==='GET'){
+  let live=false;
+  try { if(admitted)live=await capturePilotReservationStore(admitted.database).ready(admitted.authorizationId); }
+  catch {/* Database readiness could not be established. */}
+  return res.status(200).json({live});
+ }
  if(req.method!=='POST')return res.status(405).json({error:'method'});
  if(!admitted)return res.status(403).json({error:'pilot_spending_not_authorized'});
  const {side,jpeg}=req.body||{};
@@ -58,16 +63,15 @@ export default async function handler(req,res){
    thinkingConfig:{thinkingLevel:'LOW',includeThoughts:false}};
   const payload={contents,generationConfig};
   const key=env.VISION_BENCH_GEMINI_KEY;
-  const counted=await request(endpoint+':countTokens',{generateContentRequest:{model:'models/'+model,...payload}},key,8000,true);
+  const counted=await request(endpoint+':countTokens',{generateContentRequest:{model:'models/'+model,...payload}},key,8000);
   if(!Number.isSafeInteger(counted.totalTokens)||counted.totalTokens<1||counted.totalTokens>inputCap)
     return res.status(422).json({error:'input_budget'});
   // Reservation persists across instances, errors and tab reloads. The fixed
   // authorization ID is the owner-approved session, shared by both sides.
-  const reservation=await request(admitted.url,['SET','gempredict:capture:'+env.GEMPREDICT_CAPTURE_AUTHORIZATION_ID+':'+side,
-    'used','NX'],env.GEMPREDICT_CAPTURE_KV_TOKEN,4000);
-  if(reservation.result!=='OK')return res.status(409).json({error:'side_already_reserved'});
+  const reservation=await capturePilotReservationStore(admitted.database).reserve(admitted.authorizationId,side);
+  if(reservation!=='reserved')return res.status(409).json({error:'side_already_reserved'});
   const start=Date.now();
-  const result=await request(endpoint+':generateContent',payload,key,12000,true);
+  const result=await request(endpoint+':generateContent',payload,key,12000);
   const candidate=result.candidates?.[0];
   const usage=result.usageMetadata||{};
   const tokens=Object.fromEntries(['promptTokenCount','candidatesTokenCount','thoughtsTokenCount','totalTokenCount']
@@ -75,7 +79,7 @@ export default async function handler(req,res){
   const estimatedUsd=Number.isSafeInteger(tokens.promptTokenCount)&&Number.isSafeInteger(tokens.candidatesTokenCount)?
     (tokens.promptTokenCount*admitted.pricing.input+(tokens.candidatesTokenCount+(tokens.thoughtsTokenCount||0))*admitted.pricing.output)/1e6:null;
   let points=null;
-  if(result.candidates.length===1&&candidate.finishReason==='STOP'){
+  if(result.candidates?.length===1&&candidate.finishReason==='STOP'){
    try {
     const body=JSON.parse(candidate.content.parts.filter(p=>!p.thought).map(p=>p.text).join(''));
     if(pilotCorners(body.points_yx,width,height))points=body.points_yx;
