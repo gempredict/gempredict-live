@@ -40,6 +40,8 @@ The owner approved up to $0.52 for one front and one back Gemini localization at
 
 On iPhone Safari the owner reached the Gemini pilot on commit `a2d6b142`, but no handoff appeared and neither Supabase reservation was consumed. The precise failure stage remains unknown. The execution repair labels the pilot at entry, shows authorization and localization beside the camera, and gates automatic capture on a verified Gemini handoff. Diagnostic exports record allowlisted stages and failures, HTTP status, elapsed time, token usage, estimated cost and capture events. Capture and grading thresholds and spending admission remain intact.
 
+The Gemini capture reliability revision is prepared for CTO review after the December 21 iPhone report. Pilot localization now fits the existing JPEG upload limit by trying lower quality before reducing dimensions. Diagnostics record camera and snapshot dimensions, encoded dimensions and size per attempt, and the specific preparation failure. The four-point prompt uses the successful Flash trials’ full-image [y,x] convention, with a constrained JSON response. Null, malformed JSON, invalid coordinates and rejected local geometry have distinct outcomes. Recorded Electrode and Slowpoke responses parse and enter the unchanged physical-edge and tracking path. This offline evaluation does not establish live compatibility of the revised provider schema. Grading photographs keep the existing full-frame capture and preparation. [Pilot JPEG preparation](lib/capturePilotJpeg.mjs) · [Pilot response contract](lib/capturePilotResponse.mjs)
+
 ## Deployment and verification
 
 | Surface | Evidence and status |

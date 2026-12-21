@@ -1,3 +1,4 @@
+import {preparePilotJpeg} from '../../lib/capturePilotJpeg.mjs';
 import {capturePilotFailure,sceneSample,samePilotScene} from '../../lib/geminiCapturePilot.mjs';
 import {pilotTrackingSeed} from '../../lib/geminiCaptureHandoff.mjs';
 import { useEffect, useRef, useState } from 'react';
@@ -247,14 +248,22 @@ export default function GuidedCardCapture({ disabled, onAccept, pilot=false }) {
     setPilotMetrics(null);
     let httpStatus;
     try {
-      const scale=Math.min(1,800/Math.max(video.videoWidth,video.videoHeight));
-      canvas.width=Math.round(video.videoWidth*scale);
-      canvas.height=Math.round(video.videoHeight*scale);
-      if(!canvas.width||!canvas.height)throw Error('invalid_frame');
-      canvas.getContext('2d').drawImage(video,0,0,canvas.width,canvas.height);
-      const jpeg=canvas.toDataURL('image/jpeg',.86).split(',')[1];
-      if(!jpeg||jpeg.length>300000)throw Error('invalid_frame');
-      request.before=sceneSample(canvas,sampleCanvas);
+      const prepared=preparePilotJpeg(video,canvas);
+      recordPilot('image_preparation',{...prepared.detail,result:prepared.reason??'prepared'});
+      if(prepared.error){
+        pilotRequest.current=null;
+        pilotFailure(prepared.error,{preparationReason:prepared.reason});
+        setPilotStatus('Camera frame preparation failed · '+prepared.reason.replaceAll('_',' '));
+        return;
+      }
+      const {jpeg}=prepared;
+      try{request.before=sceneSample(canvas,sampleCanvas);}
+      catch {
+        pilotRequest.current=null;
+        pilotFailure('invalid_frame',{preparationReason:'scene_sample_failed'});
+        setPilotStatus('Camera frame preparation failed · scene sample unavailable');
+        return;
+      }
       pilotAttempts.current[side]=true;
       recordPilot('localization_sent');
       setPilotStatus('Gemini is locating the card. Hold still.');

@@ -201,3 +201,34 @@ test('pilot corners preserve physical aspect for a rotated card and discard chan
  assert.equal(samePilotScene(before,before),true);
  assert.equal(samePilotScene(before,changed),false);
 });
+
+test('pilot JPEG preparation lowers quality before resizing and reports bounded payload failures',async()=>{
+ const {preparePilotJpeg}=await import('../lib/capturePilotJpeg.mjs');
+ const canvas=encode=>({width:0,height:0,getContext:()=>({drawImage(){}}),toDataURL(type,quality){
+  return 'data:image/jpeg;base64,'+'A'.repeat(encode(this.width,quality));
+ }});
+ const video={videoWidth:1920,videoHeight:1920};
+ const resized=preparePilotJpeg(video,canvas(()=>320004),()=>canvas(w=>w<800?280000:320004));
+ assert.equal(resized.jpeg.length,280000);
+ assert.equal(resized.detail.snapshotWidth,800);
+ assert.deepEqual(resized.detail.attempts.map(x=>[x.width,x.quality,x.base64Length]),[
+  [800,.86,320004],[800,.76,320004],[800,.66,320004],[680,.86,280000],
+ ]);
+ const failed=preparePilotJpeg(video,canvas(()=>320004),()=>canvas(()=>320004));
+ assert.equal(failed.reason,'jpeg_exceeds_payload_limit');
+ assert.equal(failed.detail.attempts.length,12);
+ const bad=canvas(()=>1);
+ bad.toDataURL=()=>{throw Error('camera failure');};
+ assert.equal(preparePilotJpeg(video,bad).reason,'jpeg_encode_failed');
+});
+
+test('pilot localization distinguishes abstention, malformed JSON and invalid coordinates',async()=>{
+ const {parseCapturePilotResponse}=await import('../lib/capturePilotResponse.mjs');
+ const parse=text=>parseCapturePilotResponse({candidates:[{finishReason:'STOP',content:{parts:[{text}]}}]},800,800);
+ assert.equal(parse('{"points_yx":null}').error,'corners_unavailable');
+ assert.equal(parse('{').error,'malformed_json');
+ assert.equal(parse('{"points_yx":[[200,200],[200,200],[400,400],[400,200]]}').error,'invalid_coordinates');
+ const points=[[200,200],[200,400],[500,400],[500,200]];
+ assert.deepEqual(parse(JSON.stringify({points_yx:points})),{points});
+ assert.equal(parseCapturePilotResponse({candidates:[{finishReason:'MAX_TOKENS'}]},800,800).error,'generation_incomplete');
+});

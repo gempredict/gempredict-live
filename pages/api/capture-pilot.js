@@ -3,7 +3,10 @@ import {libraryConfiguration} from '../../lib/savedReportsServer.mjs';
 import {capturePilotReservationStore} from '../../lib/capturePilotReservations.mjs';
 import {diagnosticSession} from '../../lib/scanDiagnosticsAuth.mjs';
 import {inspectGeminiPricing} from '../../lib/geminiPricing.mjs';
-import {geminiCapturePilotBranch,pilotCorners} from '../../lib/geminiCapturePilot.mjs';
+import {geminiCapturePilotBranch} from '../../lib/geminiCapturePilot.mjs';
+
+import {capturePilotPrompt,capturePilotSchema,parseCapturePilotResponse} from '../../lib/capturePilotResponse.mjs';
+import {pilotMaxEncodedLength,pilotMinDimension,pilotMaxDimension} from '../../lib/capturePilotJpeg.mjs';
 
 export const config={api:{bodyParser:{sizeLimit:'320kb'}}};
 const model='gemini-3.8-flash';
@@ -11,7 +14,7 @@ const endpoint='https://generativelanguage.googleapis.com/v1beta/models/'+model;
 const responseCap=2048;
 const thinkingReserve=65536;
 const inputCap=2500;
-const prompt='Inspect one physical trading card. Return a JSON object with points_yx, an array of four physical outside corners clockwise in normalized [y,x] coordinates from 0 to 1000 across the full photo. Return points_yx:null if any corner is obscured, clipped, uncertain, or the card is absent. Exclude printed borders and artwork.';
+
 
 function pilotAdmission(env){
  const {pricing}=inspectGeminiPricing({
@@ -53,7 +56,7 @@ export default async function handler(req,res){
  if(req.method!=='POST')return res.status(405).json({error:'method'});
  if(admitted.error)return res.status(403).json({error:admitted.error});
  const {side,jpeg}=req.body||{};
- if(!['front','back'].includes(side)||typeof jpeg!=='string'||jpeg.length>300000||
+ if(!['front','back'].includes(side)||typeof jpeg!=='string'||jpeg.length>pilotMaxEncodedLength||
     !/^[A-Za-z0-9+/]+={0,2}$/.test(jpeg))return res.status(400).json({error:'invalid_frame'});
  const stages=[];
  let stage='frame';
@@ -61,10 +64,10 @@ export default async function handler(req,res){
  try {
   const buffer=Buffer.from(jpeg,'base64');
   const {width,height,format}=await sharp(buffer,{limitInputPixels:640000}).metadata();
-  if(format!=='jpeg'||Math.min(width,height)<160||Math.max(width,height)>800)
+  if(format!=='jpeg'||Math.min(width,height)<pilotMinDimension||Math.max(width,height)>pilotMaxDimension)
     return res.status(400).json({error:'invalid_frame'});
-  const contents=[{role:'user',parts:[{inlineData:{mimeType:'image/jpeg',data:jpeg}},{text:prompt}]}];
-  const generationConfig={candidateCount:1,maxOutputTokens:responseCap,responseMimeType:'application/json',
+  const contents=[{role:'user',parts:[{inlineData:{mimeType:'image/jpeg',data:jpeg}},{text:capturePilotPrompt}]}];
+  const generationConfig={candidateCount:1,maxOutputTokens:responseCap,responseMimeType:'application/json',responseJsonSchema:capturePilotSchema,
    thinkingConfig:{thinkingLevel:'LOW',includeThoughts:false}};
   const payload={contents,generationConfig};
   const key=env.VISION_BENCH_GEMINI_KEY;
@@ -81,20 +84,12 @@ export default async function handler(req,res){
   stage='generation';
   const start=Date.now();
   const result=await request(endpoint+':generateContent',payload,key,12000,stage,stages);
-  const candidate=result.candidates?.[0];
   const usage=result.usageMetadata||{};
   const tokens=Object.fromEntries(['promptTokenCount','candidatesTokenCount','thoughtsTokenCount','totalTokenCount']
     .filter(name=>Number.isSafeInteger(usage[name])).map(name=>[name,usage[name]]));
   const estimatedUsd=Number.isSafeInteger(tokens.promptTokenCount)&&Number.isSafeInteger(tokens.candidatesTokenCount)?
     (tokens.promptTokenCount*admitted.pricing.input+(tokens.candidatesTokenCount+(tokens.thoughtsTokenCount||0))*admitted.pricing.output)/1e6:null;
-  let points=null;
-  if(result.candidates?.length===1&&candidate.finishReason==='STOP'){
-   try {
-    const body=JSON.parse(candidate.content.parts.filter(p=>!p.thought).map(p=>p.text).join(''));
-    if(pilotCorners(body.points_yx,width,height))points=body.points_yx;
-   }catch{/* No usable coordinates. */}
-  }
-  return res.status(200).json({points,...(!points?{error:'corners_unavailable'}:{}),stages,tokens,estimatedUsd,tier:usage.serviceTier||null,latencyMs:Date.now()-start});
+  return res.status(200).json({...parseCapturePilotResponse(result,width,height),stages,tokens,estimatedUsd,tier:usage.serviceTier||null,latencyMs:Date.now()-start});
  }catch{
   const error={frame:'invalid_frame',count_tokens:'token_count_failed',reservation:'reservation_unavailable',generation:'generation_failed'}[stage];
   return res.status(stage==='frame'?400:502).json({error,stage,stages,latencyMs:Date.now()-started});
