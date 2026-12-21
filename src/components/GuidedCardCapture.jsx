@@ -1,4 +1,4 @@
-import {sceneSample,samePilotScene} from '../../lib/geminiCapturePilot.mjs';
+import {capturePilotFailure,sceneSample,samePilotScene} from '../../lib/geminiCapturePilot.mjs';
 import {pilotTrackingSeed} from '../../lib/geminiCaptureHandoff.mjs';
 import { useEffect, useRef, useState } from 'react';
 import { trackCardFrame } from '../../lib/trackCardFrame.mjs';
@@ -28,8 +28,9 @@ function readFrame(canvas, source, width, height, review = false, cv = null, tra
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
   const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  const seed=tracking?.points&&pilotTrackingSeed(tracking.points,pixels,width,height,tracking.now,trace?.pilot);
-  tracking?.onSeed?.(!!seed);
+  const handoff=trace?.pilot||{};
+  const seed=tracking?.points&&pilotTrackingSeed(tracking.points,pixels,width,height,tracking.now,handoff);
+  tracking?.onSeed?.(!!seed,handoff.reason);
   const frame = tracking
     ? trackCardFrame(cv,pixels,width,height,tracking.now,seed||tracking.previous,trace)
     : detectCardFrame(cv, pixels, width, height, review, trace);
@@ -132,7 +133,11 @@ export default function GuidedCardCapture({ disabled, onAccept, pilot=false }) {
   const pilotRequest=useRef(null);
   const pilotAttempts=useRef({});
   const [pilotLive,setPilotLive]=useState(false);
-  const [pilotStatus,setPilotStatus]=useState('');
+  const pilotLabel=pilot?'CP2 Gemini Pilot · execution repair':scannerRevision;
+  const pilotEvents=useRef([]);
+  const pilotVerified=useRef(false);
+  const [pilotAccess,setPilotAccess]=useState('Not checked');
+  const [pilotStatus,setPilotStatus]=useState('Awaiting localization');
   const [pilotMetrics,setPilotMetrics]=useState(null);
   const side = front ? 'back' : 'front';
 
@@ -147,7 +152,7 @@ export default function GuidedCardCapture({ disabled, onAccept, pilot=false }) {
       const access=await requireOwnerDiagnosticAccess();
       if (current!==session.current) return;
       diagnostics.current={expiresAt:access.expiresAt, deploymentRevision:access.revision,
-        scannerRevision, startedAt:new Date().toISOString(), capabilities:scannerCapabilities(videoRef.current),
+        scannerRevision:pilotLabel, startedAt:new Date().toISOString(), capabilities:scannerCapabilities(videoRef.current),
         lifecycle:{...lifecycle.current}, counts:{ticks:0,newVideoSamples:0,processed:0,errors:0,waiting:0,duplicateTime:0,paused:0},
         frames:[], reviews:[]};
       setDiagnosticEnabled(true);
@@ -191,7 +196,7 @@ export default function GuidedCardCapture({ disabled, onAccept, pilot=false }) {
         return;
       }
       if (!withPhoto && currentDiagnostics()===log) {
-        const report={...log, exportReview:trace};
+        const report={...log, ...(pilot?{geminiPilot:pilotEvents.current}:{}), exportReview:trace};
         delete report.expiresAt;
         downloadScannerFile(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}),'gempredict-scanner-diagnostics.json');
       }
@@ -199,51 +204,89 @@ export default function GuidedCardCapture({ disabled, onAccept, pilot=false }) {
     finally { canvas.width=canvas.height=raster.width=raster.height=1; }
   }
 
+  function recordPilot(stage,detail={}) {
+    pilotEvents.current=[...pilotEvents.current.slice(-79),{side,stage,at:new Date().toISOString(),...detail}];
+  }
+
+  function pilotFailure(code, detail={}) {
+    const failure=capturePilotFailure(code);
+    recordPilot('failed',{...detail,reason:failure.reason});
+    setPilotStatus(failure.message);
+    return failure.message;
+  }
+
   async function checkPilotAccess() {
+    setPilotAccess('Checking authorization');
+    setPilotLive(false);
+    recordPilot('authorization_started');
     try {
       const response=await fetch('/api/capture-pilot',{credentials:'same-origin',cache:'no-store',redirect:'error'});
-      setPilotLive(response.ok && (await response.json()).live===true);
-      setPilotStatus(response.ok?'Live access checked. Localization requires an approved spending session.':'Authorize Preview Scan Diagnostics, then check access again.');
-    } catch {setPilotStatus('Could not verify pilot authorization.');}
+      const result=await response.json();
+      const allowed=response.ok&&result.live===true;
+      setPilotLive(allowed);
+      recordPilot('authorization',{httpStatus:response.status,allowed});
+      setPilotAccess(allowed?'Authorized':pilotFailure(result.error,{httpStatus:response.status}));
+    } catch {setPilotAccess(pilotFailure('request_failed'));}
   }
 
   async function localize() {
     const video=videoRef.current;
-    if(!pilotLive||!ready||!video||document.hidden||!cameraCv.current||
-      pilotAttempts.current[side]||pilotRequest.current||captureLock.current) return;
+    if(pilotAttempts.current[side]||pilotRequest.current||captureLock.current)return;
+    if(!pilotLive||!ready||!video||document.hidden||!cameraCv.current){
+      pilotFailure('camera_unavailable');
+      return;
+    }
+    pilotVerified.current=false;
+    setStable(false);
     const canvas=document.createElement('canvas');
-    const scale=Math.min(1,800/Math.max(video.videoWidth,video.videoHeight));
-    canvas.width=Math.round(video.videoWidth*scale);
-    canvas.height=Math.round(video.videoHeight*scale);
-    if (!canvas.width||!canvas.height) return;
     const sampleCanvas=document.createElement('canvas');
-    canvas.getContext('2d').drawImage(video,0,0,canvas.width,canvas.height);
-    const jpeg=canvas.toDataURL('image/jpeg',.86).split(',')[1];
-    const request={side,stream:video.srcObject,before:sceneSample(canvas,sampleCanvas),sampleCanvas,
-      started:performance.now(),last:performance.now()};
-    canvas.width=canvas.height=1;
-    pilotAttempts.current[side]=true;
+    const request={side,stream:video.srcObject,sampleCanvas,started:performance.now(),last:performance.now()};
     pilotRequest.current=request;
-    setPilotStatus('Gemini is locating the card. Hold the phone and card still.');
+    recordPilot('preparing_frame');
+    setPilotStatus('Preparing camera frame');
     setPilotMetrics(null);
+    let httpStatus;
     try {
+      const scale=Math.min(1,800/Math.max(video.videoWidth,video.videoHeight));
+      canvas.width=Math.round(video.videoWidth*scale);
+      canvas.height=Math.round(video.videoHeight*scale);
+      if(!canvas.width||!canvas.height)throw Error('invalid_frame');
+      canvas.getContext('2d').drawImage(video,0,0,canvas.width,canvas.height);
+      const jpeg=canvas.toDataURL('image/jpeg',.86).split(',')[1];
+      if(!jpeg||jpeg.length>300000)throw Error('invalid_frame');
+      request.before=sceneSample(canvas,sampleCanvas);
+      pilotAttempts.current[side]=true;
+      recordPilot('localization_sent');
+      setPilotStatus('Gemini is locating the card. Hold still.');
       const response=await fetch('/api/capture-pilot',{method:'POST',redirect:'error',credentials:'same-origin',
         headers:{'Content-Type':'application/json'},body:JSON.stringify({side,jpeg})});
+      httpStatus=response.status;
       const result=await response.json();
       if(pilotRequest.current!==request)return;
-      if(!response.ok)throw Error(result.error);
-      setPilotMetrics({latencyMs:Math.round(performance.now()-request.started),...result});
-      if(request.changed||document.hidden||performance.now()-request.last>650||video.srcObject!==request.stream||!result.points){
+      const metrics={httpStatus,latencyMs:Math.round(performance.now()-request.started),
+        providerLatencyMs:result.latencyMs??null,tokens:result.tokens??null,
+        estimatedUsd:result.estimatedUsd??null,stages:result.stages??[]};
+      setPilotMetrics(metrics);
+      recordPilot('localization_response',metrics);
+      if(!response.ok||!result.points){
         pilotRequest.current=null;
-        setPilotStatus('The card moved or its corners were uncertain. Use local or manual capture.');
+        pilotFailure(result.error||'corners_unavailable',{httpStatus});
         return;
       }
+      if(request.changed||document.hidden||performance.now()-request.last>650||video.srcObject!==request.stream){
+        pilotRequest.current=null;
+        pilotFailure('scene_changed');
+        return;
+      }
+      recordPilot('verification_pending');
+      setPilotStatus('Verifying the Gemini outline on the current frame');
       request.points=result.points;
     } catch {
       if(pilotRequest.current!==request)return;
       pilotRequest.current=null;
-      setPilotStatus('Localization was unavailable. Use local or manual capture.');
-    }
+      pilotFailure(pilotAttempts.current[side]?'request_failed':'invalid_frame',
+        {httpStatus:httpStatus??null,latencyMs:Math.round(performance.now()-request.started)});
+    } finally {canvas.width=canvas.height=1;}
   }
 
   useEffect(() => {
@@ -313,8 +356,8 @@ export default function GuidedCardCapture({ disabled, onAccept, pilot=false }) {
         }
         log.video={width:videoWidth,height:videoHeight,readyState:video.readyState,presentedFrames:presented ?? null};
       }
-      if (document.hidden) { if (pilotRequest.current) pilotRequest.current.changed=true; if (log) { log.counts.paused++; log.lastReset='tab_hidden'; } sequence = tracking = null; setStable(false); setFrame({ status: 'paused' }); return; }
-      if (!videoWidth || !videoHeight || video.readyState < 2) { if (pilotRequest.current) pilotRequest.current.changed=true; if (log) { log.counts.waiting++; log.lastReset='frame_unreadable'; } sequence = tracking = null; setStable(false); setFrame(null); return; }
+      if (document.hidden) { if (pilotRequest.current) pilotRequest.current.changed=true; if (log) { log.counts.paused++; log.lastReset='tab_hidden'; } sequence = tracking = null; pilotVerified.current=false; setStable(false); setFrame({ status: 'paused' }); return; }
+      if (!videoWidth || !videoHeight || video.readyState < 2) { if (pilotRequest.current) pilotRequest.current.changed=true; if (log) { log.counts.waiting++; log.lastReset='frame_unreadable'; } sequence = tracking = null; pilotVerified.current=false; setStable(false); setFrame(null); return; }
       if (video.currentTime === lastTime) { if (log) log.counts.duplicateTime++; return; }
       lastTime = video.currentTime;
       setFrameRatio(videoWidth / videoHeight);
@@ -334,26 +377,42 @@ export default function GuidedCardCapture({ disabled, onAccept, pilot=false }) {
         if(pending?.points){
           pilotRequest.current=null;
           sequence=null;
-          if(!points)setPilotStatus('Scene changed before verification. Use local or manual capture.');
+          if(!points)pilotFailure('scene_changed');
           if(trace)trace.pilot={};
         }
         const observed = readFrame(canvas, video, videoWidth, videoHeight, false, cameraCv.current, trace,
-          {now,previous:tracking,points,onSeed:points ? verified=>setPilotStatus(verified
-            ? 'Gemini outline verified. Local tracking is active.'
-            : 'Local edges could not verify Gemini’s outline. Use local or manual capture.') : undefined});
+                    {now,previous:tracking,points,onSeed:points ? (verified,reason)=>{
+            pilotVerified.current=verified;
+            recordPilot('edge_verification',{verified,reason});
+            if(verified){
+              recordPilot('tracking_handoff',{source:'gemini'});
+              setPilotStatus('Gemini outline verified. Local tracking is active.');
+            } else pilotFailure(reason);
+          } : undefined});
         const next=observed.frame;
+        const previous=tracking;
         tracking=observed.state;
+        if(pilotVerified.current && (!tracking || (!points && (!previous ||
+          tracking.raw.some((p,i)=>Math.hypot(p.x-previous.raw[i].x,p.y-previous.raw[i].y)>.028))))){
+          pilotVerified.current=false;
+          pilotFailure('tracking_lost');
+        }
         if (trace) {
           log.counts.processed++;
           setCandidateOutline(trace.candidate?.map(({x,y})=>({x:(x+.5)/trace.raster.width,y:(y+.5)/trace.raster.height})) || null);
         }
         setFrame(observed.overlay ? {...next,corners:observed.overlay} : next);
-        sequence = auto && !pilotRequest.current && next.contourVerified ? stableCardWindow(sequence, next, performance.now(), trace) : null;
+        sequence = auto && (!pilot || pilotVerified.current) && !pilotRequest.current && next.contourVerified ? stableCardWindow(sequence, next, performance.now(), trace) : null;
         if (trace) trace.stability=sequence ? {frames:sequence.frames,durationMs:sequence.last-sequence.start,ready:sequence.ready,reset:trace.reset} :
           {reset:trace.reset || (!auto?'manual_mode':trace.openCv==='candidate_rejected'?'geometry_rejected':trace.openCv)};
         setStable(!!sequence);
         if (sequence?.ready) void capture(true);
       } catch (error) {
+        if(pilot&&(pilotRequest.current||pilotVerified.current)){
+          pilotRequest.current=null;
+          pilotVerified.current=false;
+          pilotFailure('frame_processing_failed');
+        }
         if (trace) { log.counts.errors++; trace.error=error?.name || 'Error'; trace.stability={reset:'processing_failure'}; setCandidateOutline(null); }
         sequence = tracking = null;
         setStable(false);
@@ -379,7 +438,8 @@ export default function GuidedCardCapture({ disabled, onAccept, pilot=false }) {
   function close() {
     session.current++;
     pilotRequest.current=null;
-    setPilotStatus('');
+    pilotVerified.current=false;
+    setPilotStatus('Awaiting localization');
     diagnostics.current=null;
     lifecycle.current={};
     setDiagnosticEnabled(false);
@@ -405,6 +465,7 @@ export default function GuidedCardCapture({ disabled, onAccept, pilot=false }) {
     if (!width || !height) return;
     const current = session.current;
     pilotRequest.current=null;
+    if(pilot)recordPilot(automatic?'automatic_capture_started':'manual_capture_started');
     captureLock.current = true;
     setCapturing(true);
     setError('');
@@ -416,6 +477,7 @@ export default function GuidedCardCapture({ disabled, onAccept, pilot=false }) {
       const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.98));
       if (current !== session.current) return;
       if (blob?.type !== 'image/jpeg') throw Error();
+      if(pilot)recordPilot(automatic?'automatic_capture_completed':'manual_capture_completed');
       const file = new File([blob], `card-${side}.jpg`, { type: blob.type });
       const measurement = document.createElement('canvas');
       let review;
@@ -454,6 +516,8 @@ export default function GuidedCardCapture({ disabled, onAccept, pilot=false }) {
     if (!front) {
       frontCentering.current = centering;
       setReady(false);
+      pilotVerified.current=false;
+      setPilotStatus('Awaiting localization');
       setFront(shot.file);
       setShot(null);
       return;
@@ -462,13 +526,13 @@ export default function GuidedCardCapture({ disabled, onAccept, pilot=false }) {
     close();
   }
 
-  if (!open) return <button type="button" className="guided-open" disabled={disabled} onClick={() => setOpen(true)}>Guided camera capture <small>· {scannerRevision}</small></button>;
+  if (!open) return <button type="button" className="guided-open" disabled={disabled} onClick={() => setOpen(true)}>{pilot?'Open Gemini Pilot scanner':'Guided camera capture'} <small>· {pilotLabel}</small></button>;
 
   return <section ref={panelRef} className="guided-capture" aria-labelledby="guided-title">
     <div className="guided-heading">
       <h3 id="guided-title" aria-live="polite">{shot ? 'Review' : 'Photograph'} the {side} · {front ? '2' : '1'} of 2</h3>
       <button type="button" onClick={close}>Close guide</button>
-      <small>Scanner {pilot ? 'CP2 Gemini pilot' : scannerRevision}</small>
+      <small>Scanner {pilotLabel}</small>
     </div>
     <details open={diagnosticEnabled || undefined}>
       <summary>Owner scanner diagnostics</summary>
@@ -508,19 +572,22 @@ export default function GuidedCardCapture({ disabled, onAccept, pilot=false }) {
         <p>Camera review only. Gemini reports its own interpretation.</p>
       </div>
       <div className="guided-actions">
-        <button type="button" onClick={() => { setReady(false); setShot(null); }}>Retake {side}</button>
+        <button type="button" onClick={() => { setReady(false); pilotVerified.current=false; setPilotStatus('Awaiting localization'); setShot(null); }}>Retake {side}</button>
         <button type="button" disabled={disabled} onClick={accept}>{front ? 'Use both photos' : 'Use front photo'}</button>
       </div>
     </> : <>
-      {error && !ready ? <p role="alert">{error}</p> : <DetectorFeedback frame={ready ? frame : null} auto={auto} stable={stable} detector={detector} />}
+      {error && !ready ? <p role="alert">{error}</p> : <DetectorFeedback frame={ready ? frame : null} auto={auto && (!pilot || pilotVerified.current)} stable={stable} detector={detector} />}
       {front && <p>Turn the card over to capture the back.</p>}
-      {pilot && <div>
+      {pilot && <div className="guided-pilot-status">
+        <strong>Gemini Pilot · {side}</strong>
+        <p>Authorization · {pilotAccess}</p>
+        <p role="status">Localization and verification · {pilotStatus}</p>
+        <p>Automatic capture · {!auto?'Off':stable?'Checking steady framing':pilotVerified.current?'Waiting for capture conditions':'Waiting for verified Gemini handoff'}</p>
         {pilotLive && detector==='loading' && <p role="status">Loading local edge verification…</p>}
         <button type="button" onClick={checkPilotAccess}>Check Gemini pilot access</button>
         {pilotLive && <button type="button" disabled={!ready||detector!=='ready'||!!pilotAttempts.current[side]} onClick={localize}>
           Locate {side} with Gemini
         </button>}
-        {pilotStatus && <p role="status">{pilotStatus}</p>}
         {pilotMetrics && <p>Localization took {(pilotMetrics.latencyMs/1000).toFixed(2)} s end to end.
           {pilotMetrics.estimatedUsd!==null && ` Estimated cost $${pilotMetrics.estimatedUsd.toFixed(5)}.`}</p>}
       </div>}
@@ -552,6 +619,7 @@ export default function GuidedCardCapture({ disabled, onAccept, pilot=false }) {
       p { margin: 8px 0; font-size: .85rem; }
       button { min-height: 44px; padding: 8px 12px; border: 1px solid #856a45; border-radius: 8px; background:#fff; color:#282019; font-weight: 600; }
       button:disabled { opacity: .55; }
+      .guided-pilot-status { padding:10px; margin:8px 0; border-radius:8px; background:#e4f4ec; }
       .guided-viewfinder { box-shadow:0 6px 20px #28201933; position:relative; display:grid; place-items:center; min-height: 140px; background:#282019; border-radius:8px; overflow:hidden; margin: 10px 0; }
       .guided-frame { position:relative; display:grid; place-items:center; container-type:size; }
       video { position:absolute; width:100%; height:100%; object-fit:contain; }

@@ -38,6 +38,8 @@ Proposed live pilot authorization is one front and one back localization with a 
 
 The owner approved up to $0.52 for one front and one back Gemini localization attempt. The Supabase reservation migration awaits CTO review and has not been applied. Branch-scoped pilot configuration remains pending, and no live localization was initiated. [Migration](supabase/migrations/20261220_capture_pilot_reservations.sql) Provisional per-card engineering targets are under $0.01 for intelligent capture, under $0.06 for Full Grading Analysis and under $0.07 combined. These targets guide future development and do not set billing limits.
 
+On iPhone Safari the owner reached the Gemini pilot on commit `a2d6b142`, but no handoff appeared and neither Supabase reservation was consumed. The precise failure stage remains unknown. The execution repair labels the pilot at entry, shows authorization and localization beside the camera, and gates automatic capture on a verified Gemini handoff. Diagnostic exports record allowlisted stages and failures, HTTP status, elapsed time, token usage, estimated cost and capture events. Capture and grading thresholds and spending admission remain intact.
+
 ## Deployment and verification
 
 | Surface | Evidence and status |

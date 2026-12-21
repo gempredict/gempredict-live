@@ -23,15 +23,17 @@ function pilotAdmission(env){
  const database=libraryConfiguration(env);
  const authorizationId=env.GEMPREDICT_CAPTURE_AUTHORIZATION_ID;
  if(!database||!pricing||pricing.ceiling>.52||!/^[a-zA-Z0-9_-]{12,80}$/.test(authorizationId||'')||
-    !env.VISION_BENCH_GEMINI_KEY?.trim())return null;
+    !env.VISION_BENCH_GEMINI_KEY?.trim())return {error:!database?'database_configuration':!pricing?'pricing_unverified':!env.VISION_BENCH_GEMINI_KEY?.trim()?'gemini_credential_missing':'pilot_spending_not_authorized'};
  const bound=(inputCap*pricing.input+(responseCap+thinkingReserve)*pricing.output)/1e6;
- return 2*bound<=pricing.ceiling ? {pricing,database,authorizationId}:null;
+ return 2*bound<=pricing.ceiling ? {pricing,database,authorizationId}:{error:'budget_exceeded'};
 }
 
-async function request(url,body,key,timeout){
+async function request(url,body,key,timeout,stage,stages){
+ const start=Date.now();
  const response=await fetch(url,{method:'POST',redirect:'error',signal:AbortSignal.timeout(timeout),
   headers:{'Content-Type':'application/json','x-goog-api-key':key},
   body:JSON.stringify(body)});
+ stages.push({stage,httpStatus:response.status,latencyMs:Date.now()-start});
  if(!response.ok)throw Error('request_failed');
  return response.json();
 }
@@ -44,15 +46,18 @@ export default async function handler(req,res){
  const admitted=pilotAdmission(env);
  if(req.method==='GET'){
   let live=false;
-  try { if(admitted)live=await capturePilotReservationStore(admitted.database).ready(admitted.authorizationId); }
+  try { if(!admitted.error)live=await capturePilotReservationStore(admitted.database).ready(admitted.authorizationId); }
   catch {/* Database readiness could not be established. */}
-  return res.status(200).json({live});
+  return res.status(200).json({live,...(!live?{error:admitted.error||'reservation_unavailable'}:{})});
  }
  if(req.method!=='POST')return res.status(405).json({error:'method'});
- if(!admitted)return res.status(403).json({error:'pilot_spending_not_authorized'});
+ if(admitted.error)return res.status(403).json({error:admitted.error});
  const {side,jpeg}=req.body||{};
  if(!['front','back'].includes(side)||typeof jpeg!=='string'||jpeg.length>300000||
     !/^[A-Za-z0-9+/]+={0,2}$/.test(jpeg))return res.status(400).json({error:'invalid_frame'});
+ const stages=[];
+ let stage='frame';
+ const started=Date.now();
  try {
   const buffer=Buffer.from(jpeg,'base64');
   const {width,height,format}=await sharp(buffer,{limitInputPixels:640000}).metadata();
@@ -63,15 +68,19 @@ export default async function handler(req,res){
    thinkingConfig:{thinkingLevel:'LOW',includeThoughts:false}};
   const payload={contents,generationConfig};
   const key=env.VISION_BENCH_GEMINI_KEY;
-  const counted=await request(endpoint+':countTokens',{generateContentRequest:{model:'models/'+model,...payload}},key,8000);
+  stage='count_tokens';
+  const counted=await request(endpoint+':countTokens',{generateContentRequest:{model:'models/'+model,...payload}},key,8000,stage,stages);
   if(!Number.isSafeInteger(counted.totalTokens)||counted.totalTokens<1||counted.totalTokens>inputCap)
-    return res.status(422).json({error:'input_budget'});
+    return res.status(422).json({error:'input_budget',stages});
   // Reservation persists across instances, errors and tab reloads. The fixed
   // authorization ID is the owner-approved session, shared by both sides.
+  stage='reservation';
   const reservation=await capturePilotReservationStore(admitted.database).reserve(admitted.authorizationId,side);
-  if(reservation!=='reserved')return res.status(409).json({error:'side_already_reserved'});
+  if(reservation!=='reserved')return res.status(409).json({error:'side_already_reserved',stages:[...stages,{stage,result:'duplicate'}]});
+  stages.push({stage,result:'reserved'});
+  stage='generation';
   const start=Date.now();
-  const result=await request(endpoint+':generateContent',payload,key,12000);
+  const result=await request(endpoint+':generateContent',payload,key,12000,stage,stages);
   const candidate=result.candidates?.[0];
   const usage=result.usageMetadata||{};
   const tokens=Object.fromEntries(['promptTokenCount','candidatesTokenCount','thoughtsTokenCount','totalTokenCount']
@@ -85,6 +94,9 @@ export default async function handler(req,res){
     if(pilotCorners(body.points_yx,width,height))points=body.points_yx;
    }catch{/* No usable coordinates. */}
   }
-  return res.status(200).json({points,tokens,estimatedUsd,tier:usage.serviceTier||null,latencyMs:Date.now()-start});
- }catch{return res.status(502).json({error:'localization_unavailable'});}
+  return res.status(200).json({points,...(!points?{error:'corners_unavailable'}:{}),stages,tokens,estimatedUsd,tier:usage.serviceTier||null,latencyMs:Date.now()-start});
+ }catch{
+  const error={frame:'invalid_frame',count_tokens:'token_count_failed',reservation:'reservation_unavailable',generation:'generation_failed'}[stage];
+  return res.status(stage==='frame'?400:502).json({error,stage,stages,latencyMs:Date.now()-started});
+ }
 }
