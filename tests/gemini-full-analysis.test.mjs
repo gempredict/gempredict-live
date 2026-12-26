@@ -1008,3 +1008,69 @@ test('qualified Gem Mint potential distinguishes lighting from damage and preser
  mark(data,'front','surface',observed('A visible crease crosses the surface.'));
  assert.equal(grade(data).preliminaryPsa.range,null);
 });
+
+test('capture pilot sends ordered prepared photos and restores the auto-saved Gemini report without generation',async()=>{
+ const {geminiCapturePilotBranch}=await import('../lib/geminiCapturePilot.mjs');
+ const {createSavedReportsHandler}=await import('../lib/savedReportsServer.mjs');
+ const host='gempredict-live-unit123.vercel.app';
+ const headers={host,origin:'https://'+host,authorization:'Bearer owner-fixture'};
+ const owner='67279ddd-cc3d-4cac-a6a9-ea2c42420150';
+ const id='55ab8769-8351-4a28-b724-c2fbfb93b563';
+ const configuration={...env,...diagnosticsEnv,VERCEL_URL:host,VERCEL_GIT_COMMIT_REF:geminiCapturePilotBranch,GEMPREDICT_FULL_ANALYSIS_CLAUDE_ROLLBACK:'false',
+  GEMPREDICT_LIBRARY_ENABLED:'true',GEMPREDICT_LIBRARY_PREVIEW_SUPABASE_URL:'https://fixture.supabase.co',
+  GEMPREDICT_LIBRARY_PREVIEW_PUBLISHABLE_KEY:'sb_publishable_fixture',GEMPREDICT_LIBRARY_PREVIEW_SERVICE_ROLE_KEY:'fixture-writer',
+  GEMPREDICT_GEMINI_INPUT_USD_PER_MILLION:'4',GEMPREDICT_GEMINI_OUTPUT_USD_PER_MILLION:'20',GEMPREDICT_GEMINI_MAX_SCAN_USD:'0.80',
+ };
+ headers.cookie=authorizeDiagnosticOwner({headers,method:'POST'},configuration.GEMPREDICT_SCAN_DIAGNOSTICS_OWNER_KEY,configuration).split(';')[0];
+ const reverse=await makePhoto(1152,1536,'#345678');
+ const data=collectorFixture();
+ data.grading.range=[9,10];
+ data.photos[0].limitations=['glare','perspective'];
+ let stored, generated=0, counted=0;
+ const makeClient=(_url,key)=>{
+  if(key==='fixture-writer')return {rpc:async(name,args)=>{
+   assert.equal(name,'store_completed_saved_report');
+   assert.equal(args.report_owner,owner);
+   stored={id,owner_id:owner,scan_id:args.report_scan,schema_version:args.report_version,payload:structuredClone(args.report_payload)};
+   return {error:null};
+  }};
+  return {auth:{getUser:async token=>({data:{user:token==='owner-fixture'?{id:owner}:null},error:null})},
+   from:table=>{
+    assert.equal(table,'saved_reports');
+    const filter={};
+    const query={select:()=>query,eq:(column,value)=>{filter[column]=value;return query;},
+     maybeSingle:async()=>({data:stored&&Object.entries(filter).every(([column,value])=>stored[column]===value)?stored:null,error:null})};
+    return query;
+   }};
+ };
+ const started=performance.now();
+ const result=await runScan({env:configuration,headers,frontBytes:front,backBytes:reverse,items:[],
+  fields:{cardType:'pokemon',mode:'full'},libraryClient:makeClient,
+  geminiCountFetch:async()=>{counted++;return Response.json({totalTokens:1400});},
+  geminiClient:()=>({models:{generateContent:async({contents})=>{
+   generated++;
+   const parts=contents[0].parts;
+   assert.match(parts[0].text,/front/);
+   assert.match(parts[2].text,/back/);
+   assert.deepEqual(Buffer.from(parts[1].inlineData.data,'base64'),front);
+   assert.deepEqual(Buffer.from(parts[3].inlineData.data,'base64'),reverse);
+   return response(data);
+  }}}),
+ });
+ assert.equal(result.status,200);
+ assert.deepEqual(result.payload.librarySave,{status:'saved',reportId:id});
+ assert.deepEqual(result.payload.imageAnalysis.preliminaryPsa.range,[9,10]);
+ assert.equal(result.payload.imageAnalysis.preliminaryPsa.conditionalGemMint,true);
+ for(const attribute of ['centering','corners','edges','surface'])
+  assert.ok(result.payload.imageAnalysis.compactPhotoObservations.some(row=>row.attribute===attribute));
+ assert.ok(result.payload.originalIdentityObservation.identifiedSubject);
+ const diagnostic=readDiagnosticTicket({headers,method:'POST'},result.responseHeaders[TICKET_HEADER],result.responseHeaders[SCAN_HEADER],configuration);
+ assert.ok(Math.abs(diagnostic.provider.estimatedCostUSD-.0242)<1e-9);
+ const reopened={setHeader(){},status(code){this.code=code;return this;},json(body){this.body=body;return this;}};
+ await createSavedReportsHandler({env:configuration,makeClient})({method:'GET',query:{id},headers},reopened);
+ assert.equal(reopened.code,200);
+ assert.match(renderReports(reopened.body.report.payload,null,{historical:true,gradingPreview:true}).upper,/Gem Mint potential is conditional/);
+ assert.equal(counted,1);
+ assert.equal(generated,1);
+ console.log('Integrated mock analysis, save and reopen ms: '+Math.round(performance.now()-started));
+});
