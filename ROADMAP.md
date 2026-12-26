@@ -21,7 +21,9 @@ Use these milestones to prioritize work. See [Project status](PROJECT_STATUS.md)
 - **Exists:** Responsive scanner/report, iPhone image preparation and Preview Card Library with sign-in and recovery. Checkpoint 2 adds guided front/back capture, review and retake, on-device card framing and advisory feedback, optional review-confirmed border ratios, and the existing photo-library fallback.
 - **Remaining and dependencies:** Validate the scan, library and economics flows on real devices. Where needed, improve only documented mobile friction, then package for the intended distribution channel. Native or store distribution readiness is unverified. Production collection access depends on a separately approved data and activation plan.
 - **Accept when:** An invited collector can sign in, capture or upload photos, understand the report, and find and reopen it without rescanning on the target device.
-- **Next assignment:** Checkpoint 2 is at technology review following rejection of CP2.5. The CTO approved an isolated Gemini Flash and OpenCV pilot. Target-iPhone camera and geometry validation, under separate owner spending authorization, precede any customer detector integration or packaging decision.
+- **Capture accepted:** All three cards captured successfully and almost immediately on iPhone Safari, as reported by the owner. The accepted revision is the rollback baseline. Camera acquisition, automatic capture, stability thresholds, and front-to-back behavior are frozen. Changes require a documented defect and explicit owner approval. [Accepted commit](https://github.com/gempredict/gempredict-live/commit/889771424043b311059680cc912117d3ce150a9a)
+- **Next assignment:** Validate integrated Gemini grading on the protected Preview with the accepted Capture-First flow. Start with offline checks that the selected full-resolution front and back photos reach existing preparation in the correct order, and that report and save/reopen paths use the same scan. Before any live scan, verify effective model and pricing configuration, spending admission, owner authorization, and Preview protection. Prepare a separate spending proposal.
+- **Grading acceptance evidence:** After spending approval, use the approved test card and verify a single Gemini generation, identity and condition findings, a preliminary grade or clear withholding reason, and saved-report reopening without another generation. Record latency, usage and estimated cost. Document any defect before proposing a scanner change.
 
 ## 4. Commercial infrastructure, subscriptions and billing
 
@@ -42,6 +44,6 @@ Use these milestones to prioritize work. See [Project status](PROJECT_STATUS.md)
 
 ## Shortest path
 
-1. Complete Checkpoint 2 technology review and approve an isolated target-iPhone evaluation before changing the customer scanner. Preserve the current capture and analysis workflow during review.
+1. Validate integrated Gemini grading from the accepted Capture-First scanner. Complete offline and no-generation readiness checks, then stop for a separate live-scan spending approval.
 2. Fix confirmed blockers and finish the minimum Phase 7B economics workflow. In parallel, verify the selected provider’s commercial entitlement and data coverage. An invited scanning and collection beta can proceed once those flows and access controls are accepted, with restricted sales research and live valuations excluded from customer access until rights are established.
 3. Validate mobile distribution and customer access, then add the approved subscription lifecycle. Launch publicly only when the advertised capabilities, including any live valuation, have passed acceptance and Matt authorizes Production release.

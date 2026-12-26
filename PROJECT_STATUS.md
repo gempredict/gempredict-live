@@ -46,6 +46,8 @@ The capture-first pilot freezes the first full-resolution frame that passes the 
 
 Offline, a cropped real Electrode photo captured in 1.58 seconds in a mobile-size Chromium stream. Recorded Flash points passed frozen-frame physical-edge verification for the original Electrode and Slowpoke views, with centering withheld by existing quality checks. A mocked moving-camera sequence confirmed front and back review, border adjustment, preservation of the frozen photo, and rejection when spending authorization was missing. Physical iPhone timing and live Gemini behavior remain unverified. [Capture workflow](src/components/GuidedCardCapture.jsx) · [Frozen outline verification](lib/geminiCaptureHandoff.mjs)
 
+The owner accepted the Capture-First scanner after all three cards captured successfully and almost immediately on iPhone Safari. This is an owner-reported capture result. The accepted Preview commit `889771424043b311059680cc912117d3ce150a9a` is the rollback baseline. Camera acquisition, automatic capture, stability thresholds, and the front-to-back workflow are frozen. Any scanner change requires a documented defect and explicit owner approval. Integrated Gemini grading remains the next validation assignment. [Accepted commit](https://github.com/gempredict/gempredict-live/commit/889771424043b311059680cc912117d3ce150a9a) · [Immutable Preview](https://gempredict-live-gnryfa1ub-gempredicts-projects.vercel.app)
+
 ## Deployment and verification
 
 | Surface | Evidence and status |
