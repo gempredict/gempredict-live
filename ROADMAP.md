@@ -51,3 +51,7 @@ Use these milestones to prioritize work. See [Project status](PROJECT_STATUS.md)
 ## CQ3 device acceptance
 
 Before deployment, review the CQ3 offline comparison and validate both sides on iPhone Safari with sports and trading cards across matte, glossy, dark and bright designs. Compare scanned and native Camera photos at full resolution for printed-border, corner, edge and surface visibility. Record capture time and actual exposed camera capabilities. Keep grading eligibility and the accepted rollback unchanged.
+
+## CQ3.1 acceptance
+
+Compare CQ3.1 with the frozen CQ3 reference on iPhone. Record elapsed time and compare the original downloaded JPEGs, especially fine detail and lighting on reflective cards. Treat repeatedly late autofocus improvements as a reason to revisit early termination before deployment.

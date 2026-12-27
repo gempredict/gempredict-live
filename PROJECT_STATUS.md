@@ -100,3 +100,7 @@ The linked commits record implemented work. They are not a deployment inventory.
 ## CQ3 lighting and exposure
 
 CQ3 is implemented locally for CTO review on the isolated pilot. It compares brightness, clipping and loss of fine detail inside detected card regions, keeps framing and geometry gates, and retains the original full-resolution JPEG. The retained Electrode replay selected the sharper frame. Slowpoke’s foil reflection remained obscured in the correction comparison. No paired sports or iPhone Camera fixtures were available. The accepted rollback remains `889771424043b311059680cc912117d3ce150a9a`.
+
+## CQ3.1 adaptive capture
+
+The owner reported favorable visual review of six CQ2/CQ3 iPhone captures covering sports, One Piece and reflective Pokémon cards. Capture duration felt slightly too long. CQ3 at `216b1a1b938ed59cca427a382f57db2de33d79a3` remains the quality reference. The local CQ3.1 comparison selected the same JPEG in retained photo replays with settling focus at 2.50 s and 4.00 s versus CQ3's 4.50 s. A constructed late improvement after an apparently excellent plateau favored CQ3. Timing is simulated from the first inspected frame and requires real-device verification before deployment.

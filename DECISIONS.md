@@ -22,3 +22,7 @@ These decisions govern new work. Reopen one only when Matt approves a change bas
 ## CQ3 review boundary
 
 Use passive camera auto controls and capability reporting for the isolated CQ3 pilot. Treat lighting findings as image-quality cues rather than card-condition evidence. Exposure, brightness, contrast and white-balance corrections are review experiments. Preserve the uncorrected JPEG for capture review and grading.
+
+## Adaptive capture timing
+
+Consider early capture only after sustained qualifying sharpness and exposure with no lighting warnings. Keep the CQ3 quality thresholds, framing and motion checks, full-resolution JPEG, and 4.5-second fallback. Treat early-exit timing thresholds as pilot settings pending paired device review.

@@ -134,7 +134,7 @@ export default function GuidedCardCapture({ disabled, onAccept, pilot=false }) {
   const frontCentering = useRef(null);
   const pilotRequest=useRef(null);
   const pilotAttempts=useRef({});
-  const pilotLabel=pilot?'CQ3 Gemini Pilot · lighting and grading quality':scannerRevision;
+  const pilotLabel=pilot?'CQ3.1 Gemini Pilot · adaptive capture':scannerRevision;
   const pilotEvents=useRef([]);
   const [pilotOwner,setPilotOwner]=useState(false);
   const [pilotStatus,setPilotStatus]=useState('Awaiting localization');
@@ -433,8 +433,8 @@ export default function GuidedCardCapture({ disabled, onAccept, pilot=false }) {
             retained.height=videoHeight;
             retained.getContext('2d').drawImage(video,0,0,videoWidth,videoHeight);
           }
-          if(trace)trace.captureQuality={...detail,retained:quality.retain,expired:quality.expired};
-          if(quality.expired){
+          if(trace)trace.captureQuality={...detail,retained:quality.retain,expired:quality.expired,early:quality.early};
+          if(quality.capture||quality.expired){
             qualityFinished=true;
             if(quality.capture&&retained){
               const selected=retained;

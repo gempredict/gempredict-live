@@ -9,13 +9,13 @@ test('waits for focus and exposure, retains the sharpest frame through natural m
   let state;
   for(let at=0;at<=4500;at+=250){
     const shifting={corners:corners.map(point=>({...point,x:point.x+(at%500?.025:0)}))};
-    const detail={...clear,luminance:at<750?90+at/10:120,score:at===2000?35:20};
+    const detail={...clear,luminance:at<750?90+at/10:120,score:20+at/500};
     state=advanceCaptureQuality(state,shifting,detail,at);
     if(at<=750)assert.equal(state.retain,false);
     if(at<4500)assert.equal(state.capture,false);
   }
   assert.equal(state.capture,true);
-  assert.equal(state.best.at,2000);
+  assert.equal(state.best.at,4500);
 });
 test('never freezes a uniformly soft or underlit image',()=>{
   for(const value of [15,120]){
@@ -59,4 +59,40 @@ test('keeps detailed dark and bright art eligible and flags local detail loss',(
   assert.equal(raster('white').lighting.overexposed,true);
   assert.match(raster('glare').issue,/Reduce reflection/);
   assert.match(raster('shadow').issue,/even light/);
+});
+
+
+test('exits early only after sustained quality without requiring stationary corners',()=>{
+  for(const [score,expected] of [[24,1250],[20,1750]]){
+    let state;
+    for(let at=0;at<=expected;at+=250){
+      const moving={corners:corners.map(point=>({...point,x:point.x+(at%500?.025:0)}))};
+      state=advanceCaptureQuality(state,moving,{...clear,score},at);
+      assert.equal(state.capture,at===expected);
+    }
+    assert.equal(state.early,true);
+    assert.equal(state.expired,false);
+  }
+});
+
+test('waits through exposure and lighting changes before using a late plateau',()=>{
+  let state;
+  for(let at=0;at<=2750;at+=250){
+    const detail={...clear,score:24,luminance:at<=1000?100+at/50:130,
+      issue:at===1500?'Reduce reflection.':null,warning:at===1750?'Check for shadows.':null};
+    state=advanceCaptureQuality(state,frame,detail,at);
+    assert.equal(state.capture,at===2750);
+  }
+  assert.equal(state.early,true);
+  assert.equal(state.difficult,true);
+});
+
+test('sparse samples and continuing exposure drift cannot establish an early plateau',()=>{
+  for(const [interval,drift] of [[500,0],[250,4]]){
+    let state;
+    for(let at=0;at<4500;at+=interval){
+      state=advanceCaptureQuality(state,frame,{...clear,score:24,luminance:120+drift*at/interval},at);
+      assert.equal(state.early,false);
+    }
+  }
 });
