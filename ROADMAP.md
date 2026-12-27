@@ -47,3 +47,7 @@ Use these milestones to prioritize work. See [Project status](PROJECT_STATUS.md)
 1. Validate the pilot-only surface prompt with one separately authorized Carbon Full Analysis. Prefer an existing December 26 prepared pair to isolate the prompt change. Review localized surface findings and the evidence for grading or withholding before considering further changes.
 2. Fix confirmed blockers and finish the minimum Phase 7B economics workflow. In parallel, verify the selected provider’s commercial entitlement and data coverage. An invited scanning and collection beta can proceed once those flows and access controls are accepted, with restricted sales research and live valuations excluded from customer access until rights are established.
 3. Validate mobile distribution and customer access, then add the approved subscription lifecycle. Launch publicly only when the advertised capabilities, including any live valuation, have passed acceptance and Matt authorizes Production release.
+
+## CQ3 device acceptance
+
+Before deployment, review the CQ3 offline comparison and validate both sides on iPhone Safari with sports and trading cards across matte, glossy, dark and bright designs. Compare scanned and native Camera photos at full resolution for printed-border, corner, edge and surface visibility. Record capture time and actual exposed camera capabilities. Keep grading eligibility and the accepted rollback unchanged.

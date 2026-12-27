@@ -38,3 +38,25 @@ test('invalidates a retained image when the latest card disappears or jumps',()=
     assert.equal(end.best,null);
   }
 });
+
+test('keeps detailed dark and bright art eligible and flags local detail loss',()=>{
+  function raster(kind){
+    const width=144,height=144;
+    const data=new Uint8ClampedArray(width*height*4);
+    for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+      const texture=(x%4<2)!==(y%4<2);
+      const value=kind==='dark'?(texture?20:54):kind==='bright'?(texture?213:253)
+        :kind==='white'?255
+        :kind==='glare'&&x>74&&y>74?255
+        :kind==='shadow'&&x<69?12
+        :texture?80:180;
+      data.fill(value,4*(y*width+x),4*(y*width+x)+3);
+    }
+    return measureCaptureDetail({data,width,height},corners);
+  }
+  assert.equal(raster('dark').issue,null);
+  assert.equal(raster('bright').issue,null);
+  assert.equal(raster('white').lighting.overexposed,true);
+  assert.match(raster('glare').issue,/Reduce reflection/);
+  assert.match(raster('shadow').issue,/even light/);
+});

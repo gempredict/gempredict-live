@@ -134,7 +134,7 @@ export default function GuidedCardCapture({ disabled, onAccept, pilot=false }) {
   const frontCentering = useRef(null);
   const pilotRequest=useRef(null);
   const pilotAttempts=useRef({});
-  const pilotLabel=pilot?'CP2 Gemini Pilot · grading quality':scannerRevision;
+  const pilotLabel=pilot?'CQ3 Gemini Pilot · lighting and grading quality':scannerRevision;
   const pilotEvents=useRef([]);
   const [pilotOwner,setPilotOwner]=useState(false);
   const [pilotStatus,setPilotStatus]=useState('Awaiting localization');
@@ -317,9 +317,21 @@ export default function GuidedCardCapture({ disabled, onAccept, pilot=false }) {
         await video.play();
         if (active) {
           setReady(true);
-          const track=stream.getVideoTracks()[0]?.getSettings?.();
+          const videoTrack=stream.getVideoTracks()[0];
+          const track=videoTrack?.getSettings?.();
+          let controls=null;
+          try {
+            const capabilities=videoTrack?.getCapabilities?.();
+            const modes=['none','manual','single-shot','continuous'];
+            if(capabilities)controls=Object.fromEntries(['focusMode','exposureMode','whiteBalanceMode'].map(key=>[
+              key,{available:Array.isArray(capabilities[key])?capabilities[key].filter(mode=>modes.includes(mode)):[],
+                active:modes.includes(track?.[key])?track[key]:null},
+            ]));
+          } catch {
+            // Camera capture still works when Safari withholds camera controls.
+          }
           lifecycleEvent('camera',{status:'playing',width:video.videoWidth,height:video.videoHeight,
-            track:{width:track?.width,height:track?.height,frameRate:track?.frameRate,facingMode:track?.facingMode}});
+            track:{width:track?.width,height:track?.height,frameRate:track?.frameRate,facingMode:track?.facingMode},controls});
         }
       } catch (error) {
         stream?.getTracks().forEach(track => track.stop());
@@ -395,7 +407,10 @@ export default function GuidedCardCapture({ disabled, onAccept, pilot=false }) {
           setCandidateOutline(trace.candidate?.map(({x,y})=>({x:(x+.5)/trace.raster.width,y:(y+.5)/trace.raster.height})) || null);
         }
         setFrame(observed.overlay ? {...next,corners:observed.overlay} : next);
-        sequence=auto&&next.contourVerified?stableCardWindow(pilot?null:sequence,next,now,trace):null;
+        // CQ3 measures lighting in the card region. Leave the legacy
+        // frame-wide clipping heuristic in place for the other scanner.
+        const readinessFrame=pilot?{...next,brightPatch:false,darkFrame:false}:next;
+        sequence=auto&&next.contourVerified?stableCardWindow(pilot?null:sequence,readinessFrame,now,trace):null;
         if (trace) trace.stability=sequence ? {frames:sequence.frames,durationMs:sequence.last-sequence.start,ready:sequence.ready,reset:trace.reset} :
           {reset:trace.reset || (!auto?'manual_mode':trace.openCv==='candidate_rejected'?'geometry_rejected':trace.openCv)};
         setStable(!!sequence);
@@ -430,7 +445,9 @@ export default function GuidedCardCapture({ disabled, onAccept, pilot=false }) {
               setQualityMessage((quality.issue||guidance(next))+' Try automatic capture again or take the photo manually.');
             }
           }else{
-            setQualityMessage(quality.issue||(!sequence?guidance(next):'Checking focus and lighting across several frames. Natural hand movement is OK.'));
+            setQualityMessage(!sequence?guidance(next):quality.best
+              ? detail?.issue||detail?.warning||'Ready to capture. Comparing the clearest frames.'
+              : quality.issue||'Checking focus and adjusting to the light. Natural hand movement is OK.');
           }
         }
       } catch (error) {
