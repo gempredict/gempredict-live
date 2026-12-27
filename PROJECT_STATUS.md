@@ -104,3 +104,13 @@ CQ3 is implemented locally for CTO review on the isolated pilot. It compares bri
 ## CQ3.1 adaptive capture
 
 The owner reported favorable visual review of six CQ2/CQ3 iPhone captures covering sports, One Piece and reflective Pokémon cards. Capture duration felt slightly too long. CQ3 at `216b1a1b938ed59cca427a382f57db2de33d79a3` remains the quality reference. The local CQ3.1 comparison selected the same JPEG in retained photo replays with settling focus at 2.50 s and 4.00 s versus CQ3's 4.50 s. A constructed late improvement after an apparently excellent plateau favored CQ3. Timing is simulated from the first inspected frame and requires real-device verification before deployment.
+
+## CQ3.1 owner acceptance and CQ4 offline review
+
+The owner accepted CQ3.1 after six successful iPhone captures across sports, Pokémon and One Piece cards. The owner reported somewhat darker exposure and lower card occupancy in several photos, with acceptable framing and readability. Lock `8f2ed919e55778a7a58b91c413217ce2beb0170d` as the accepted capture baseline. Retain CQ3 `216b1a1b938ed59cca427a382f57db2de33d79a3` for image-quality comparison and rollback.
+
+The paired owner JPEGs were unavailable. CQ4 replay on retained photos checked pixel-preserving padded isolation, EXIF orientation, review-only perspective correction and separate tone trials. The sharp Electrode frame rose from about 24% card occupancy to 43% in the crop with identical decoded pixels. Reflective Slowbro had no verified boundary, so derived processing was withheld. The replay cannot attribute the owner-reported differences to early capture. No production image pathway or grading rules changed.
+
+## CQ4 supplemental Gemini input
+
+Implemented an opt-in server path for the isolated CQ3.1 pilot Preview. It requires active owner Scan Diagnostics and an explicit Preview-only configuration flag. It sends the existing front/back full frames unchanged and can append one lossless PNG crop per verified side. Test coverage checks EXIF orientation, exact retained pixels, protective edges, clipped and unverified skips, byte-identical original inputs, identical count and generation requests, and over-budget rejection before client creation. Diagnostics record only side, oriented-source crop bounds and orientation. No scanner, scoring, grading eligibility, historical report or production setting changed. [CQ4 review and validation plan](docs/cq4-supplemental-input.md)

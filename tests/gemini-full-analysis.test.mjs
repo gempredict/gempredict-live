@@ -1087,3 +1087,62 @@ test('capture pilot sends ordered prepared photos and restores the auto-saved Ge
  assert.equal(generated,1);
  console.log('Integrated mock analysis, save and reopen ms: '+Math.round(performance.now()-started));
 });
+
+test('CQ4 counts and sends the same verified crops after the untouched primary photos',async()=>{
+ const {prepareGeminiSupplementalCrop}=await import('../lib/geminiSupplementalCrop.mjs');
+ const artwork=Buffer.from('<svg width="1200" height="1200"><rect width="1200" height="1200" fill="#262424"/><rect x="340" y="220" width="520" height="740" fill="#ddd"/><rect x="365" y="245" width="470" height="690" fill="#a04"/><path d="M390 380h360v18H390z" fill="#FFF"/></svg>');
+ const upright=await sharp(artwork).jpeg().toBuffer();
+ const sideways=await sharp(artwork).rotate(270).jpeg().withMetadata({orientation:6}).toBuffer();
+ const supplied=[{side:'front',buffer:upright,mimeType:'image/jpeg'},{side:'back',buffer:sideways,mimeType:'image/jpeg'}];
+ const verified=await prepareGeminiSupplementalCrop(supplied[1]);
+ assert.equal(verified.orientation,6);
+ const {left,top,width,height}=verified.bounds;
+ assert.ok(left<340&&top<220&&left+width>860&&top+height>960);
+ const oriented=await sharp(sideways).autoOrient().raw().toBuffer();
+ const expected=await sharp(oriented,{raw:{width:1200,height:1200,channels:3}}).extract(verified.bounds).raw().toBuffer();
+ assert.deepEqual(await sharp(verified.buffer).raw().toBuffer(),expected);
+ assert.equal(await prepareGeminiSupplementalCrop(images[0]),null);
+ const clipped=await sharp(artwork).extract({left:360,top:0,width:840,height:1200}).jpeg().toBuffer();
+ assert.equal(await prepareGeminiSupplementalCrop({side:'front',buffer:clipped}),null);
+
+ const configuration={...env,VERCEL_GIT_COMMIT_REF:'feature/gemini-capture-pilot-cp2',GEMPREDICT_GEMINI_SUPPLEMENTAL_CROPS:'true'};
+ const evidence=[];
+ const diagnostics={geminiInputCrops:crops=>evidence.push(crops),geminiAttempt(){},providerLatency(){},geminiUsage(){}};
+ let counted;
+ let generated=0;
+ const makeClient=()=>({models:{async generateContent(request){
+  generated++;
+  assert.deepEqual(request.contents,counted.contents);
+  return response(output(cards[0]));
+ }}});
+ const run=(photos,observer,totalTokens,settings=configuration)=>requestGeminiAnalysis({
+  images:photos,cardType:'pokemon',env:settings,diagnostics:observer,makeClient,
+  countFetch:async(_url,init)=>{
+   counted=JSON.parse(init.body).generateContentRequest;
+   return Response.json({totalTokens});
+  },
+ });
+ await run(supplied,diagnostics,2621);
+ const parts=counted.contents[0].parts;
+ assert.match(parts[0].text,/front photo \(original full frame, primary evidence\)/);
+ assert.match(parts[2].text,/back photo \(original full frame, primary evidence\)/);
+ assert.deepEqual(Buffer.from(parts[1].inlineData.data,'base64'),upright);
+ assert.deepEqual(Buffer.from(parts[3].inlineData.data,'base64'),sideways);
+ assert.match(parts[4].text,/Supplemental front crop.*not an additional photo/);
+ assert.match(parts[6].text,/Supplemental back crop.*not an additional photo/);
+ assert.equal(parts[5].inlineData.mimeType,'image/png');
+ assert.deepEqual(Buffer.from(parts[7].inlineData.data,'base64'),verified.buffer);
+ assert.deepEqual(evidence[0].map(({side,orientation})=>({side,orientation})),[{side:'front',orientation:1},{side:'back',orientation:6}]);
+ assert.ok(evidence[0].every(item=>!Object.hasOwn(item,'buffer')));
+
+ await run([supplied[0],images[1]],diagnostics,2621);
+ assert.equal(counted.contents[0].parts.filter(part=>part.inlineData).length,3);
+ await run(supplied,null,2621);
+ assert.equal(counted.contents[0].parts.filter(part=>part.inlineData).length,2);
+ await run(supplied,diagnostics,2621,{...configuration,VERCEL_GIT_COMMIT_REF:collectorGradeBranch});
+ assert.equal(counted.contents[0].parts.filter(part=>part.inlineData).length,2);
+ await assert.rejects(run(supplied,diagnostics,1500000),{message:'GEMINI_INPUT_COUNT_FAILED'});
+ await assert.rejects(run(supplied,diagnostics,1000000,{...configuration,GEMPREDICT_GEMINI_MAX_SCAN_USD:'0.05'}),{message:'GEMINI_BUDGET_EXCEEDED'});
+ assert.equal(counted.contents[0].parts.filter(part=>part.inlineData).length,4);
+ assert.equal(generated,4);
+});

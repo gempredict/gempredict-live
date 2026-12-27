@@ -26,3 +26,9 @@ Use passive camera auto controls and capability reporting for the isolated CQ3 p
 ## Adaptive capture timing
 
 Consider early capture only after sustained qualifying sharpness and exposure with no lighting warnings. Keep the CQ3 quality thresholds, framing and motion checks, full-resolution JPEG, and 4.5-second fallback. Treat early-exit timing thresholds as pilot settings pending paired device review.
+
+## CQ4 evidence boundary
+
+Preserve the CQ3.1 workflow at `8f2ed919e55778a7a58b91c413217ce2beb0170d` with CQ3 `216b1a1b938ed59cca427a382f57db2de33d79a3` as the image-quality reference and rollback. Keep untouched full frames as primary grading evidence. Consider verified-margin, native-pixel crops as optional supplemental inputs only after paired validation and exact-input budget checks. Keep orientation and perspective derivatives and color adjustments separate for review. Withhold geometric derivatives when the full physical boundary or protective margin cannot be established.
+
+For the isolated CQ4 trial, allow only OpenCV-verified native-pixel crops with a protective margin. Apply EXIF orientation only to the supplemental copy. Match the token-count payload to the complete generation payload and preserve existing admission and output reserves. Restrict the pilot to the existing owner diagnostics and branch-specific enablement. [CQ4 review](docs/cq4-supplemental-input.md)

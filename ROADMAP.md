@@ -55,3 +55,11 @@ Before deployment, review the CQ3 offline comparison and validate both sides on 
 ## CQ3.1 acceptance
 
 Compare CQ3.1 with the frozen CQ3 reference on iPhone. Record elapsed time and compare the original downloaded JPEGs, especially fine detail and lighting on reflective cards. Treat repeatedly late autofocus improvements as a reason to revisit early termination before deployment.
+
+## CQ4 next evidence
+
+CQ3.1 is owner-accepted. Compare matched full-resolution CQ3 and CQ3.1 captures privately before attributing differences to adaptive timing. At CTO review, evaluate the offline CQ4 comparison and decide whether an unmodified native-pixel crop warrants a separately authorized Gemini trial. Preserve existing inputs, safeguards and historical reports during review.
+
+## CQ5 surface lighting research
+
+Keep the normal diffuse, evenly lit front/back pair as primary evidence. Explore optional low-angle directional illumination or a second angle for suspect surface regions. Apply the useful distinction from PSA condition guidance between surface defects and grading-visible condition, and use TAG's instrumented imaging approach as a research reference for controlled, repeatable illumination. Compare agreeing and moving marks across diffuse and directional views to distinguish possible scratches or impressions from glare or foil texture. Directional images can also intensify reflections or cast shadows. Preserve the original pair and withhold unsupported conclusions. Review the [PSA grading standards](https://www.psacard.com/gradingstandards) and [TAG technology materials](https://taggrading.com/pages/technology) before specifying hardware or carrying professional claims into the product. CQ5 is research only and requires separate approval. [Existing raking-light inspection protocol](docs/phase2d-foil-glare-validation.md)
