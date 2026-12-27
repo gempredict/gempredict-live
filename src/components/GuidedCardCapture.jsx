@@ -1,3 +1,4 @@
+import { advanceCaptureQuality, captureQualityWindowMs, measureCaptureDetail } from '../../lib/captureQuality.mjs';
 import {preparePilotJpeg} from '../../lib/capturePilotJpeg.mjs';
 import {capturePilotFailure} from '../../lib/geminiCapturePilot.mjs';
 import {verifyPilotOutline} from '../../lib/geminiCaptureHandoff.mjs';
@@ -42,10 +43,11 @@ function guidance(frame) {
   if (!frame) return 'Waiting for a readable camera frame. If this continues, reopen in Safari.';
   if (frame.status === 'unconfirmed') return 'Keep all four corners visible. Try a plain matte background that contrasts with the card edges.';
   if (frame.nearEdge) return 'Move back slightly to leave space around every edge.';
-  if (frame.occupancy < .22) return 'Move closer while keeping every corner in view.';
+  if (frame.occupancy < .22 || frame.cardWidth < 600 || frame.cardHeight < 840) return 'Move closer while keeping every corner in view.';
   if (frame.tilted) return 'Hold the camera parallel to the card.';
   if (frame.softEdges) return 'Card edges look soft. Hold steady and let the camera focus.';
   if (frame.brightPatch) return 'Bright patch detected. Check for glare and move the light if needed.';
+  if (frame.darkFrame) return 'Add even light or move the card out of shadow.';
   return 'Framing looks ready. Check printed detail and reflections before capturing.';
 }
 
@@ -110,6 +112,8 @@ export default function GuidedCardCapture({ disabled, onAccept, pilot=false }) {
   const [ready, setReady] = useState(false);
   const [frameRatio, setFrameRatio] = useState(3 / 4);
   const [capturing, setCapturing] = useState(false);
+  const [qualityMessage, setQualityMessage] = useState('');
+  const [qualityAttempt, setQualityAttempt] = useState(0);
   const [frame, setFrame] = useState(null);
   const [detector, setDetector] = useState('loading');
   const [diagnosticEnabled, setDiagnosticEnabled] = useState(false);
@@ -130,7 +134,7 @@ export default function GuidedCardCapture({ disabled, onAccept, pilot=false }) {
   const frontCentering = useRef(null);
   const pilotRequest=useRef(null);
   const pilotAttempts=useRef({});
-  const pilotLabel=pilot?'CP2 Gemini Pilot · capture first':scannerRevision;
+  const pilotLabel=pilot?'CP2 Gemini Pilot · grading quality':scannerRevision;
   const pilotEvents=useRef([]);
   const [pilotOwner,setPilotOwner]=useState(false);
   const [pilotStatus,setPilotStatus]=useState('Awaiting localization');
@@ -334,6 +338,21 @@ export default function GuidedCardCapture({ disabled, onAccept, pilot=false }) {
     if (!open || !ready || shot || disabled) return;
     const video = videoRef.current;
     const canvas = document.createElement('canvas');
+    const qualityCanvas = pilot ? document.createElement('canvas') : null;
+    let quality = null;
+    let retained = null;
+    let qualityFinished = false;
+    function clearRetained() {
+      if(retained)retained.width=retained.height=1;
+      retained=null;
+    }
+    function resetQuality() {
+      clearRetained();
+      quality=null;
+      qualityFinished=false;
+      setQualityMessage('');
+    }
+    if(pilot)resetQuality();
     let sequence = null;
     let tracking = null;
     let lastTime = -1;
@@ -349,9 +368,17 @@ export default function GuidedCardCapture({ disabled, onAccept, pilot=false }) {
         }
         log.video={width:videoWidth,height:videoHeight,readyState:video.readyState,presentedFrames:presented ?? null};
       }
-      if (document.hidden) { if (log) { log.counts.paused++; log.lastReset='tab_hidden'; } sequence = tracking = null; setStable(false); setFrame({ status: 'paused' }); return; }
-      if (!videoWidth || !videoHeight || video.readyState < 2) { if (log) { log.counts.waiting++; log.lastReset='frame_unreadable'; } sequence = tracking = null; setStable(false); setFrame(null); return; }
-      if (video.currentTime === lastTime) { if (log) log.counts.duplicateTime++; return; }
+      if (document.hidden) { if (log) { log.counts.paused++; log.lastReset='tab_hidden'; } sequence = tracking = null; if(pilot)resetQuality(); setStable(false); setFrame({ status: 'paused' }); return; }
+      if (!videoWidth || !videoHeight || video.readyState < 2) { if (log) { log.counts.waiting++; log.lastReset='frame_unreadable'; } sequence = tracking = null; if(pilot)resetQuality(); setStable(false); setFrame(null); return; }
+      if (video.currentTime === lastTime) {
+        if(log)log.counts.duplicateTime++;
+        if(pilot&&quality&&!qualityFinished&&performance.now()-quality.startedAt>=captureQualityWindowMs){
+          clearRetained();
+          qualityFinished=true;
+          setQualityMessage('The camera stopped delivering fresh frames. Try automatic capture again or reopen the camera.');
+        }
+        return;
+      }
       lastTime = video.currentTime;
       setFrameRatio(videoWidth / videoHeight);
       const trace=log ? {side,mediaTime:video.currentTime} : null;
@@ -368,16 +395,48 @@ export default function GuidedCardCapture({ disabled, onAccept, pilot=false }) {
           setCandidateOutline(trace.candidate?.map(({x,y})=>({x:(x+.5)/trace.raster.width,y:(y+.5)/trace.raster.height})) || null);
         }
         setFrame(observed.overlay ? {...next,corners:observed.overlay} : next);
-        // The pilot freezes the first frame that clears the existing quality
-        // gates. Capture draws synchronously from the same camera frame.
         sequence=auto&&next.contourVerified?stableCardWindow(pilot?null:sequence,next,now,trace):null;
         if (trace) trace.stability=sequence ? {frames:sequence.frames,durationMs:sequence.last-sequence.start,ready:sequence.ready,reset:trace.reset} :
           {reset:trace.reset || (!auto?'manual_mode':trace.openCv==='candidate_rejected'?'geometry_rejected':trace.openCv)};
         setStable(!!sequence);
-        if (pilot ? sequence!==null : sequence?.ready) void capture(true);
+        if(!pilot && sequence?.ready)void capture(true);
+        if(pilot&&auto&&!qualityFinished&&!captureLock.current){
+          let detail=null;
+          if(sequence){
+            const scale=Math.min(1,960/Math.max(videoWidth,videoHeight));
+            qualityCanvas.width=Math.round(videoWidth*scale);
+            qualityCanvas.height=Math.round(videoHeight*scale);
+            const ctx=qualityCanvas.getContext('2d',{willReadFrequently:true});
+            ctx.drawImage(video,0,0,qualityCanvas.width,qualityCanvas.height);
+            detail=measureCaptureDetail(ctx.getImageData(0,0,qualityCanvas.width,qualityCanvas.height),next.corners);
+          }
+          quality=advanceCaptureQuality(quality,sequence?next:null,detail,now);
+          if(!quality.best)clearRetained();
+          if(quality.retain){
+            retained ||= document.createElement('canvas');
+            retained.width=videoWidth;
+            retained.height=videoHeight;
+            retained.getContext('2d').drawImage(video,0,0,videoWidth,videoHeight);
+          }
+          if(trace)trace.captureQuality={...detail,retained:quality.retain,expired:quality.expired};
+          if(quality.expired){
+            qualityFinished=true;
+            if(quality.capture&&retained){
+              const selected=retained;
+              retained=null;
+              void capture(true,selected);
+            }else{
+              clearRetained();
+              setQualityMessage((quality.issue||guidance(next))+' Try automatic capture again or take the photo manually.');
+            }
+          }else{
+            setQualityMessage(quality.issue||(!sequence?guidance(next):'Checking focus and lighting across several frames. Natural hand movement is OK.'));
+          }
+        }
       } catch (error) {
         if (trace) { log.counts.errors++; trace.error=error?.name || 'Error'; trace.stability={reset:'processing_failure'}; setCandidateOutline(null); }
         sequence = tracking = null;
+        if(pilot){clearRetained(); qualityFinished=true; setQualityMessage('Automatic quality checks failed. Try again or take the photo manually.');}
         setStable(false);
         setFrame({ status: 'failed' });
       } finally {
@@ -390,8 +449,13 @@ export default function GuidedCardCapture({ disabled, onAccept, pilot=false }) {
     }
     inspect();
     const timer = window.setInterval(inspect, 250);
-    return () => { window.clearInterval(timer); canvas.width = canvas.height = 1; };
-  }, [open, ready, shot, disabled, auto]);
+    return () => {
+      window.clearInterval(timer);
+      canvas.width=canvas.height=1;
+      if(qualityCanvas)qualityCanvas.width=qualityCanvas.height=1;
+      clearRetained();
+    };
+  }, [open, ready, shot, disabled, auto, qualityAttempt, pilot]);
 
   useEffect(() => () => {
     if (shot) URL.revokeObjectURL(shot.url);
@@ -421,11 +485,11 @@ export default function GuidedCardCapture({ disabled, onAccept, pilot=false }) {
     setError('');
   }
 
-  async function capture(automatic = false) {
+  async function capture(automatic = false, selected = null) {
     if (!ready || captureLock.current || disabled) return;
     const video = videoRef.current;
-    const width = video.videoWidth;
-    const height = video.videoHeight;
+    const width = selected?.width ?? video.videoWidth;
+    const height = selected?.height ?? video.videoHeight;
     if (!width || !height) return;
     const current = session.current;
     pilotRequest.current=null;
@@ -433,11 +497,13 @@ export default function GuidedCardCapture({ disabled, onAccept, pilot=false }) {
     captureLock.current = true;
     setCapturing(true);
     setError('');
-    const canvas = document.createElement('canvas');
+    const canvas = selected || document.createElement('canvas');
     try {
-      canvas.width = width;
-      canvas.height = height;
-      canvas.getContext('2d').drawImage(video, 0, 0, width, height);
+      if(!selected){
+        canvas.width=width;
+        canvas.height=height;
+        canvas.getContext('2d').drawImage(video,0,0,width,height);
+      }
       const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.98));
       if (current !== session.current) return;
       if (blob?.type !== 'image/jpeg') throw Error();
@@ -520,6 +586,7 @@ export default function GuidedCardCapture({ disabled, onAccept, pilot=false }) {
       {!pilot && <><p><strong>Measured image size</strong> · {shot.width} × {shot.height} pixels</p>
         <CaptureMetrics frame={shot.review} /></>}
       {pilot && <div className="guided-pilot-status">
+        <button type="button" onClick={()=>downloadScannerFile(shot.file,`gempredict-${side}-${shot.width}x${shot.height}.jpg`)}>Download full-resolution photo</button>
         <button type="button" disabled={!!pilotRequest.current||!!pilotAttempts.current[side]} onClick={localize}>Find card edges with Gemini</button>
         <p role="status">{pilotStatus==='Awaiting localization'?'Review the photo or find its edges with Gemini.':pilotStatus}</p>
         {diagnosticEnabled && pilotMetrics && <p>Localization took {(pilotMetrics.latencyMs/1000).toFixed(2)} s.
@@ -549,7 +616,7 @@ export default function GuidedCardCapture({ disabled, onAccept, pilot=false }) {
       </div>
     </> : <>
       {error && !ready ? <p role="alert">{error}</p> : pilot
-        ? <p role="status">{ready?guidance(frame):'Starting the camera…'}</p>
+        ? <p role="status">{ready?(auto&&qualityMessage||guidance(frame)):'Starting the camera…'}</p>
         : <DetectorFeedback frame={ready ? frame : null} auto={auto} stable={stable} detector={detector} />}
       {front && <p>Turn the card over to capture the back.</p>}
       <div className="guided-viewfinder">
@@ -568,6 +635,7 @@ export default function GuidedCardCapture({ disabled, onAccept, pilot=false }) {
       </div>
       <div className="guided-actions">
         <label><input type="checkbox" checked={auto} onChange={event => { const log=currentDiagnostics(); if (log) log.lastReset='auto_mode_changed'; setAuto(event.target.checked); setStable(false); }} /> Automatic capture</label>
+        {pilot&&auto&&qualityMessage.includes('Try automatic capture again')&&<button type="button" disabled={!ready || capturing || disabled} onClick={()=>setQualityAttempt(attempt=>attempt+1)}>Try automatic capture again</button>}
         <button type="button" disabled={!ready || capturing || disabled} onClick={() => capture()}>Take {side} photo manually</button>
       </div>
     </>}

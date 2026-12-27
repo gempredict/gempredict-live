@@ -62,6 +62,8 @@ The CTO approved the prompt-only correction for the isolated Capture-First Previ
 
 Proposed live validation requires separate spending approval. Reuse a privately retained December 26 front/back pair if available and verify the prepared image hashes against the earlier exports. Otherwise use one previously tested card and record that the photos changed. In the protected Preview, with pricing and exact-input admission verified, run one Carbon Full Analysis with no Flash localization or retries. Propose a $0.80 ceiling subject to current verified pricing and runtime admission, including the existing output and thinking reserve. Compare localized observations, limitation cues, whether withholding or grading was warranted, and token cost and latency. Reopen the saved report and confirm no second generation. A withheld range with substantiated limitations is an acceptable outcome.
 
+For CTO review, the undeployed grading-quality capture prototype waits up to approximately five seconds, ranks eligible frames using card-region detail, and retains the chosen full-resolution frame. The existing geometry and printed-border checks remain in place. Offline replay selected a sharper Electrode frame and withheld capture when framing could not be verified. The selected Electrode frame did not produce a confirmed printed border. The accepted Capture-First rollback remains `889771424043b311059680cc912117d3ce150a9a`. Paired front/back native iPhone Camera comparisons and threshold validation across card finishes are still required before deployment.
+
 ## Deployment and verification
 
 | Surface | Evidence and status |

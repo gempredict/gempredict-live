@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {advanceCaptureQuality, measureCaptureDetail} from '../lib/captureQuality.mjs';
+
+const corners=[{x:.2,y:.1},{x:.8,y:.1},{x:.8,y:.9},{x:.2,y:.9}];
+const frame={corners};
+const clear={luminance:120,score:20,issue:null};
+test('waits for focus and exposure, retains the sharpest frame through natural movement',()=>{
+  let state;
+  for(let at=0;at<=4500;at+=250){
+    const shifting={corners:corners.map(point=>({...point,x:point.x+(at%500?.025:0)}))};
+    const detail={...clear,luminance:at<750?90+at/10:120,score:at===2000?35:20};
+    state=advanceCaptureQuality(state,shifting,detail,at);
+    if(at<=750)assert.equal(state.retain,false);
+    if(at<4500)assert.equal(state.capture,false);
+  }
+  assert.equal(state.capture,true);
+  assert.equal(state.best.at,2000);
+});
+test('never freezes a uniformly soft or underlit image',()=>{
+  for(const value of [15,120]){
+    const detail=measureCaptureDetail({data:new Uint8ClampedArray(96*96*4).fill(value),width:96,height:96},corners);
+    assert.match(detail.issue,value===15?/shadow/:/focus/);
+    let state;
+    for(let at=0;at<=4500;at+=250)state=advanceCaptureQuality(state,frame,detail,at);
+    assert.equal(state.capture,false);
+    assert.equal(state.expired,true);
+  }
+});
+test('invalidates a retained image when the latest card disappears or jumps',()=>{
+  let state;
+  for(let at=0;at<=4250;at+=250)state=advanceCaptureQuality(state,frame,clear,at);
+  assert.ok(state.best);
+  const jump={corners:corners.map(point=>({...point,y:point.y+.18}))};
+  for(const current of [null,jump]){
+    const end=advanceCaptureQuality(state,current,current?clear:null,4500);
+    assert.equal(end.capture,false);
+    assert.equal(end.best,null);
+  }
+});
