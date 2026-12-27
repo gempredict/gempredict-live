@@ -982,6 +982,12 @@ test('format recovery preserves safety and distinguishes formatting from insuffi
   ['unsafe_grading_text',d=>{d.grading.next='https://private.invalid';},/format could not be safely interpreted/],
   ['trait_conflict',d=>{d.grading.traits.push({...d.grading.traits[0],status:'limited'});},/format could not be safely interpreted/],
   ['photo_coverage',d=>{mark(d,'back','surface',notAssessed('The holder obscures the surface.'));},/photo evidence does not support a numerical range/],
+  ['photo_coverage',d=>{
+   for(const photo of d.photos){
+    photo.limitations=['limited_resolution'];
+    mark(d,photo.side,'surface',notAssessed('Fine surface marks cannot be resolved.'));
+   }
+  },/photo evidence does not support a numerical range/],
   ['authenticity',d=>{d.grading.summary='A possible alteration is visible. '.repeat(8);},/possible alteration or authenticity/],
   ['inconsistent',d=>{d.grading.traits[3].status='visible';d.grading.traits[3].text='A crease runs across the face. '.repeat(5);},/conflicts with the reported condition/],
  ]){
@@ -1052,6 +1058,13 @@ test('capture pilot sends ordered prepared photos and restores the auto-saved Ge
    const parts=contents[0].parts;
    assert.match(parts[0].text,/front/);
    assert.match(parts[2].text,/back/);
+   assert.equal(parts.length,5);
+   const prompt=parts[4].text;
+   assert.match(prompt,/visible surface on both front and back/);
+   assert.match(prompt,/observable condition on inspectable areas even when localized glare, reflections, blur or an obstruction/);
+   assert.match(prompt,/entire surface not_assessable only when no useful surface evidence is visible/);
+   assert.match(prompt,/limited_resolution only when insufficient visible detail limits inspection.*specific detail that cannot be resolved/);
+   assert.match(prompt,/only when the visible evidence supports it. Otherwise omit the range/);
    assert.deepEqual(Buffer.from(parts[1].inlineData.data,'base64'),front);
    assert.deepEqual(Buffer.from(parts[3].inlineData.data,'base64'),reverse);
    return response(data);
