@@ -41,7 +41,7 @@ function Angle({file,slot,side,onChange,disabled}){
  </fieldset>;
 }
 
-export default function SurfaceInspection({front,back,frontPreview,backPreview,review,onChange,preflight,disabled}){
+export default function SurfaceInspection({front,back,frontPreview,backPreview,review,onChange,preflight,disabled,uploadStatus,originalFront,originalBack}){
  function change(side,patch){
   onChange(current=>{
    const same=current?.front===front&&current?.back===back;
@@ -51,6 +51,7 @@ export default function SurfaceInspection({front,back,frontPreview,backPreview,r
   });
  }
  return <>
+  {uploadStatus&&<p role="status">{uploadStatus}</p>}
   {preflight&&<div role="status">
    <p>Alternate photo check complete. Review these results before selecting Full Analysis again.</p>
    <p>Photos planned for Gemini:</p>
@@ -86,6 +87,10 @@ export default function SurfaceInspection({front,back,frontPreview,backPreview,r
    return <fieldset key={side}>
     <legend>{side==='front'?'Front':'Back'} comparison</legend>
     <figure><img src={side==='front'?frontPreview:backPreview} alt={`Standard ${side} photo`} width="140"/><figcaption>Primary photo</figcaption></figure>
+    {(side==='front'?originalFront:originalBack)&&<button type="button" onClick={()=>{
+      const original=side==='front'?originalFront:originalBack;
+      downloadScannerFile(original,original.name);
+    }}>Download original primary {side}</button>}
     {[0,1].map(slot=><div key={slot}>
       <Angle slot={slot} side={side} file={state?.files[slot]} disabled={disabled}
         onChange={file=>change(side,previous=>{

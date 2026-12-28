@@ -130,3 +130,7 @@ The local pilot now supports two optional angle files per side and explicit evid
 ## Automatic alternate selection Preview
 
 CTO approved the isolated automatic-evidence review. Offline verification preserved both primary image buffers and required a no-generation plan even without a manual selection. In a replay with simulated glare on the primary, automatic selection chose the angle with nine sampled regions showing clearer detail over the angle with six. This is image-visibility evidence. It does not establish a difference in actual defect detection. [Validation and acceptance](docs/cq5-automatic-evidence-review.md)
+
+## CQ5 staged upload defect
+
+The former aggregate multipart limit rejected high-detail photo bundles. Offline 12 MP simulations produced 5,919,870 bytes for four photos and 8,699,181 for six. The staged solution reuses the private Supabase Preview project, transfers one prepared photo at a time, and keeps the original files in the current browser tab. The SQL migration and real iPhone acceptance remain pending CTO review. [Payload and recovery evidence](docs/cq5-staged-upload.md)

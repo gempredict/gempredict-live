@@ -48,3 +48,7 @@ Retain both standard views in the request and keep one supplemental slot per sid
 ## Automatic supplemental evidence selection
 
 Rank qualifying alternates by complementary local visibility before general sharpness, and show the planned image roles and selection reason before paid submission. Keep both primaries, optional override, the signed input and plan binding, the four-image cap, and current grading and spending safeguards. Local image comparison does not independently verify defects. [Review](docs/cq5-automatic-evidence-review.md)
+
+## CQ5 photo staging
+
+Use individually bounded binary uploads and owner-scoped temporary rows in the existing Supabase Preview database. Preserve originals locally, stage the unchanged prepared evidence, and require expiry and scheduled purge. Resume individual uploads after authorization renewal. Keep the six-slot review and four-image provider limits distinct. [Design](docs/cq5-staged-upload.md)

@@ -1,3 +1,4 @@
+import {surfaceStageAccess,loadStagedSurfacePhotos} from '../../lib/surfaceStaging.mjs';
 import {issueFullPreflight,readFullPreflight} from '../../lib/scanDiagnosticsAuth.mjs';
 import {preflightSurfaceAngles,selectSurfaceEvidence,surfacePreflightKey} from '../../lib/surfaceAngleEvidence.mjs';
 import {cq5SurfaceEnabled} from '../../lib/cq5Surface.mjs';
@@ -696,6 +697,22 @@ imageBuffer = parsed.imageBuffer;
 imageMimeType = parsed.imageMimeType;
 backImageBuffer = parsed.backImageBuffer;
 backImageMimeType = parsed.backImageMimeType;
+if(fields.stagedSurface!==undefined){
+  if(imageBuffer||backImageBuffer||surfaceImages?.length||surfaceCandidates?.length)
+    return res.status(400).json({error:'Use one photo submission method.'});
+  const access=await surfaceStageAccess(req);
+  if(!access||!scanDiagnostics)return res.status(403).json({error:'Reauthorize owner diagnostics and sign in to My Card Library. Your photos are still local.'});
+  let staged;
+  try{staged=await loadStagedSurfacePhotos(access,fields.stagedSurface,fields.mode||'full');}
+  catch{return res.status(400).json({error:'The staged photo bundle could not be verified. Keep this tab open and retry.'});}
+  if(staged.missing.length)return res.status(409).json({error:'Some staged photos need to be uploaded again. Retry without replacing your photos.',stagedMissing:staged.missing});
+  const front=staged.primaries.find(photo=>photo.side==='front');
+  const back=staged.primaries.find(photo=>photo.side==='back');
+  imageBuffer=front.buffer;imageMimeType=front.mimeType;
+  backImageBuffer=back.buffer;backImageMimeType=back.mimeType;
+  surfaceImages=fields.mode==='surface-preflight'?[]:staged.alternates;
+  surfaceCandidates=fields.mode==='surface-preflight'?staged.alternates:[];
+}
 await scanDiagnostics?.images(imageBuffer,backImageBuffer);
   } catch (parseErr) {
     const failure=scanFailure('UPLOAD_PROCESSING_FAILED');return res.status(failure.status).json(failure.payload);

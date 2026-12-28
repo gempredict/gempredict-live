@@ -91,3 +91,5 @@ Alternate surface photos now have a dedicated local linkage and quality check. I
 The automatic alternate review ranks complementary visibility and usable detail locally, keeps manual override, and displays the final four-image-or-fewer plan before generation. Validate on representative iPhone images and reconcile resolution and centering signals with preserved originals before another paid test. [Evidence review](docs/cq5-automatic-evidence-review.md)
 
 The CTO approved the automatic selection build for the isolated Preview. Next verify the exact image plan and optional override on iPhone without generation. [Owner evidence review](docs/cq5-automatic-evidence-review.md)
+
+Review the staged upload migration and test the six-photo workflow on protected iPhone Safari before deployment. Verify exact bytes, interrupted upload recovery, scheduled expiry and the final four-image plan without generation. [Acceptance](docs/cq5-staged-upload.md)

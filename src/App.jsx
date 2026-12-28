@@ -1,3 +1,4 @@
+import {createSurfaceDraft,stageSurfaceFiles} from '../lib/stagedSurfaceClient.mjs';
 import SurfaceInspection from './components/SurfaceInspection';
 import {rememberCaptureCentering} from '../lib/captureCentering.mjs';
 import GuidedCardCapture from './components/GuidedCardCapture';
@@ -599,6 +600,9 @@ const emailRef    = useRef(null);
   const [processingImages, setProcessingImages] = useState(0);
   const [photoErrors, setPhotoErrors] = useState({ front: false, back: false });
   const selectionVersions = useRef({ front: 0, back: 0 });
+  const primaryOriginals = useRef(new WeakMap());
+  const stagedSurfaceDraft = useRef(null);
+  const [surfaceUploadStatus,setSurfaceUploadStatus]=useState('');
 
   async function selectPhoto(file, side, centering) {
     if (!file) return;
@@ -616,6 +620,7 @@ const emailRef    = useRef(null);
     try {
       const normalized = await normalizeMobileImage(file);
       if (selectionVersions.current[side] !== version) return;
+      primaryOriginals.current.set(normalized,file);
       if (centering) rememberCaptureCentering(normalized, centering);
       setFile(normalized);
       setPreview(URL.createObjectURL(normalized));
@@ -719,37 +724,52 @@ const emailRef    = useRef(null);
   formData.append("backImage", controlled?prepared.back:backImageFile);
 }
         if(surfacePilot&&mode==='full'&&linkedSurface&&Object.values(linkedSurface.sides).some(side=>side.files.some(Boolean))){
+          const reviewNeeded=!currentSurfaceReview||currentSurfaceReview.expiresAt<=Date.now();
+          const fields=Object.fromEntries([...formData.entries()].filter(([,value])=>typeof value==='string'));
+          const files={front:imageFile,back:backImageFile};
           const sides=['front','back'];
-          if(!currentSurfaceReview||currentSurfaceReview.expiresAt<=Date.now()){
-            formData.set('mode','surface-preflight');
-            formData.delete('email');
-            for(const side of sides){
-              const {files,selected}=linkedSurface.sides[side];
-              formData.append(side+'SurfaceChoice',selected===null?'auto':selected==='primary'?'primary':String(selected+1));
-              files.forEach((file,index)=>{
-                if(file)formData.append(side+'Angle'+(index+1),file.prepared);
-              });
+          for(const side of sides){
+            const {files:angles,selected}=linkedSurface.sides[side];
+            if(reviewNeeded){
+              fields[side+'SurfaceChoice']=selected===null?'auto':selected==='primary'?'primary':String(selected+1);
+              angles.forEach((angle,index)=>{if(angle)files[side+'Angle'+(index+1)]=angle.prepared;});
+            }else{
+              const picked=currentSurfaceReview.plan.find(item=>item.side===side&&item.role==='alternate');
+              const chosen=picked&&angles[picked.slot-1];
+              fields[side+'SurfaceIntent']=chosen?'selected':angles.some(Boolean)?'not_selected':'no_alternates';
+              if(chosen)files[side+'Angle'+picked.slot]=chosen.prepared;
             }
-            await assertUploadBudget(formData);
-            const {data:check}=await requestPrediction({method:'POST',body:formData});
+          }
+          if(!stagedSurfaceDraft.current)stagedSurfaceDraft.current=createSurfaceDraft();
+          try{
+            fields.stagedSurface=await stageSurfaceFiles(stagedSurfaceDraft.current,files,libraryToken,{onProgress:setSurfaceUploadStatus});
+            fields.mode=reviewNeeded?'surface-preflight':'full';
+            if(reviewNeeded)delete fields.email;
+            else{
+              fields.surfaceReviewRequired='true';
+              fields.surfacePreflightTicket=currentSurfaceReview.ticket;
+            }
+            setSurfaceUploadStatus(reviewNeeded?'Checking staged photos…':'Submitting reviewed evidence…');
+            result=await requestPrediction({method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${libraryToken}`},
+              body:JSON.stringify(fields)});
+          }catch(error){
+            for(const slot of error.stagedMissing||[])stagedSurfaceDraft.current.receipts.delete(slot);
+            if(error.stagedMissing?.length)setSurfacePreflight(null);
+            throw error;
+          }finally{setSurfaceUploadStatus('');}
+          if(reviewNeeded){
+            const check=result.data;
             if(!Array.isArray(check.results)||!Array.isArray(check.plan)||typeof check.ticket!=='string')
               throw new UploadError('response_format','Could not review the alternate photos.');
             setSurfacePreflight({...check,selection:linkedSurface});
             return;
           }
-          for(const side of sides){
-            const picked=currentSurfaceReview.plan.find(item=>item.side===side&&item.role==='alternate');
-            const chosen=picked&&linkedSurface.sides[side].files[picked.slot-1];
-            formData.append(side+'SurfaceIntent',chosen?'selected':linkedSurface.sides[side].files.some(Boolean)?'not_selected':'no_alternates');
-            if(chosen)formData.append(side+'SurfaceImage',chosen.prepared);
-          }
-          formData.append('surfaceReviewRequired','true');
-          formData.append('surfacePreflightTicket',currentSurfaceReview.ticket);
+        }else{
+          await assertUploadBudget(formData);
+          result = libraryToken && mode==='full'
+            ? await requestPrediction({ method: "POST", body: formData, headers:{Authorization:`Bearer ${libraryToken}`} })
+            : await requestPrediction({ method: "POST", body: formData });
         }
-        await assertUploadBudget(formData);
-        result = libraryToken && mode==='full'
-          ? await requestPrediction({ method: "POST", body: formData, headers:{Authorization:`Bearer ${libraryToken}`} })
-          : await requestPrediction({ method: "POST", body: formData });
       } else {
         // JSON when no image
         result = await requestPrediction({
@@ -1056,7 +1076,7 @@ if (data.imageAnalysis) setImageAnalysis(protectFinancialReport(data).imageAnaly
               selectPhoto(front, "front", centering.front);
               selectPhoto(back, "back", centering.back);
             }} />}
-            {surfacePilot&&imageFile&&backImageFile&&<SurfaceInspection key={selectionVersions.current.front+':'+selectionVersions.current.back} front={imageFile} back={backImageFile}
+            {surfacePilot&&imageFile&&backImageFile&&<SurfaceInspection uploadStatus={surfaceUploadStatus} originalFront={primaryOriginals.current.get(imageFile)} originalBack={primaryOriginals.current.get(backImageFile)} key={selectionVersions.current.front+':'+selectionVersions.current.back} front={imageFile} back={backImageFile}
               frontPreview={imagePreview} backPreview={backImagePreview} review={linkedSurface}
               onChange={setSurfaceAlternate} preflight={currentSurfaceReview} disabled={loading||processingImages>0}/>}
             {/* ── IMAGE UPLOAD ──────────────────────────────────────────────── */}

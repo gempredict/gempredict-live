@@ -37,3 +37,7 @@ Alternate surface validation now uses locally linked regions rather than the CQ4
 Local implementation after `5294dc83e23c49f084995fa2c25764bf359a62a7`. Any available alternate triggers no-generation selection and an explicit image plan. Owner override requires a fresh review. Preserve the four-image cap, scanner and grading/spending controls. Scan `14415999-0f09-4cdb-94ea-b685feb897b9` lacks retained evidence in the workspace. [Investigation and offline behavior](docs/cq5-automatic-evidence-review.md)
 
 Automatic alternate selection is CTO-approved for the isolated pilot deployment. The no-generation plan lists both primaries and any supplemental image, with automatic/manual/fallback rationale and visible exclusions. Verify the sign-in challenge and existing scoped pilot flags before testing with private photos. No live analysis is authorized by this deployment. [Validation](docs/cq5-automatic-evidence-review.md)
+
+## CQ5 staged upload review
+
+Local fix for the combined upload defect after `3c7aa5c7ac4446d6851a748268d2e6d9671f27ef`. Use the existing Preview Supabase database with a reviewed service-only staging migration and purge. No hosted schema or settings changed. The browser preserves original files in the active tab and resumes only missing slots; no new compression, grade change or additional provider image is introduced. [Implementation, measured bytes and acceptance](docs/cq5-staged-upload.md)

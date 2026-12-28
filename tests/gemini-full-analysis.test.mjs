@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import {collectorGradeBranch,collectorGradeMethod} from '../lib/collectorGrade.mjs';
 import {practicalDamageFindings} from '../lib/preliminaryPsa.mjs';
 import {tentativePsaBranch,tentativePsaMethod} from '../lib/preliminaryPsa.mjs';
@@ -1328,6 +1329,42 @@ test('CQ5 replaces at most one supplemental slot and counts the exact payload',a
  const missingDiagnostic=readDiagnosticTicket({headers,method:'POST'},missing.responseHeaders[TICKET_HEADER],missing.responseHeaders[SCAN_HEADER],configuration);
  assert.deepEqual(missingDiagnostic.geminiImageProvenance.alternateSubmissions.map(row=>[row.intent,row.exclusionReason]),
    [['selected','selected_but_not_received'],['not_selected','not_submitted']]);
+ const stagedFiles={front:frontBytes,back:backBytes,frontAngle1:front,frontAngle2:surfaceBytes,
+  backAngle1:front,backAngle2:backSurface};
+ const photos=Object.fromEntries(Object.entries(stagedFiles).map(([slot,bytes])=>[slot,createHash('sha256').update(bytes).digest('hex')]));
+ const bundle='30b299cf-ef81-4ec9-bbf9-57e3b7410952';
+ const owner='66d13051-7f25-425e-978f-622f4b115793';
+ const stagedOptions={...request,textOnly:true,surfaceBytes:null,headers:{...headers,authorization:'Bearer library-fixture'},
+  env:{...configuration,GEMPREDICT_LIBRARY_ENABLED:'true',GEMPREDICT_LIBRARY_PREVIEW_SUPABASE_URL:'https://fixture.supabase.co',
+   GEMPREDICT_LIBRARY_PREVIEW_PUBLISHABLE_KEY:'sb_publishable_fixture',GEMPREDICT_LIBRARY_PREVIEW_SERVICE_ROLE_KEY:'writer-fixture'},
+  libraryClient:(_url,key)=>key==='writer-fixture'?{
+   from(){
+    const where={};
+    return {select(){return this;},eq(name,value){where[name]=value;return this;},gt(){return this;},
+     async maybeSingle(){
+      assert.equal(where.owner_id,owner);
+      assert.equal(where.bundle_id,bundle);
+      const buffer=stagedFiles[where.slot];
+      return {data:{sha256:photos[where.slot],image_base64:buffer.toString('base64'),mime:'image/jpeg'}};
+     }};
+   },
+   rpc:async()=>({error:null}),
+  }:{auth:{getUser:async()=>({data:{user:{id:owner}}})}},
+ };
+ const beforeStaged=counts;
+ const staged=await runScan({...stagedOptions,fields:{mode:'surface-preflight',stagedSurface:{bundle,photos}}});
+ assert.equal(staged.status,200,JSON.stringify(staged.payload));
+ assert.equal(staged.payload.results.length,4);
+ assert.deepEqual(staged.payload.plan.filter(row=>row.role==='alternate').map(row=>[row.side,row.slot]),[['front',2],['back',2]]);
+ assert.equal(counts,beforeStaged);
+ const finalPhotos=Object.fromEntries(['front','back','frontAngle2','backAngle2'].map(slot=>[slot,photos[slot]]));
+ const stagedFinal=await runScan({...stagedOptions,fields:{mode:'full',cardType:'pokemon',
+  surfacePreflightTicket:staged.payload.ticket,stagedSurface:{bundle,photos:finalPhotos}}});
+ assert.equal(stagedFinal.status,200);
+ assert.equal(counts,beforeStaged+1);
+ assert.deepEqual(counted.contents[0].parts.filter(part=>part.inlineData).map(part=>Buffer.from(part.inlineData.data,'base64')),
+  [frontBytes,backBytes,surfaceBytes,backSurface]);
+
 });
 
 
