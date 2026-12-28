@@ -41,7 +41,7 @@ function Angle({file,slot,side,onChange,disabled}){
  </fieldset>;
 }
 
-export default function SurfaceInspection({front,back,frontPreview,backPreview,review,onChange,disabled}){
+export default function SurfaceInspection({front,back,frontPreview,backPreview,review,onChange,preflight,disabled}){
  function change(side,patch){
   onChange(current=>{
    const same=current?.front===front&&current?.back===back;
@@ -50,9 +50,25 @@ export default function SurfaceInspection({front,back,frontPreview,backPreview,r
    return {front,back,sides:{...sides,[side]:patch(sides[side])}};
   });
  }
- return <details>
+ return <>
+  {preflight&&<div role="status">
+   <p>Alternate photo check complete. Review these results before selecting Full Analysis again.</p>
+   <ul>{preflight.results.map(item=><li key={item.side}>
+    {item.side==='front'?'Front':'Back'}: {item.included?'Included as supplemental surface evidence.':({
+     primary_reference_unverified:'Excluded. The primary photo could not provide a verified card reference.',
+     insufficient_matching_detail:'Excluded. Keep more recognizable, focused detail in view.',
+     card_side_link_unverified:'Excluded. Show more printed detail from the same card and side.',
+     linked_region_too_small:'Excluded. Show a larger shared area of the card.',
+     insufficient_illuminated_regions:'Excluded. Shift the light to reveal more of the surface.',
+     insufficient_sharp_surface_detail:'Excluded. Let autofocus settle and retake.',
+    })[item.reason]||'Excluded. The optional photo could not be checked.'}
+   </li>)}</ul>
+   <p>Excluded photos remain available for manual review. This check has made no Gemini request.</p>
+  </div>}
+  <details>
   <summary>Optional surface inspection</summary>
-  <p>Keep the same side and all four edges visible. Move an ordinary lamp to one side or tilt the card gently. For a second angle, move the light in another direction to uncover areas hidden by reflections or shadows.</p>
+  {!preflight&&<p>With an alternate selected, the first Full Analysis tap checks it without Gemini. Review the result before submitting the analysis.</p>}
+  <p>Keep recognizable printing from the same side in view, even when you move closer to a mark. Move an ordinary lamp to one side or tilt the card gently. For a second angle, move the light in another direction to uncover areas hidden by reflections or shadows.</p>
   <p>Compare each angle with its standard photo. Choose one per side that reveals the clearest additional areas or suspected marks. Check fine print for focus and look for even light around the area. If a different mark is visible only in the unsent angle, keep that photo for manual review. The current analysis has one supplemental slot per side.</p>
   {['front','back'].map(side=>{
    const state=review?.sides[side];
@@ -98,5 +114,5 @@ export default function SurfaceInspection({front,back,frontPreview,backPreview,r
     {state?.files.some(Boolean)&&<p role="status">Only the chosen angle is sent. Other angles stay available here for review.</p>}
    </fieldset>;
   })}
- </details>;
+ </details></>;
 }

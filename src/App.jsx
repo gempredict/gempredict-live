@@ -495,7 +495,7 @@ export function ResultCard({ data, index, onSave, isSaved,photos=null,completedS
     </div>
     {data.imageAnalysis?.surfaceSelection?.map(({side,alternateIncluded})=><p key={side} role="status">
       {alternateIncluded?`The ${side} alternate was included as supplemental evidence.`:
-        `The ${side} alternate was excluded because its card boundary or crop limits could not be verified. Review it manually for any unique marks.`}
+        `The ${side} alternate was excluded by the surface-photo check. Review it manually for any unique marks.`}
     </p>)}
     {data.imageAnalysis?.experimentalDefects?.observations?.length>0&&<details>
       <summary>Experimental defect observations</summary>
@@ -678,6 +678,9 @@ const emailRef    = useRef(null);
     setResults([]); setImageAnalysis(null); setError(""); setRateLimitMsg("");
   }
 
+  const [surfacePreflight,setSurfacePreflight]=useState(null);
+  const currentSurfaceReview=surfacePreflight?.selection===linkedSurface?surfacePreflight:null;
+
   async function handleSubmit(mode='full',prepared=null) {
     const controlled=mode==='condition-validation';
     mode=controlled?mode:mode==='identity'?'identity':'full';
@@ -718,8 +721,22 @@ const emailRef    = useRef(null);
         if(surfacePilot&&mode==='full'&&linkedSurface){
           for(const side of ['front','back']){
             const {files,selected}=linkedSurface.sides[side];
-            if(selected!==null&&files[selected])formData.append(side+'SurfaceImage',files[selected].prepared);
+            const chosen=selected!==null&&files[selected];
+            formData.append(side+'SurfaceIntent',chosen?'selected':files.some(Boolean)?'not_selected':'no_alternates');
+            if(chosen)formData.append(side+'SurfaceImage',chosen.prepared);
           }
+        }
+        if(formData.has('frontSurfaceImage')||formData.has('backSurfaceImage')){
+          if(!currentSurfaceReview||currentSurfaceReview.expiresAt<=Date.now()){
+            formData.set('mode','surface-preflight');
+            formData.delete('email');
+            await assertUploadBudget(formData);
+            const {data:check}=await requestPrediction({method:'POST',body:formData});
+            if(!Array.isArray(check.results)||typeof check.ticket!=='string')throw new UploadError('response_format','Could not review the alternate photos.');
+            setSurfacePreflight({...check,selection:linkedSurface});
+            return;
+          }
+          formData.append('surfacePreflightTicket',currentSurfaceReview.ticket);
         }
         await assertUploadBudget(formData);
         result = libraryToken && mode==='full'
@@ -1033,7 +1050,7 @@ if (data.imageAnalysis) setImageAnalysis(protectFinancialReport(data).imageAnaly
             }} />}
             {surfacePilot&&imageFile&&backImageFile&&<SurfaceInspection key={selectionVersions.current.front+':'+selectionVersions.current.back} front={imageFile} back={backImageFile}
               frontPreview={imagePreview} backPreview={backImagePreview} review={linkedSurface}
-              onChange={setSurfaceAlternate} disabled={loading||processingImages>0}/>}
+              onChange={setSurfaceAlternate} preflight={currentSurfaceReview} disabled={loading||processingImages>0}/>}
             {/* ── IMAGE UPLOAD ──────────────────────────────────────────────── */}
             <div style={{ marginBottom: "0.9rem" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.45rem" }}>

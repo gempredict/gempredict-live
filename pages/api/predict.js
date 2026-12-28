@@ -1,3 +1,5 @@
+import {issueFullPreflight,readFullPreflight} from '../../lib/scanDiagnosticsAuth.mjs';
+import {preflightSurfaceAngles,surfacePreflightKey} from '../../lib/surfaceAngleEvidence.mjs';
 import {cq5SurfaceEnabled} from '../../lib/cq5Surface.mjs';
 import {recommendCardCategory} from '../../lib/cardCategoryRecommendation.mjs';
 import {geminiCapturePilotBranch} from '../../lib/geminiCapturePilot.mjs';
@@ -183,14 +185,14 @@ async function parseRequest(req, allowSurface) {
           const frontSurface=await readImage('frontSurfaceImage');
           const backSurface=await readImage('backSurfaceImage');
           if((surface.buffer||frontSurface.buffer||backSurface.buffer||flat.surfaceSide!==undefined)&&
-            (!allowSurface||!front.buffer||!back.buffer||(flat.mode&&flat.mode!=='full')||
+            (!allowSurface||!front.buffer||!back.buffer||(flat.mode&&!['full','surface-preflight'].includes(flat.mode))||
              (flat.surfaceSide!==undefined)!==!!surface.buffer||
              (surface.buffer&&(!['front','back'].includes(flat.surfaceSide)||frontSurface.buffer||backSurface.buffer))))
             throw new Error('Invalid optional surface photo');
           const surfaceImages=[
-            ...(surface.buffer?[{side:flat.surfaceSide,buffer:surface.buffer}]:[]),
-            ...(frontSurface.buffer?[{side:'front',buffer:frontSurface.buffer}]:[]),
-            ...(backSurface.buffer?[{side:'back',buffer:backSurface.buffer}]:[]),
+            ...(surface.buffer?[{side:flat.surfaceSide,buffer:surface.buffer,mimeType:surface.mime}]:[]),
+            ...(frontSurface.buffer?[{side:'front',buffer:frontSurface.buffer,mimeType:frontSurface.mime}]:[]),
+            ...(backSurface.buffer?[{side:'back',buffer:backSurface.buffer,mimeType:backSurface.mime}]:[]),
           ];
           if(back.buffer&&!front.buffer&&!(process.env.VERCEL==='1'&&process.env.VERCEL_ENV==='preview'&&
             isCollectorGradeBranch(process.env.VERCEL_GIT_COMMIT_REF)&&flat.mode==='full'&&
@@ -687,6 +689,28 @@ await scanDiagnostics?.images(imageBuffer,backImageBuffer);
     const failure=scanFailure('UPLOAD_PROCESSING_FAILED');return res.status(failure.status).json(failure.payload);
   }
 
+  let surfaceQualification;
+  if(fields.mode==='surface-preflight'||surfaceImages?.length){
+    res.setHeader('Cache-Control','private, no-store');
+    let session;
+    try{session=requireValidationDiagnostics(req,scanDiagnostics);}catch{
+      return res.status(403).json({error:'Owner diagnostics authorization is required to check alternate photos.'});
+    }
+    if(!cq5SurfaceEnabled()||!surfaceImages?.length)
+      return res.status(400).json({error:'Choose at least one alternate photo before checking it.'});
+    const primaries=[{side:'front',buffer:imageBuffer},{side:'back',buffer:backImageBuffer}];
+    const key=surfacePreflightKey(primaries,surfaceImages);
+    if(fields.mode==='surface-preflight'){
+      const results=await preflightSurfaceAngles(primaries,surfaceImages);
+      const permit=issueFullPreflight(session,{purpose:'surface-angle-review-v1',key,results});
+      return res.status(200).json({results,...permit});
+    }
+    const review=readFullPreflight(req,fields.surfacePreflightTicket);
+    if(review?.purpose!=='surface-angle-review-v1'||review.key!==key)
+      return res.status(400).json({error:'Alternate photos must pass the review step before Full Analysis. Check the current photos again.'});
+    surfaceQualification=review.results;
+  }
+
   const cardName  = sanitiseString(fields.cardName  || "");
   const cardSet   = sanitiseString(fields.cardSet   || "");
   const email     = sanitiseString(fields.email     || "");
@@ -848,6 +872,9 @@ if (hasTypedCardName && looksLikeJunk(cardName)) {
           ],
           cardType: category,
           surfaceImages,
+          surfaceQualification,
+          surfaceReview:Object.fromEntries(['front','back'].map(side=>[side,
+            ['selected','not_selected','no_alternates'].includes(fields[side+'SurfaceIntent'])?fields[side+'SurfaceIntent']:null])),
           diagnostics,
         });
         analysisModelVersion=parsed.modelVersion??null;

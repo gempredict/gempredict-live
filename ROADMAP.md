@@ -79,3 +79,11 @@ GR1 was published to the isolated pilot. CQ5 stays on a local prototype branch f
 ## CQ5.1 and GR2 review
 
 CQ5.1 keeps the four-image limit and supports local comparison of two alternate angles per side. GR2 introduces optional bounded defect evidence with photo provenance. Before GR3 scoring, verify current grader references and calibrate severity against independently reviewed, professionally graded cards. [Implementation and acceptance](docs/cq51-gr2-review.md)
+
+CQ5.1 and GR2 were approved for isolated Preview testing at `282c8cf3b63954e865eac182a78d31a171914b92`. Keep the four-image cap and verify the iPhone workflow without spending. Await separate approval for one Bryce Harper analysis. [Acceptance and six-image feasibility](docs/cq51-harper-acceptance.md)
+
+## Automated evidence selection and complete-view evaluation
+
+Research locally verified coverage, lighting, sharpness and complementary-region cues to recommend supplemental views. An automatic selector should explicitly report exclusions and preserve the ability to review unique evidence outside the selected views. Prototype analyzing all usable photographs only after measuring marginal defect coverage, token costs and latency with exact admission. Keep the four-image cap, one-generation architecture and $0.06 analysis / $0.07 combined targets pending separate approval. [Scan triage](docs/cq51-scan-triage.md)
+
+Alternate surface photos now have a dedicated local linkage and quality check. Inspect the no-generation result before submitting an analysis. Validate on real iPhone angles before interpreting defects or expanding the image limit. [Surface evidence validation](docs/cq5-surface-angle-validation.md)

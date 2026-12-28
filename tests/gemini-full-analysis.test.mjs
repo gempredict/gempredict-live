@@ -1214,8 +1214,16 @@ test('CQ5 replaces at most one supplemental slot and counts the exact payload',a
  const configuration={...env,...diagnosticsEnv,VERCEL_URL:host,VERCEL_GIT_COMMIT_REF:'feature/gemini-capture-pilot-cp2',
   GEMPREDICT_FULL_ANALYSIS_CLAUDE_ROLLBACK:'false',GEMPREDICT_GEMINI_SUPPLEMENTAL_CROPS:'true',GEMPREDICT_CQ5_SURFACE_PILOT:'true'};
  headers.cookie=authorizeDiagnosticOwner({headers,method:'POST'},configuration.GEMPREDICT_SCAN_DIAGNOSTICS_OWNER_KEY,configuration).split(';')[0];
- const image=async color=>sharp(Buffer.from(`<svg width="1200" height="1200"><rect width="1200" height="1200" fill="#262424"/><rect x="340" y="220" width="520" height="740" fill="#ddd"/><rect x="365" y="245" width="470" height="690" fill="${color}"/><path d="M390 380h360v18H390z" fill="#FFF"/></svg>`)).jpeg().toBuffer();
- const frontBytes=await image('#a04'),backBytes=await image('#024'),surfaceBytes=await image('#915');
+ const image=async seed=>{
+  const marks=Array.from({length:280},(_,i)=>{
+   const n=(i*97+seed*331)**2;
+   return `<circle cx="${370+n%455}" cy="${250+(n*181)%670}" r="${3+(n>>5)%7}" fill="${i%3?'#eaa':'#325'}"/>`;
+  }).join('');
+  return sharp(Buffer.from(`<svg width="1200" height="1200"><rect width="1200" height="1200" fill="#262424"/><rect x="340" y="220" width="520" height="740" fill="#ddd"/><rect x="365" y="245" width="470" height="690" fill="#945"/>${marks}</svg>`)).jpeg().toBuffer();
+ };
+ const frontBytes=await image(1),backBytes=await image(2);
+ const surfaceBytes=await sharp(frontBytes).extract({left:350,top:230,width:478,height:705}).rotate(12).jpeg().toBuffer();
+ const backSurface=await sharp(backBytes).extract({left:350,top:230,width:478,height:705}).rotate(-10).jpeg().toBuffer();
  let counted,calls=0,counts=0;
  const request={env:configuration,headers,fields:{cardType:'pokemon',surfaceSide:'front'},frontBytes,backBytes,surfaceBytes,
   geminiCountFetch:async(_url,init)=>{counts++;counted=JSON.parse(init.body).generateContentRequest;return Response.json({totalTokens:2621});},
@@ -1224,35 +1232,55 @@ test('CQ5 replaces at most one supplemental slot and counts the exact payload',a
    assert.deepEqual(input.contents,counted.contents);
    return response(output(cards[0]));
   }}})};
- const result=await runScan(request);
+ const verified=async options=>{
+  const preflight=await runScan({...options,fields:{...options.fields,mode:'surface-preflight'}});
+  assert.equal(preflight.status,200);
+  return {preflight,result:await runScan({...options,fields:{...options.fields,surfacePreflightTicket:preflight.payload.ticket}})};
+ };
+ assert.equal((await runScan(request)).status,400);
+ assert.equal(counts,0);
+ const {preflight,result}=await verified(request);
+ assert.equal(preflight.payload.results[0].included,true);
  assert.equal(result.status,200);
  assert.equal(calls,1);
  const parts=counted.contents[0].parts;
  assert.equal(parts.filter(part=>part.inlineData).length,4);
  assert.deepEqual(Buffer.from(parts[1].inlineData.data,'base64'),frontBytes);
  assert.deepEqual(Buffer.from(parts[3].inlineData.data,'base64'),backBytes);
- assert.match(parts[4].text,/alternate-angle front surface view/);
+ assert.match(parts[4].text,/alternate-angle front surface photo/);
  assert.match(parts[6].text,/Supplemental back crop/);
  const diagnostic=readDiagnosticTicket({headers,method:'POST'},result.responseHeaders[TICKET_HEADER],result.responseHeaders[SCAN_HEADER],configuration);
  assert.equal(diagnostic.cq5Comparison.alternateIncluded,true);
+ assert.deepEqual(diagnostic.geminiImageProvenance.images.filter(row=>row.sha256).map(row=>[row.side,row.role,row.partIndex]),
+   [['front','primary',1],['back','primary',3],['front','alternate_surface_photo',5],['back','primary_crop',7]]);
+ assert.equal(diagnostic.geminiImageProvenance.alternateSubmissions[0].included,true);
+ assert.equal(diagnostic.geminiImageProvenance.alternateSubmissions[1].exclusionReason,'not_submitted');
+ assert.equal(diagnostic.provider.admission.inputTokens,2621);
+ assert.equal(diagnostic.gr2.enabled,false);
  assert.ok(diagnostic.cq5Comparison.primary.cardWidth>500);
- assert.ok(diagnostic.cq5Comparison.alternate.pixelArea>0);
+ assert.ok(diagnostic.cq5Comparison.alternate.usableRegions>=3);
+ assert.deepEqual(Buffer.from(parts[5].inlineData.data,'base64'),surfaceBytes);
  assert.equal(JSON.stringify(diagnostic.cq5Comparison).includes('buffer'),false);
- const unverified=await runScan({...request,surfaceBytes:front});
+ const changed=await runScan({...request,surfaceBytes:backSurface,fields:{...request.fields,surfacePreflightTicket:preflight.payload.ticket}});
+ assert.equal(changed.status,400);
+ const {preflight:blocked,result:unverified}=await verified({...request,surfaceBytes:front});
+ assert.equal(blocked.payload.results[0].included,false);
  assert.equal(unverified.status,200);
  assert.match(counted.contents[0].parts[4].text,/Supplemental front crop/);
+ const excluded=readDiagnosticTicket({headers,method:'POST'},unverified.responseHeaders[TICKET_HEADER],unverified.responseHeaders[SCAN_HEADER],configuration);
+ assert.equal(excluded.geminiImageProvenance.alternateSubmissions[0].exclusionReason,'insufficient_matching_detail');
  assert.equal(calls,2);
  for(const overrides of [{headers:{host,origin:headers.origin}},{env:{...configuration,GEMPREDICT_CQ5_SURFACE_PILOT:'false'}},{fields:{cardType:'pokemon',surfaceSide:'unknown'}}]){
   const rejected=await runScan({...request,...overrides});
   assert.ok(rejected.status>=400);
  }
  assert.equal(counts,2);
- const both=await runScan({...request,fields:{cardType:'pokemon'},surfaceBytes:null,frontSurfaceBytes:surfaceBytes,backSurfaceBytes:surfaceBytes,
+ const {result:both}=await verified({...request,fields:{cardType:'pokemon'},surfaceBytes:null,frontSurfaceBytes:surfaceBytes,backSurfaceBytes:backSurface,
    env:{...configuration,GEMPREDICT_GR2_DEFECT_PILOT:'true'},
    geminiClient:()=>({models:{generateContent:async input=>{
      assert.deepEqual(input.contents,counted.contents);
      assert.equal(input.contents[0].parts.filter(part=>part.inlineData).length,4);
-     assert.match(input.contents[0].parts[6].text,/alternate-angle back surface view/);
+     assert.match(input.contents[0].parts[6].text,/alternate-angle back surface photo/);
      assert.ok(counted.generationConfig.responseJsonSchema.properties.defects);
      const data=output(cards[0]);
      data.defects=[
@@ -1269,5 +1297,26 @@ test('CQ5 replaces at most one supplemental slot and counts the exact payload',a
  assert.deepEqual(rows[0].supportingViews,['primary','alternate']);
  assert.equal(rows[1].severity,null);
  assert.match(renderReports(both.payload).upper,/Experimental defect observations/);
+ const gr2=readDiagnosticTicket({headers,method:'POST'},both.responseHeaders[TICKET_HEADER],both.responseHeaders[SCAN_HEADER],configuration);
+ assert.deepEqual(gr2.gr2,{enabled:true,returnedRows:4,returnedField:'array',parsedRecords:2,normalizedRecords:2,reportRecords:2,librarySave:'not_requested'});
+ const saved=readSavedSnapshot({schema_version:1,payload:JSON.parse(JSON.stringify(createSavedSnapshot(both.payload)))});
+ assert.deepEqual(saved.imageAnalysis.experimentalDefects.observations,rows);
  assert.equal(counts,3);
+ const missing=await runScan({...request,fields:{cardType:'pokemon',frontSurfaceIntent:'selected',backSurfaceIntent:'not_selected'},surfaceBytes:null});
+ const missingDiagnostic=readDiagnosticTicket({headers,method:'POST'},missing.responseHeaders[TICKET_HEADER],missing.responseHeaders[SCAN_HEADER],configuration);
+ assert.deepEqual(missingDiagnostic.geminiImageProvenance.alternateSubmissions.map(row=>[row.intent,row.exclusionReason]),
+   [['selected','selected_but_not_received'],['not_selected','not_submitted']]);
+});
+
+
+test('collector concern contract preserves explicit abstention and rejects unsupported concerns',()=>{
+ for(const [concern,reason] of [['photo_coverage','photo_coverage'],['uncertainty','model_abstained'],['authenticity','authenticity'],['other','concern_invalid']]){
+  const data=collectorFixture();
+  data.grading.concern=concern;
+  let diagnostic;
+  const result=parseGeminiAnalysis(response(data),['front','back'],'pokemon',[],5,undefined,value=>{diagnostic=value;});
+  assert.equal(result.preliminaryPsa.reason,reason);
+  assert.equal(result.preliminaryPsa.range,null);
+  assert.equal(diagnostic.proposalStatus,reason==='concern_invalid'?'malformed':'proposed');
+ }
 });

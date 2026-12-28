@@ -21,3 +21,13 @@ CQ5 remains local on `prototype/cq5-surface-inspection`. It offers an optional s
 ## CQ5.1 and GR2
 
 Local pilot review only. One primary and two optional capture slots per side are available. One explicitly chosen alternate per side may replace its CQ4 crop. GR2 evidence is experimental and uncalibrated. No grading, pricing or provider changes were authorized. Review offline results and seek separate iPhone or paid validation approval. [Review](docs/cq51-gr2-review.md)
+
+CQ5.1 and GR2 owner acceptance is prepared at approved commit `282c8cf3b63954e865eac182a78d31a171914b92`. Effective Preview flags and the real iPhone workflow need verification before one separately approved Harper scan. Preserve the four-image cap. [Owner checklist and budget scenarios](docs/cq51-harper-acceptance.md)
+
+Vercel reported success for the approved commit at the [immutable CQ5.1 and GR2 Preview](https://gempredict-live-4sgt392v9-gempredicts-projects.vercel.app). The workspace proxy blocked the direct signed-out check and Vercel management API. Verify protection and the effective branch-scope flags before using private photos. These documentation updates are local to preserve the approved deployment SHA.
+
+## CQ5.1 live scan triage
+
+Owner-reported scan `15a910a3-f65a-4c91-9b49-c5b54d3de085` used two primary crops, withheld for `concern_invalid`, and estimated $0.079 / 35.2 s. Existing raw diagnostics and saved content were unavailable. Local changes distinguish alternate submission from crop rejection, trace GR2 through the report and Library status, and align known concern codes with safe abstention. Keep the four-image cap and all current safeguards. No deployment or paid rerun. [Evidence and follow-up](docs/cq51-scan-triage.md)
+
+Alternate surface validation now uses locally linked regions rather than the CQ4 full-outline requirement. The owner sees inclusion or exclusion before generation. CQ4 primary crops remain the fallback, and the accepted capture and grading rules remain intact. [Offline replay and preflight](docs/cq5-surface-angle-validation.md)
