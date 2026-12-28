@@ -1,3 +1,4 @@
+import {cq5SurfaceEnabled} from '../lib/cq5Surface.mjs';
 import {geminiCapturePilotBranch} from '../lib/geminiCapturePilot.mjs';
 import {guidedCaptureBranch,isCollectorGradeBranch} from '../lib/collectorGrade.mjs';
 import { diagnosticDeployment } from '../lib/scanDiagnosticsAuth.mjs';
@@ -14,11 +15,11 @@ export function getServerSideProps({req,res}) {
   const capturePilot=process.env.VERCEL_ENV==='preview'&&process.env.VERCEL_GIT_COMMIT_REF===geminiCapturePilotBranch;
   const guidedCapture=capturePilot||process.env.VERCEL_ENV==='preview'&&process.env.VERCEL_GIT_COMMIT_REF===guidedCaptureBranch;
   if (pilot||gradingPreview||guidedCapture) res.setHeader('Cache-Control','private, no-store, max-age=0');
-  return {props:{capturePilot,guidedCapture,gradingPreview,collectorPreview:gradingPreview&&isCollectorGradeBranch(process.env.VERCEL_GIT_COMMIT_REF),marketDashboard:pilot?{today:pilot.today,earliest:pilot.earliest,catalogEvidence:[catalogFoundationBranch,comparablesBranch,salesLookbackBranch,gradingEconomicsBranch,priceConfirmationRepairBranch,crosswalkBranch,...catalogPreviewBranches].includes(process.env.VERCEL_GIT_COMMIT_REF),comparableEvidence:[comparablesBranch,salesLookbackBranch,gradingEconomicsBranch,priceConfirmationRepairBranch,crosswalkBranch,...catalogPreviewBranches].includes(process.env.VERCEL_GIT_COMMIT_REF),lookback:pilot.lookback===true,catalogStatus:catalogPreviewBranches.includes(process.env.VERCEL_GIT_COMMIT_REF)?catalogConfiguration().status:null}:null}};
+  return {props:{surfacePilot:cq5SurfaceEnabled(),capturePilot,guidedCapture,gradingPreview,collectorPreview:gradingPreview&&isCollectorGradeBranch(process.env.VERCEL_GIT_COMMIT_REF),marketDashboard:pilot?{today:pilot.today,earliest:pilot.earliest,catalogEvidence:[catalogFoundationBranch,comparablesBranch,salesLookbackBranch,gradingEconomicsBranch,priceConfirmationRepairBranch,crosswalkBranch,...catalogPreviewBranches].includes(process.env.VERCEL_GIT_COMMIT_REF),comparableEvidence:[comparablesBranch,salesLookbackBranch,gradingEconomicsBranch,priceConfirmationRepairBranch,crosswalkBranch,...catalogPreviewBranches].includes(process.env.VERCEL_GIT_COMMIT_REF),lookback:pilot.lookback===true,catalogStatus:catalogPreviewBranches.includes(process.env.VERCEL_GIT_COMMIT_REF)?catalogConfiguration().status:null}:null}};
 }
 
 
-export default function Home({marketDashboard,gradingPreview,collectorPreview,guidedCapture,capturePilot}) {
+export default function Home({marketDashboard,gradingPreview,collectorPreview,guidedCapture,capturePilot,surfacePilot}) {
   return (
     <>
       <Head>
@@ -60,7 +61,7 @@ export default function Home({marketDashboard,gradingPreview,collectorPreview,gu
         <link rel="canonical" href="https://gempredict.com" />
       </Head>
 
-      <App capturePilot={capturePilot} guidedCapture={guidedCapture} marketDashboard={marketDashboard} gradingPreview={gradingPreview} collectorPreview={collectorPreview} />
+      <App surfacePilot={surfacePilot} capturePilot={capturePilot} guidedCapture={guidedCapture} marketDashboard={marketDashboard} gradingPreview={gradingPreview} collectorPreview={collectorPreview} />
     </>
   );
 }

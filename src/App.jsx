@@ -1,3 +1,4 @@
+import SurfaceInspection from './components/SurfaceInspection';
 import {rememberCaptureCentering} from '../lib/captureCentering.mjs';
 import GuidedCardCapture from './components/GuidedCardCapture';
 import {completedSalesScenarioInputs} from '../lib/completedSales.mjs';
@@ -517,7 +518,7 @@ export function ResultCard({ data, index, onSave, isSaved,photos=null,completedS
 // ─── Main App ─────────────────────────────────────────────────────────────────
 const liveMarketReports=new WeakMap();
 
-export default function App({marketDashboard=null,gradingPreview=false,collectorPreview=false,guidedCapture=false,capturePilot=false}={}) {
+export default function App({marketDashboard=null,gradingPreview=false,collectorPreview=false,guidedCapture=false,capturePilot=false,surfacePilot=false}={}) {
   const [cardName,        setCardName]        = useState("");
   const [cardType,        setCardType]        = useState("pokemon");
   const cardTypeCurrent=useRef(cardType);cardTypeCurrent.current=cardType;
@@ -556,6 +557,8 @@ const [imageFile,       setImageFile]       = useState(null);   // Front image
 const [imagePreview,    setImagePreview]    = useState(null);
 
 const [backImageFile,   setBackImageFile]   = useState(null);   // Back image
+const [surfaceAlternate,setSurfaceAlternate]=useState(null);
+const linkedSurface=surfaceAlternate?.front===imageFile&&surfaceAlternate?.back===backImageFile?surfaceAlternate:null;
 const [backImagePreview,setBackImagePreview]= useState(null);
 
 const fileInputRef = useRef(null);
@@ -698,6 +701,10 @@ const emailRef    = useRef(null);
         if (backImageFile) {
   formData.append("backImage", controlled?prepared.back:backImageFile);
 }
+        if(surfacePilot&&mode==='full'&&linkedSurface){
+          formData.append('surfaceImage',linkedSurface.file);
+          formData.append('surfaceSide',linkedSurface.side);
+        }
         await assertUploadBudget(formData);
         result = libraryToken && mode==='full'
           ? await requestPrediction({ method: "POST", body: formData, headers:{Authorization:`Bearer ${libraryToken}`} })
@@ -1008,6 +1015,9 @@ if (data.imageAnalysis) setImageAnalysis(protectFinancialReport(data).imageAnaly
               selectPhoto(front, "front", centering.front);
               selectPhoto(back, "back", centering.back);
             }} />}
+            {surfacePilot&&imageFile&&backImageFile&&<SurfaceInspection front={imageFile} back={backImageFile}
+              frontPreview={imagePreview} backPreview={backImagePreview} alternate={linkedSurface}
+              onChange={setSurfaceAlternate} disabled={loading||processingImages>0}/>}
             {/* ── IMAGE UPLOAD ──────────────────────────────────────────────── */}
             <div style={{ marginBottom: "0.9rem" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.45rem" }}>

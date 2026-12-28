@@ -1207,3 +1207,44 @@ test('GR1 holds mismatched category routing after one Gemini generation and pres
  assert.equal(recommendCardCategory('pokemon',{identifiedFranchise:'One Piece Card Game'}).recommended,'onepiece');
  assert.equal(recommendCardCategory('sports',{identifiedManufacturer:'Topps'}),null);
 });
+
+test('CQ5 replaces at most one supplemental slot and counts the exact payload',async()=>{
+ const host='gempredict-live-unit123.vercel.app';
+ const headers={host,origin:'https://'+host};
+ const configuration={...env,...diagnosticsEnv,VERCEL_URL:host,VERCEL_GIT_COMMIT_REF:'feature/gemini-capture-pilot-cp2',
+  GEMPREDICT_FULL_ANALYSIS_CLAUDE_ROLLBACK:'false',GEMPREDICT_GEMINI_SUPPLEMENTAL_CROPS:'true',GEMPREDICT_CQ5_SURFACE_PILOT:'true'};
+ headers.cookie=authorizeDiagnosticOwner({headers,method:'POST'},configuration.GEMPREDICT_SCAN_DIAGNOSTICS_OWNER_KEY,configuration).split(';')[0];
+ const image=async color=>sharp(Buffer.from(`<svg width="1200" height="1200"><rect width="1200" height="1200" fill="#262424"/><rect x="340" y="220" width="520" height="740" fill="#ddd"/><rect x="365" y="245" width="470" height="690" fill="${color}"/><path d="M390 380h360v18H390z" fill="#FFF"/></svg>`)).jpeg().toBuffer();
+ const frontBytes=await image('#a04'),backBytes=await image('#024'),surfaceBytes=await image('#915');
+ let counted,calls=0,counts=0;
+ const request={env:configuration,headers,fields:{cardType:'pokemon',surfaceSide:'front'},frontBytes,backBytes,surfaceBytes,
+  geminiCountFetch:async(_url,init)=>{counts++;counted=JSON.parse(init.body).generateContentRequest;return Response.json({totalTokens:2621});},
+  geminiClient:()=>({models:{generateContent:async input=>{
+   calls++;
+   assert.deepEqual(input.contents,counted.contents);
+   return response(output(cards[0]));
+  }}})};
+ const result=await runScan(request);
+ assert.equal(result.status,200);
+ assert.equal(calls,1);
+ const parts=counted.contents[0].parts;
+ assert.equal(parts.filter(part=>part.inlineData).length,4);
+ assert.deepEqual(Buffer.from(parts[1].inlineData.data,'base64'),frontBytes);
+ assert.deepEqual(Buffer.from(parts[3].inlineData.data,'base64'),backBytes);
+ assert.match(parts[4].text,/alternate-angle front surface view/);
+ assert.match(parts[6].text,/Supplemental back crop/);
+ const diagnostic=readDiagnosticTicket({headers,method:'POST'},result.responseHeaders[TICKET_HEADER],result.responseHeaders[SCAN_HEADER],configuration);
+ assert.equal(diagnostic.cq5Comparison.alternateIncluded,true);
+ assert.ok(diagnostic.cq5Comparison.primary.cardWidth>500);
+ assert.ok(diagnostic.cq5Comparison.alternate.pixelArea>0);
+ assert.equal(JSON.stringify(diagnostic.cq5Comparison).includes('buffer'),false);
+ const unverified=await runScan({...request,surfaceBytes:front});
+ assert.equal(unverified.status,200);
+ assert.match(counted.contents[0].parts[4].text,/Supplemental front crop/);
+ assert.equal(calls,2);
+ for(const overrides of [{headers:{host,origin:headers.origin}},{env:{...configuration,GEMPREDICT_CQ5_SURFACE_PILOT:'false'}},{fields:{cardType:'pokemon',surfaceSide:'unknown'}}]){
+  const rejected=await runScan({...request,...overrides});
+  assert.ok(rejected.status>=400);
+ }
+ assert.equal(counts,2);
+});

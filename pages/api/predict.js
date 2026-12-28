@@ -1,3 +1,4 @@
+import {cq5SurfaceEnabled} from '../../lib/cq5Surface.mjs';
 import {recommendCardCategory} from '../../lib/cardCategoryRecommendation.mjs';
 import {geminiCapturePilotBranch} from '../../lib/geminiCapturePilot.mjs';
 import {isCollectorGradeBranch} from '../../lib/collectorGrade.mjs';
@@ -148,7 +149,7 @@ async function logRequest({ ip, cardName, cardType, cardSet, status, errorMessag
 // ─── Request parsing ──────────────────────────────────────────────────────────
 // Parses both multipart/form-data (with optional image) and application/json.
 // Returns { fields, imageBuffer, imageMimeType, backImageBuffer, backImageMimeType }.
-async function parseRequest(req) {
+async function parseRequest(req, allowSurface) {
   const contentType = req.headers["content-type"] || "";
 
   // Multipart — use formidable
@@ -156,8 +157,8 @@ async function parseRequest(req) {
     return new Promise(function(resolve, reject) {
       const form = formidable({
         maxFileSize: IMAGE_MAX_BYTES,
-        maxTotalFileSize: 2 * IMAGE_MAX_BYTES,
-        maxFiles: 2,
+        maxTotalFileSize: allowSurface?3500*1024:2 * IMAGE_MAX_BYTES,
+        maxFiles: allowSurface?3:2,
         maxFieldsSize: 64 * 1024,
         uploadDir: "/tmp",
         keepExtensions: false,
@@ -166,7 +167,7 @@ async function parseRequest(req) {
         const uploaded = Object.values(files || {}).flat();
         try {
           if (err) throw err;
-          if (Object.keys(files).some(key => !['image', 'backImage'].includes(key)) ||
+          if (Object.keys(files).some(key => !['image', 'backImage', ...(allowSurface?['surfaceImage']:[])].includes(key)) ||
               Object.values(files).some(value => Array.isArray(value) && value.length !== 1)) throw new Error('Unexpected image fields');
           const flat = {};
           for (const key of Object.keys(fields)) flat[key] = Array.isArray(fields[key]) ? fields[key][0] : fields[key];
@@ -178,10 +179,14 @@ async function parseRequest(req) {
           };
           const front = await readImage('image');
           const back = await readImage('backImage');
+          const surface = await readImage('surfaceImage');
+          if((surface.buffer||flat.surfaceSide!==undefined)&&(!allowSurface||!surface.buffer||
+            !front.buffer||!back.buffer||!['front','back'].includes(flat.surfaceSide)||
+            (flat.mode&&flat.mode!=='full')))throw Error('Invalid optional surface photo');
           if(back.buffer&&!front.buffer&&!(process.env.VERCEL==='1'&&process.env.VERCEL_ENV==='preview'&&
             isCollectorGradeBranch(process.env.VERCEL_GIT_COMMIT_REF)&&flat.mode==='full'&&
             process.env.GEMPREDICT_FULL_ANALYSIS_CLAUDE_ROLLBACK!=='true'))throw new Error('Front photo required');
-          resolve({ fields: flat, imageBuffer: front.buffer, imageMimeType: front.mime, backImageBuffer: back.buffer, backImageMimeType: back.mime });
+          resolve({ fields: flat, imageBuffer: front.buffer, imageMimeType: front.mime, backImageBuffer: back.buffer, backImageMimeType: back.mime, surfaceImage:surface.buffer?{side:flat.surfaceSide,buffer:surface.buffer}:null });
         } catch (error) { reject(error); }
         finally {
           for (const file of uploaded) { try { fs.unlinkSync(file.filepath); } catch {} }
@@ -659,9 +664,10 @@ export default async function handler(req, res) {
     imageBuffer,
     imageMimeType,
     backImageBuffer,
-    backImageMimeType;
+    backImageMimeType, surfaceImage;
   try {
-    const parsed = await parseRequest(req);
+    const parsed = await parseRequest(req,Boolean(scanDiagnostics&&cq5SurfaceEnabled()));
+    surfaceImage=parsed.surfaceImage;
     fields = parsed.fields;
 imageBuffer = parsed.imageBuffer;
 imageMimeType = parsed.imageMimeType;
@@ -832,6 +838,7 @@ if (hasTypedCardName && looksLikeJunk(cardName)) {
             ...(back ? [{ side: 'back', buffer: back, mimeType: backMime }] : []),
           ],
           cardType: category,
+          surfaceImage,
           diagnostics,
         });
         analysisModelVersion=parsed.modelVersion??null;

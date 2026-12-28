@@ -11,3 +11,9 @@
 ## GR1 update
 
 The CTO's CQ4 export review resolved the earlier stage ambiguity. Gemini reported `limited_resolution` on a valid 1920 × 1920 pair. The range first disappeared at server photo-coverage evaluation. Optical cause remains unresolved. The local GR1 implementation supplies bounded evidence codes and blocks mismatched category routing, preserving the accepted capture, CQ4 crops and single-generation costs. Hybrid centering and CQ5 remain offline or feasibility work. [GR1 review](docs/gr1-grading-reliability.md)
+
+## GR1 deployment and CQ5 prototype
+
+GR1 commit `27ec1e6aa5c2bc289c70c86ff7a4f62cf6ee2caf` was deployed to the [immutable pilot Preview](https://gempredict-live-q1xrpshiq-gempredicts-projects.vercel.app). Vercel reported success. The workspace proxy blocked independent verification of the signed-out challenge.
+
+CQ5 remains local on `prototype/cq5-surface-inspection`. It offers an optional side-specific alternate-angle photo without modifying CQ3.1 capture. A locally verified crop occupies only that side's supplemental slot. Resolution and sharpness cues stay diagnostic. Keep the commercial targets and existing hard admission guard. [Prototype and device acceptance plan](docs/cq5-surface-prototype.md)

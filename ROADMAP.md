@@ -71,3 +71,7 @@ Review the retained CQ4 scan export, then decide whether targeted owner-only gat
 ## GR1 and CQ5 validation
 
 Review the GR1 implementation offline. Validate category conflicts, report reopening and owner diagnostics before enabling them beyond the pilot. Review hybrid centering against manually reviewed, photo-linked physical and printed boundaries. Separately test optional alternate-angle CQ5 evidence with the original diffuse pair preserved and the same one-generation admission. Keep the $0.06 analysis and $0.07 combined targets. [GR1 criteria](docs/gr1-grading-reliability.md) · [CQ5 protocol](docs/grading-reliability-cq5-feasibility.md)
+
+## CQ5 isolated prototype
+
+GR1 was published to the isolated pilot. CQ5 stays on a local prototype branch for CTO and owner review. Compare an optional directional view against the unchanged diffuse originals, retain the four-image and one-generation limits, and verify exposure and detail measurements remain diagnostic only. Real iPhone acceptance requires independent defect references and a no-spend interaction pass before considering a bounded model request. [CQ5 prototype and test plan](docs/cq5-surface-prototype.md)
