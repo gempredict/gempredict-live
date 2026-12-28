@@ -718,24 +718,32 @@ const emailRef    = useRef(null);
         if (backImageFile) {
   formData.append("backImage", controlled?prepared.back:backImageFile);
 }
-        if(surfacePilot&&mode==='full'&&linkedSurface){
-          for(const side of ['front','back']){
-            const {files,selected}=linkedSurface.sides[side];
-            const chosen=selected!==null&&files[selected];
-            formData.append(side+'SurfaceIntent',chosen?'selected':files.some(Boolean)?'not_selected':'no_alternates');
-            if(chosen)formData.append(side+'SurfaceImage',chosen.prepared);
-          }
-        }
-        if(formData.has('frontSurfaceImage')||formData.has('backSurfaceImage')){
+        if(surfacePilot&&mode==='full'&&linkedSurface&&Object.values(linkedSurface.sides).some(side=>side.files.some(Boolean))){
+          const sides=['front','back'];
           if(!currentSurfaceReview||currentSurfaceReview.expiresAt<=Date.now()){
             formData.set('mode','surface-preflight');
             formData.delete('email');
+            for(const side of sides){
+              const {files,selected}=linkedSurface.sides[side];
+              formData.append(side+'SurfaceChoice',selected===null?'auto':selected==='primary'?'primary':String(selected+1));
+              files.forEach((file,index)=>{
+                if(file)formData.append(side+'Angle'+(index+1),file.prepared);
+              });
+            }
             await assertUploadBudget(formData);
             const {data:check}=await requestPrediction({method:'POST',body:formData});
-            if(!Array.isArray(check.results)||typeof check.ticket!=='string')throw new UploadError('response_format','Could not review the alternate photos.');
+            if(!Array.isArray(check.results)||!Array.isArray(check.plan)||typeof check.ticket!=='string')
+              throw new UploadError('response_format','Could not review the alternate photos.');
             setSurfacePreflight({...check,selection:linkedSurface});
             return;
           }
+          for(const side of sides){
+            const picked=currentSurfaceReview.plan.find(item=>item.side===side&&item.role==='alternate');
+            const chosen=picked&&linkedSurface.sides[side].files[picked.slot-1];
+            formData.append(side+'SurfaceIntent',chosen?'selected':linkedSurface.sides[side].files.some(Boolean)?'not_selected':'no_alternates');
+            if(chosen)formData.append(side+'SurfaceImage',chosen.prepared);
+          }
+          formData.append('surfaceReviewRequired','true');
           formData.append('surfacePreflightTicket',currentSurfaceReview.ticket);
         }
         await assertUploadBudget(formData);

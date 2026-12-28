@@ -1,5 +1,5 @@
 import {issueFullPreflight,readFullPreflight} from '../../lib/scanDiagnosticsAuth.mjs';
-import {preflightSurfaceAngles,surfacePreflightKey} from '../../lib/surfaceAngleEvidence.mjs';
+import {preflightSurfaceAngles,selectSurfaceEvidence,surfacePreflightKey} from '../../lib/surfaceAngleEvidence.mjs';
 import {cq5SurfaceEnabled} from '../../lib/cq5Surface.mjs';
 import {recommendCardCategory} from '../../lib/cardCategoryRecommendation.mjs';
 import {geminiCapturePilotBranch} from '../../lib/geminiCapturePilot.mjs';
@@ -160,7 +160,7 @@ async function parseRequest(req, allowSurface) {
       const form = formidable({
         maxFileSize: IMAGE_MAX_BYTES,
         maxTotalFileSize: allowSurface?3500*1024:2 * IMAGE_MAX_BYTES,
-        maxFiles: allowSurface?4:2,
+        maxFiles: allowSurface?6:2,
         maxFieldsSize: 64 * 1024,
         uploadDir: "/tmp",
         keepExtensions: false,
@@ -169,7 +169,7 @@ async function parseRequest(req, allowSurface) {
         const uploaded = Object.values(files || {}).flat();
         try {
           if (err) throw err;
-          if (Object.keys(files).some(key => !['image', 'backImage', ...(allowSurface?['surfaceImage','frontSurfaceImage','backSurfaceImage']:[])].includes(key)) ||
+          if (Object.keys(files).some(key => !['image', 'backImage', ...(allowSurface?['surfaceImage','frontSurfaceImage','backSurfaceImage','frontAngle1','frontAngle2','backAngle1','backAngle2']:[])].includes(key)) ||
               Object.values(files).some(value => Array.isArray(value) && value.length !== 1)) throw new Error('Unexpected image fields');
           const flat = {};
           for (const key of Object.keys(fields)) flat[key] = Array.isArray(fields[key]) ? fields[key][0] : fields[key];
@@ -189,6 +189,17 @@ async function parseRequest(req, allowSurface) {
              (flat.surfaceSide!==undefined)!==!!surface.buffer||
              (surface.buffer&&(!['front','back'].includes(flat.surfaceSide)||frontSurface.buffer||backSurface.buffer))))
             throw new Error('Invalid optional surface photo');
+          const angleKeys=['frontAngle1','frontAngle2','backAngle1','backAngle2'];
+          const surfaceCandidates=[];
+          if(angleKeys.some(key=>files[key])){
+            if(flat.mode!=='surface-preflight'||!front.buffer||!back.buffer||surface.buffer||frontSurface.buffer||backSurface.buffer)
+              throw Error('Invalid alternate review bundle');
+            for(const key of angleKeys){
+              const photo=await readImage(key);
+              if(photo.buffer)surfaceCandidates.push({side:key.startsWith('front')?'front':'back',
+                slot:Number(key.at(-1)),buffer:photo.buffer,mimeType:photo.mime});
+            }
+          }
           const surfaceImages=[
             ...(surface.buffer?[{side:flat.surfaceSide,buffer:surface.buffer,mimeType:surface.mime}]:[]),
             ...(frontSurface.buffer?[{side:'front',buffer:frontSurface.buffer,mimeType:frontSurface.mime}]:[]),
@@ -197,7 +208,7 @@ async function parseRequest(req, allowSurface) {
           if(back.buffer&&!front.buffer&&!(process.env.VERCEL==='1'&&process.env.VERCEL_ENV==='preview'&&
             isCollectorGradeBranch(process.env.VERCEL_GIT_COMMIT_REF)&&flat.mode==='full'&&
             process.env.GEMPREDICT_FULL_ANALYSIS_CLAUDE_ROLLBACK!=='true'))throw new Error('Front photo required');
-          resolve({ fields: flat, imageBuffer: front.buffer, imageMimeType: front.mime, backImageBuffer: back.buffer, backImageMimeType: back.mime, surfaceImages });
+          resolve({ fields: flat, imageBuffer: front.buffer, imageMimeType: front.mime, backImageBuffer: back.buffer, backImageMimeType: back.mime, surfaceImages, surfaceCandidates });
         } catch (error) { reject(error); }
         finally {
           for (const file of uploaded) { try { fs.unlinkSync(file.filepath); } catch {} }
@@ -675,10 +686,11 @@ export default async function handler(req, res) {
     imageBuffer,
     imageMimeType,
     backImageBuffer,
-    backImageMimeType, surfaceImages;
+    backImageMimeType, surfaceImages, surfaceCandidates;
   try {
     const parsed = await parseRequest(req,Boolean(scanDiagnostics&&cq5SurfaceEnabled()));
     surfaceImages=parsed.surfaceImages;
+    surfaceCandidates=parsed.surfaceCandidates;
     fields = parsed.fields;
 imageBuffer = parsed.imageBuffer;
 imageMimeType = parsed.imageMimeType;
@@ -689,17 +701,28 @@ await scanDiagnostics?.images(imageBuffer,backImageBuffer);
     const failure=scanFailure('UPLOAD_PROCESSING_FAILED');return res.status(failure.status).json(failure.payload);
   }
 
-  let surfaceQualification;
-  if(fields.mode==='surface-preflight'||surfaceImages?.length){
+  let surfaceQualification,surfacePlan;
+  if(fields.mode==='surface-preflight'||surfaceImages?.length||fields.surfaceReviewRequired==='true'||fields.surfacePreflightTicket){
     res.setHeader('Cache-Control','private, no-store');
     let session;
     try{session=requireValidationDiagnostics(req,scanDiagnostics);}catch{
       return res.status(403).json({error:'Owner diagnostics authorization is required to check alternate photos.'});
     }
-    if(!cq5SurfaceEnabled()||!surfaceImages?.length)
+    if(!cq5SurfaceEnabled()||!imageBuffer||!backImageBuffer||
+      (fields.mode==='surface-preflight'&&!surfaceImages?.length&&!surfaceCandidates?.length))
       return res.status(400).json({error:'Choose at least one alternate photo before checking it.'});
     const primaries=[{side:'front',buffer:imageBuffer},{side:'back',buffer:backImageBuffer}];
     const key=surfacePreflightKey(primaries,surfaceImages);
+    if(fields.mode==='surface-preflight'&&surfaceCandidates?.length){
+      const choices=Object.fromEntries(['front','back'].map(side=>{
+        const requested=fields[side+'SurfaceChoice'];
+        return [side,['auto','primary','1','2'].includes(requested)?requested:'auto'];
+      }));
+      const {results,selected,plan}=await selectSurfaceEvidence(primaries,surfaceCandidates,choices);
+      const permit=issueFullPreflight(session,{purpose:'surface-angle-review-v1',key:surfacePreflightKey(primaries,selected),
+        results:results.filter(row=>row.selected),plan});
+      return res.status(200).json({results,plan,...permit});
+    }
     if(fields.mode==='surface-preflight'){
       const results=await preflightSurfaceAngles(primaries,surfaceImages);
       const permit=issueFullPreflight(session,{purpose:'surface-angle-review-v1',key,results});
@@ -709,6 +732,7 @@ await scanDiagnostics?.images(imageBuffer,backImageBuffer);
     if(review?.purpose!=='surface-angle-review-v1'||review.key!==key)
       return res.status(400).json({error:'Alternate photos must pass the review step before Full Analysis. Check the current photos again.'});
     surfaceQualification=review.results;
+    surfacePlan=review.plan;
   }
 
   const cardName  = sanitiseString(fields.cardName  || "");
@@ -873,6 +897,7 @@ if (hasTypedCardName && looksLikeJunk(cardName)) {
           cardType: category,
           surfaceImages,
           surfaceQualification,
+          surfacePlan,
           surfaceReview:Object.fromEntries(['front','back'].map(side=>[side,
             ['selected','not_selected','no_alternates'].includes(fields[side+'SurfaceIntent'])?fields[side+'SurfaceIntent']:null])),
           diagnostics,

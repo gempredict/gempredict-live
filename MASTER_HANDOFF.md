@@ -31,3 +31,9 @@ Vercel reported success for the approved commit at the [immutable CQ5.1 and GR2 
 Owner-reported scan `15a910a3-f65a-4c91-9b49-c5b54d3de085` used two primary crops, withheld for `concern_invalid`, and estimated $0.079 / 35.2 s. Existing raw diagnostics and saved content were unavailable. Local changes distinguish alternate submission from crop rejection, trace GR2 through the report and Library status, and align known concern codes with safe abstention. Keep the four-image cap and all current safeguards. No deployment or paid rerun. [Evidence and follow-up](docs/cq51-scan-triage.md)
 
 Alternate surface validation now uses locally linked regions rather than the CQ4 full-outline requirement. The owner sees inclusion or exclusion before generation. CQ4 primary crops remain the fallback, and the accepted capture and grading rules remain intact. [Offline replay and preflight](docs/cq5-surface-angle-validation.md)
+
+## Automatic alternate evidence review
+
+Local implementation after `5294dc83e23c49f084995fa2c25764bf359a62a7`. Any available alternate triggers no-generation selection and an explicit image plan. Owner override requires a fresh review. Preserve the four-image cap, scanner and grading/spending controls. Scan `14415999-0f09-4cdb-94ea-b685feb897b9` lacks retained evidence in the workspace. [Investigation and offline behavior](docs/cq5-automatic-evidence-review.md)
+
+Automatic alternate selection is CTO-approved for the isolated pilot deployment. The no-generation plan lists both primaries and any supplemental image, with automatic/manual/fallback rationale and visible exclusions. Verify the sign-in challenge and existing scoped pilot flags before testing with private photos. No live analysis is authorized by this deployment. [Validation](docs/cq5-automatic-evidence-review.md)

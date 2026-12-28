@@ -1302,6 +1302,28 @@ test('CQ5 replaces at most one supplemental slot and counts the exact payload',a
  const saved=readSavedSnapshot({schema_version:1,payload:JSON.parse(JSON.stringify(createSavedSnapshot(both.payload)))});
  assert.deepEqual(saved.imageAnalysis.experimentalDefects.observations,rows);
  assert.equal(counts,3);
+ const auto=await runScan({...request,surfaceBytes:null,fields:{mode:'surface-preflight',cardType:'pokemon'},
+  surfaceCandidates:{frontAngle1:front,frontAngle2:surfaceBytes,backAngle1:backSurface}});
+ assert.equal(auto.status,200);
+ assert.equal(auto.payload.results.find(row=>row.side==='front'&&row.slot===1).included,false);
+ assert.deepEqual(auto.payload.plan.filter(row=>row.role==='alternate').map(row=>[row.side,row.slot]),[['front',2],['back',1]]);
+ assert.equal(counts,3);
+ const automatic=await runScan({...request,surfaceBytes:null,frontSurfaceBytes:surfaceBytes,backSurfaceBytes:backSurface,
+  fields:{cardType:'pokemon',surfaceReviewRequired:'true',surfacePreflightTicket:auto.payload.ticket}});
+ assert.equal(automatic.status,200);
+ const sent=counted.contents[0].parts.filter(part=>part.inlineData);
+ assert.deepEqual(sent.map(part=>Buffer.from(part.inlineData.data,'base64')),[frontBytes,backBytes,surfaceBytes,backSurface]);
+
+ const override=await runScan({...request,surfaceBytes:null,fields:{mode:'surface-preflight',frontSurfaceChoice:'primary'},
+  surfaceCandidates:{frontAngle1:surfaceBytes}});
+ assert.equal(override.status,200);
+ assert.equal(override.payload.plan.find(row=>row.side==='front'&&row.role!=='primary').role,'primary_crop');
+ const withoutReview=await runScan({...request,surfaceBytes:null,fields:{cardType:'pokemon',surfaceReviewRequired:'true'}});
+ assert.equal(withoutReview.status,400);
+ const reviewed=await runScan({...request,surfaceBytes:null,fields:{cardType:'pokemon',surfaceReviewRequired:'true',
+  surfacePreflightTicket:override.payload.ticket}});
+ assert.equal(reviewed.status,200);
+ assert.equal(counts,5);
  const missing=await runScan({...request,fields:{cardType:'pokemon',frontSurfaceIntent:'selected',backSurfaceIntent:'not_selected'},surfaceBytes:null});
  const missingDiagnostic=readDiagnosticTicket({headers,method:'POST'},missing.responseHeaders[TICKET_HEADER],missing.responseHeaders[SCAN_HEADER],configuration);
  assert.deepEqual(missingDiagnostic.geminiImageProvenance.alternateSubmissions.map(row=>[row.intent,row.exclusionReason]),

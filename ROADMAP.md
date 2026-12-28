@@ -87,3 +87,7 @@ CQ5.1 and GR2 were approved for isolated Preview testing at `282c8cf3b63954e865e
 Research locally verified coverage, lighting, sharpness and complementary-region cues to recommend supplemental views. An automatic selector should explicitly report exclusions and preserve the ability to review unique evidence outside the selected views. Prototype analyzing all usable photographs only after measuring marginal defect coverage, token costs and latency with exact admission. Keep the four-image cap, one-generation architecture and $0.06 analysis / $0.07 combined targets pending separate approval. [Scan triage](docs/cq51-scan-triage.md)
 
 Alternate surface photos now have a dedicated local linkage and quality check. Inspect the no-generation result before submitting an analysis. Validate on real iPhone angles before interpreting defects or expanding the image limit. [Surface evidence validation](docs/cq5-surface-angle-validation.md)
+
+The automatic alternate review ranks complementary visibility and usable detail locally, keeps manual override, and displays the final four-image-or-fewer plan before generation. Validate on representative iPhone images and reconcile resolution and centering signals with preserved originals before another paid test. [Evidence review](docs/cq5-automatic-evidence-review.md)
+
+The CTO approved the automatic selection build for the isolated Preview. Next verify the exact image plan and optional override on iPhone without generation. [Owner evidence review](docs/cq5-automatic-evidence-review.md)

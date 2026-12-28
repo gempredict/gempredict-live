@@ -53,8 +53,14 @@ export default function SurfaceInspection({front,back,frontPreview,backPreview,r
  return <>
   {preflight&&<div role="status">
    <p>Alternate photo check complete. Review these results before selecting Full Analysis again.</p>
-   <ul>{preflight.results.map(item=><li key={item.side}>
-    {item.side==='front'?'Front':'Back'}: {item.included?'Included as supplemental surface evidence.':({
+   <p>Photos planned for Gemini:</p>
+   <ol>{preflight.plan.map(item=><li key={item.side+item.role}>
+    {item.side==='front'?'Front':'Back'} {item.role==='primary'?'primary photo (full-frame evidence)':item.role==='primary_crop'
+     ?`crop from the primary photo (${item.selection==='manual'?'manual override':'no qualifying alternate selected'})`
+     :`alternate angle ${item.slot} (${item.selection==='manual'?'manual override':'automatic selection'})`}
+   </li>)}</ol>
+   <ul>{preflight.results.map(item=><li key={item.side+item.slot}>
+    {item.side==='front'?'Front':'Back'} angle {item.slot}: {item.selected?'Selected.':item.included?'Usable, but not selected.':({
      primary_reference_unverified:'Excluded. The primary photo could not provide a verified card reference.',
      insufficient_matching_detail:'Excluded. Keep more recognizable, focused detail in view.',
      card_side_link_unverified:'Excluded. Show more printed detail from the same card and side.',
@@ -62,14 +68,15 @@ export default function SurfaceInspection({front,back,frontPreview,backPreview,r
      insufficient_illuminated_regions:'Excluded. Shift the light to reveal more of the surface.',
      insufficient_sharp_surface_detail:'Excluded. Let autofocus settle and retake.',
     })[item.reason]||'Excluded. The optional photo could not be checked.'}
+    {item.included&&item.metrics&&` ${item.metrics.usableRegions} usable linked regions. ${item.metrics.complementaryRegions} sampled regions with clearer detail than the primary.`}
    </li>)}</ul>
    <p>Excluded photos remain available for manual review. This check has made no Gemini request.</p>
   </div>}
   <details>
   <summary>Optional surface inspection</summary>
-  {!preflight&&<p>With an alternate selected, the first Full Analysis tap checks it without Gemini. Review the result before submitting the analysis.</p>}
+  {!preflight&&<p>When any alternate exists, the first Full Analysis tap checks the photos without Gemini and chooses a usable supplement per side. Review the result before submitting the analysis.</p>}
   <p>Keep recognizable printing from the same side in view, even when you move closer to a mark. Move an ordinary lamp to one side or tilt the card gently. For a second angle, move the light in another direction to uncover areas hidden by reflections or shadows.</p>
-  <p>Compare each angle with its standard photo. Choose one per side that reveals the clearest additional areas or suspected marks. Check fine print for focus and look for even light around the area. If a different mark is visible only in the unsent angle, keep that photo for manual review. The current analysis has one supplemental slot per side.</p>
+  <p>Compare each angle with its standard photo. Override the automatic choice if another angle reveals the clearest additional areas or suspected marks. Check fine print for focus and look for even light around the area. If a different mark is visible only in the unsent angle, keep that photo for manual review. The current analysis has one supplemental slot per side.</p>
   {['front','back'].map(side=>{
    const state=review?.sides[side];
    const ranked=state?.reviews.flatMap((item,index)=>state.files[index]&&Object.keys(item).length?
@@ -106,12 +113,13 @@ export default function SurfaceInspection({front,back,frontPreview,backPreview,r
     {state?.reviews.every(item=>item.additional)&&<p role="status">Both angles show additional evidence. Review the unsent angle manually before relying on this analysis.</p>}
     <label>Send supplemental {side} view <select disabled={disabled} value={state?.selected??''} onChange={event=>{
      const value=event.target.value;
-     change(side,previous=>({...previous,selected:value===''?null:Number(value)}));
+     change(side,previous=>({...previous,selected:value===''?null:value==='primary'?'primary':Number(value)}));
     }}>
-     <option value="">Use standard photo and eligible crop</option>
+     <option value="">Choose automatically after review</option>
+     <option value="primary">Use primary and its eligible crop only</option>
      {state?.files.map((file,slot)=>file&&<option key={slot} value={slot}>Angle {slot+1}</option>)}
     </select></label>
-    {state?.files.some(Boolean)&&<p role="status">Only the chosen angle is sent. Other angles stay available here for review.</p>}
+    {state?.files.some(Boolean)&&<p role="status">At most one alternate per side is sent after review. Other angles stay available here for review.</p>}
    </fieldset>;
   })}
  </details></>;

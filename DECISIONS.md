@@ -44,3 +44,7 @@ Preserve existing photo-coverage and Gem Mint safeguards. Export bounded rule co
 ## CQ5.1 and GR2
 
 Retain both standard views in the request and keep one supplemental slot per side. Prompt the collector to preserve and review unique evidence in unsent angles. Keep the 0–4 defect scale experimental with explicit abstention. Model-photo agreement and suspected residue do not establish physical truth or change grading thresholds. [Review](docs/cq51-gr2-review.md)
+
+## Automatic supplemental evidence selection
+
+Rank qualifying alternates by complementary local visibility before general sharpness, and show the planned image roles and selection reason before paid submission. Keep both primaries, optional override, the signed input and plan binding, the four-image cap, and current grading and spending safeguards. Local image comparison does not independently verify defects. [Review](docs/cq5-automatic-evidence-review.md)

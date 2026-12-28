@@ -126,3 +126,7 @@ The CTO verified that the CQ4 Harper scan had two 1920 × 1920 prepared images a
 ## CQ5.1 and GR2 offline implementation
 
 The local pilot now supports two optional angle files per side and explicit evidence selection within the existing four-image cap. GR2 is separately gated and adds bounded defect records, severity and supplied-view provenance. Current PSA and TAG reference retrieval was blocked. Live grader calibration, real-device interaction and token use remain unverified. [Review](docs/cq51-gr2-review.md)
+
+## Automatic alternate selection Preview
+
+CTO approved the isolated automatic-evidence review. Offline verification preserved both primary image buffers and required a no-generation plan even without a manual selection. In a replay with simulated glare on the primary, automatic selection chose the angle with nine sampled regions showing clearer detail over the angle with six. This is image-visibility evidence. It does not establish a difference in actual defect detection. [Validation and acceptance](docs/cq5-automatic-evidence-review.md)
