@@ -63,3 +63,11 @@ CQ3.1 is owner-accepted. Compare matched full-resolution CQ3 and CQ3.1 captures 
 ## CQ5 surface lighting research
 
 Keep the normal diffuse, evenly lit front/back pair as primary evidence. Explore optional low-angle directional illumination or a second angle for suspect surface regions. Apply the useful distinction from PSA condition guidance between surface defects and grading-visible condition, and use TAG's instrumented imaging approach as a research reference for controlled, repeatable illumination. Compare agreeing and moving marks across diffuse and directional views to distinguish possible scratches or impressions from glare or foil texture. Directional images can also intensify reflections or cast shadows. Preserve the original pair and withhold unsupported conclusions. Review the [PSA grading standards](https://www.psacard.com/gradingstandards) and [TAG technology materials](https://taggrading.com/pages/technology) before specifying hardware or carrying professional claims into the product. CQ5 is research only and requires separate approval. [Existing raking-light inspection protocol](docs/phase2d-foil-glare-validation.md)
+
+## Grading reliability and CQ5 review
+
+Review the retained CQ4 scan export, then decide whether targeted owner-only gate diagnostics are necessary. Review automatic category mismatch handling and hybrid centering using local verification. Evaluate an optional alternate-angle surface view in one request with preserved original photos and existing admission. [Pilot criteria](docs/grading-reliability-cq5-feasibility.md) · [Master handoff](MASTER_HANDOFF.md)
+
+## GR1 and CQ5 validation
+
+Review the GR1 implementation offline. Validate category conflicts, report reopening and owner diagnostics before enabling them beyond the pilot. Review hybrid centering against manually reviewed, photo-linked physical and printed boundaries. Separately test optional alternate-angle CQ5 evidence with the original diffuse pair preserved and the same one-generation admission. Keep the $0.06 analysis and $0.07 combined targets. [GR1 criteria](docs/gr1-grading-reliability.md) · [CQ5 protocol](docs/grading-reliability-cq5-feasibility.md)

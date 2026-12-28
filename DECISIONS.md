@@ -32,3 +32,11 @@ Consider early capture only after sustained qualifying sharpness and exposure wi
 Preserve the CQ3.1 workflow at `8f2ed919e55778a7a58b91c413217ce2beb0170d` with CQ3 `216b1a1b938ed59cca427a382f57db2de33d79a3` as the image-quality reference and rollback. Keep untouched full frames as primary grading evidence. Consider verified-margin, native-pixel crops as optional supplemental inputs only after paired validation and exact-input budget checks. Keep orientation and perspective derivatives and color adjustments separate for review. Withhold geometric derivatives when the full physical boundary or protective margin cannot be established.
 
 For the isolated CQ4 trial, allow only OpenCV-verified native-pixel crops with a protective margin. Apply EXIF orientation only to the supplemental copy. Match the token-count payload to the complete generation payload and preserve existing admission and output reserves. Restrict the pilot to the existing owner diagnostics and branch-specific enablement. [CQ4 review](docs/cq4-supplemental-input.md)
+
+## CQ4 technical acceptance and next evidence
+
+Preserve accepted CQ3.1 capture and technically accepted CQ4 crops. Resolve the first numerical withholding stage from the existing export before changing any validation. Keep proposed category routing distinct from condition evidence and independent identity verification. Treat Gemini design interpretation as a suggestion for locally measured centering, and keep optional CQ5 surface views within one generation. These are review proposals, not enabled features. [Review](docs/grading-reliability-cq5-feasibility.md)
+
+## GR1 review boundaries
+
+Preserve existing photo-coverage and Gem Mint safeguards. Export bounded rule codes, usable attributes by side and whether resolution evidence was supplied by Gemini or measured from prepared dimensions through the existing owner-only diagnostics. A conflicting category recommendation is a collector review prompt. Confirmation does not confer independent verification or unlock catalog and marketplace routing for that report. No secondary generation is needed. Hybrid centering remains an offline experiment. [GR1 review](docs/gr1-grading-reliability.md)

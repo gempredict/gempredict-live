@@ -114,3 +114,11 @@ The paired owner JPEGs were unavailable. CQ4 replay on retained photos checked p
 ## CQ4 supplemental Gemini input
 
 Implemented an opt-in server path for the isolated CQ3.1 pilot Preview. It requires active owner Scan Diagnostics and an explicit Preview-only configuration flag. It sends the existing front/back full frames unchanged and can append one lossless PNG crop per verified side. Test coverage checks EXIF orientation, exact retained pixels, protective edges, clipped and unverified skips, byte-identical original inputs, identical count and generation requests, and over-budget rejection before client creation. Diagnostics record only side, oriented-source crop bounds and orientation. No scanner, scoring, grading eligibility, historical report or production setting changed. [CQ4 review and validation plan](docs/cq4-supplemental-input.md)
+
+## CQ4 technical acceptance and grading reliability
+
+The owner confirmed that scan `be0c5158-fe4b-40a8-86fb-78fe44796735` included both CQ4 crops, apparent observations for all eight corners and eight edges, and surface observations with limitations on both sides. Estimated Gemini cost was $0.0547 and processing time was 17.32 seconds. The proposed PSA 8–10 remained withheld. The scan export was unavailable for this review, so the exact gate remains unresolved. The owner selected Pokémon for a sports card. That category routes identity and marketplace logic and is not a direct grading input. [Reliability review](docs/grading-reliability-cq5-feasibility.md)
+
+## GR1 grading reliability and category review
+
+The CTO verified that the CQ4 Harper scan had two 1920 × 1920 prepared images and two supplemental crops, with apparent observations for all corners and edges. Both surfaces had apparent and not-assessable entries. The only reported limitation was `limited_resolution`. Gemini proposed PSA 8–10 and the server withheld for photo coverage, with no range at normalization or report presentation. The model supplied the limitation rather than the server's short-side check. Offline replay reproduces the block and shows that a possible-only surface or missing centering can independently affect eligibility. The genuine optical cause of the model flag is unverified. The accepted scanner and CQ4 inputs remain frozen. [GR1 implementation and validation](docs/gr1-grading-reliability.md)

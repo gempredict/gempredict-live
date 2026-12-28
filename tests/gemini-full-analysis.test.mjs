@@ -1146,3 +1146,64 @@ test('CQ4 counts and sends the same verified crops after the untouched primary p
  assert.equal(counted.contents[0].parts.filter(part=>part.inlineData).length,4);
  assert.equal(generated,4);
 });
+
+test('GR1 reproduces the Harper resolution block and distinguishes other coverage rules',()=>{
+ const data=output(cards[0]);
+ for(const photo of data.photos)photo.limitations=['limited_resolution'];
+ data.observations=data.observations.filter(row=>row.region!=='surface');
+ for(const side of ['front','back']){
+  data.observations.push(
+   {side,region:'surface',location:'center',...observed('No obvious wear in this area.')},
+   {side,region:'surface',location:'lower area',...notAssessed('Fine marks cannot be resolved.')});
+ }
+ data.grading={scope:'overall',range:[8,10],traits:['centering','corners','edges','surface'].map(area=>({area,status:'favorable'}))};
+ let diagnostic;
+ const parse=(low=[])=>parseGeminiAnalysis(response(data),['front','back'],'pokemon',low,5,undefined,value=>{diagnostic=value;});
+ assert.equal(parse().preliminaryPsa.reason,'photo_coverage');
+ assert.deepEqual(diagnostic.coverageEvidence.rules,['limited_resolution']);
+ assert.deepEqual(diagnostic.coverageEvidence.resolutionSources,{preparedShortSideBelow512:[],reportedByGemini:['front','back']});
+ assert.equal(diagnostic.coverageEvidence.sides.length,2);
+ assert.ok(diagnostic.coverageEvidence.sides.every(side=>side.usableAttributes.includes('surface')));
+ for(const photo of data.photos)photo.limitations=[];
+ assert.equal(parse(['back']).preliminaryPsa.reason,'photo_coverage');
+ assert.deepEqual(diagnostic.coverageEvidence.resolutionSources,{preparedShortSideBelow512:['back'],reportedByGemini:[]});
+ assert.equal(parse().preliminaryPsa.reason,'inconsistent');
+ data.observations.find(row=>row.side==='back'&&row.region==='surface').status='possible';
+ assert.equal(parse().preliminaryPsa.reason,'photo_coverage');
+ assert.deepEqual(diagnostic.coverageEvidence.rules,['fewer_than_three_usable_attributes_on_side','surface_not_usable_on_side']);
+ assert.doesNotMatch(JSON.stringify(diagnostic),/Fine marks/);
+});
+
+test('GR1 holds mismatched category routing after one Gemini generation and preserves the report',async()=>{
+ const {extractScanSalesIdentity}=await import('../lib/scanToSalesIdentity.mjs');
+ const {recommendCardCategory}=await import('../lib/cardCategoryRecommendation.mjs');
+ const host='gempredict-live-unit123.vercel.app';
+ const headers={host,origin:'https://'+host};
+ const configuration={...env,...diagnosticsEnv,VERCEL_URL:host,VERCEL_GIT_COMMIT_REF:'feature/gemini-capture-pilot-cp2',
+  GEMPREDICT_FULL_ANALYSIS_CLAUDE_ROLLBACK:'false'};
+ headers.cookie=authorizeDiagnosticOwner({headers,method:'POST'},configuration.GEMPREDICT_SCAN_DIAGNOSTICS_OWNER_KEY,configuration).split(';')[0];
+ const payload=output(cards[0]);
+ payload.identity.facts=payload.identity.facts.filter(row=>!['identifiedSport','identifiedFranchise'].includes(row.field));
+ payload.identity.facts.push({field:'identifiedSport',value:'Baseball'});
+ let calls=0;
+ const result=await runScan({env:configuration,headers,fields:{cardType:'pokemon'},frontBytes:front,backBytes:back,
+  geminiCountFetch:countFetch,geminiClient:()=>({models:{generateContent:async()=>{
+   calls++;
+   return response(payload);
+  }}})});
+ assert.equal(result.status,200);
+ assert.equal(calls,1);
+ assert.deepEqual(result.payload.categoryRecommendation,{selected:'pokemon',recommended:'sports',status:'confirmation_required'});
+ assert.equal(result.metrics.catalog,0);
+ assert.equal(result.metrics.neutralEbay,0);
+ assert.equal(result.metrics.internal.length,0);
+ assert.equal(result.payload.financialDecision.allowed,false);
+ assert.ok(result.payload.imageAnalysis.compactPhotoObservations.length);
+ const snapshot=createSavedSnapshot(result.payload);
+ assert.deepEqual(snapshot.categoryRecommendation,result.payload.categoryRecommendation);
+ assert.equal(extractScanSalesIdentity(snapshot).identity.category,null);
+ assert.match(renderReports(result.payload).upper,/Confirm Sports/);
+ assert.equal(recommendCardCategory('sports',{identifiedFranchise:'Pokémon'}).recommended,'pokemon');
+ assert.equal(recommendCardCategory('pokemon',{identifiedFranchise:'One Piece Card Game'}).recommended,'onepiece');
+ assert.equal(recommendCardCategory('sports',{identifiedManufacturer:'Topps'}),null);
+});

@@ -1,3 +1,5 @@
+import {recommendCardCategory} from '../../lib/cardCategoryRecommendation.mjs';
+import {geminiCapturePilotBranch} from '../../lib/geminiCapturePilot.mjs';
 import {isCollectorGradeBranch} from '../../lib/collectorGrade.mjs';
 import { createLibraryScanId, saveCompletedLibraryReport } from '../../lib/savedReportsServer.mjs';
 import { GEMINI_MODEL } from '../../lib/geminiFullAnalysis.mjs';
@@ -876,6 +878,10 @@ if (hasTypedCardName && looksLikeJunk(cardName)) {
     }
 
     failureStage='verification';
+    const categoryRecommendation=!claudeRollback&&imageAnalysis&&process.env.VERCEL_ENV==='preview'&&
+      process.env.VERCEL_GIT_COMMIT_REF===geminiCapturePilotBranch
+      ? recommendCardCategory(cardType,imageAnalysis):null;
+    const categoryNeedsReview=categoryRecommendation?.status==='confirmation_required';
     const identifiedCardName = imageAnalysis
       ? [
           imageAnalysis.identifiedYear,
@@ -940,7 +946,7 @@ const identityEvidence = assessIdentityEvidence(imageAnalysis, { cardName, cardS
 let pokemonIdentity=null;
 let catalogCrossCheck={status:'not_checked',verified:false};
 let catalogTitleCandidate=null;
-if(imageAnalysis&&cardType==='pokemon'&&!imageAnalysis.identityReadingsIncomplete){
+if(!categoryNeedsReview&&imageAnalysis&&cardType==='pokemon'&&!imageAnalysis.identityReadingsIncomplete){
  pokemonIdentity=await resolvePokemonIdentity(imageAnalysis,fields,{fetchImpl:fetch,clientId:process.env.EBAY_PROD_CLIENT_ID,clientSecret:process.env.EBAY_PROD_CLIENT_SECRET,...(conditionValidation?{skipMarketplace:true}:{})});
  if(conditionValidation&&pokemonIdentity.search?.status==='not_requested')pokemonIdentity.search.reason='owner_condition_validation';
  canonicalCard=pokemonIdentity.canonicalCard;
@@ -949,7 +955,7 @@ if(imageAnalysis&&cardType==='pokemon'&&!imageAnalysis.identityReadingsIncomplet
  effectiveCardSet=canonicalCard?.brandSet||effectiveCardSet;
 }
 
-const identityReviewToken = imageBuffer && !imageAnalysis?.identityReadingsIncomplete ? issueIdentityReviewToken({catalogId:catalogCrossCheck.catalogId, subject:pokemonIdentity?canonicalCard?.subject:imageAnalysis?.identifiedSubject, number:pokemonIdentity?canonicalCard?.cardNumber:imageAnalysis?.identifiedCardNumber, set:pokemonIdentity?canonicalCard?.brandSet:imageAnalysis?.identifiedBrandSet, conflicts:catalogCrossCheck.conflicts||[],imageAnalyzed:Boolean(imageAnalysis)}) : null;
+const identityReviewToken = !categoryNeedsReview && imageBuffer && !imageAnalysis?.identityReadingsIncomplete ? issueIdentityReviewToken({catalogId:catalogCrossCheck.catalogId, subject:pokemonIdentity?canonicalCard?.subject:imageAnalysis?.identifiedSubject, number:pokemonIdentity?canonicalCard?.cardNumber:imageAnalysis?.identifiedCardNumber, set:pokemonIdentity?canonicalCard?.brandSet:imageAnalysis?.identifiedBrandSet, conflicts:catalogCrossCheck.conflicts||[],imageAnalyzed:Boolean(imageAnalysis)}) : null;
 const soldIdentityGate = assessSoldIdentityGate({
   cardType,
   crossCheck: catalogCrossCheck,
@@ -988,6 +994,7 @@ const atlas = null; // Financial recommendations require independent identity an
 
   try {
     if(conditionValidation)throw new Error('condition_validation_marketplace_disabled');
+    if(categoryNeedsReview)throw new Error('category_confirmation_required');
     if(imageAnalysis?.identityReadingsIncomplete)throw new Error('identity_incomplete');
     const context = internalMarketContext(process.env.NEXT_PUBLIC_SITE_URL,process.env,req.headers);
     scanDiagnostics?.market('routing',context.ok);
@@ -1050,7 +1057,7 @@ const atlas = null; // Financial recommendations require independent identity an
   marketData = {
     success: false,
     error: conditionValidation?"Marketplace intentionally disabled for controlled validation.":"Market data unavailable",
-    reason: /^(?:production_host_blocked|missing_or_invalid_deployment_origin|mismatched_deployment_origin|preview_protection_token_unavailable|condition_validation_marketplace_disabled|invalid_internal_base_url|missing_internal_base_url|identity_incomplete)$/.test(marketErr.message) ? marketErr.message : "market_request_unavailable",
+    reason: /^(?:production_host_blocked|missing_or_invalid_deployment_origin|mismatched_deployment_origin|preview_protection_token_unavailable|condition_validation_marketplace_disabled|invalid_internal_base_url|missing_internal_base_url|identity_incomplete|category_confirmation_required)$/.test(marketErr.message) ? marketErr.message : "market_request_unavailable",
   };
 }
 
@@ -1061,6 +1068,7 @@ const atlas = null; // Financial recommendations require independent identity an
   success: true,
   scanNotices:[...(!conditionValidation&&(!marketData||marketData.success===false)?[scanFailure('MARKETPLACE_UNAVAILABLE').payload]:[]),...(imageAnalysis?.identityReadingsIncomplete||pokemonIdentity&&!pokemonIdentity.valuationIdentityGate.allowed?[scanFailure('VERIFICATION_UNRESOLVED').payload]:[])],
   identityV2,
+  ...(categoryRecommendation?{categoryRecommendation}:{}),
   graderScenariosV2,
   sportsIdentityAudit,
   ...(cardType==='sports'&&imageAnalysis?{originalIdentityObservation:imageAnalysis.originalIdentityObservation,sportsIdentityEvidence:imageAnalysis.sportsIdentityEvidence}:{}),

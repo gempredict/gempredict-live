@@ -406,6 +406,7 @@ function EmptyState() {
 }
 
 export function ResultCard({ data, index, onSave, isSaved,photos=null,completedSalesEvidence=null,demo=false,historical=false,marketContext=null,gradingPreview=false }) {
+  const reportInput=data;
   if(!historical) data = protectFinancialReport(data);
   const view=unifiedReportPresentation(data),listings=historical?data.savedListingView:reportListings(data),hero=reportHero(data),observation=data.originalIdentityObservation||data.imageAnalysis,prefix=`gp-report-${index}`;
   const assessment=collectorGradingAssessment(data.imageAnalysis);
@@ -418,6 +419,11 @@ export function ResultCard({ data, index, onSave, isSaved,photos=null,completedS
   const rarity=view.fields.find(field=>field.label==='Rarity')?.value;
   const supportedRarity=rarity&&!rarity.startsWith('Unresolved')&&!rarity.startsWith('Proposed')?rarity:null;
   const [copied,setCopied]=useState(false),[shared,setShared]=useState(false),[feedback,setFeedback]=useState(null);
+  const [categoryConfirmation,setCategoryConfirmation]=useState(null);
+  const categoryReview=data.categoryRecommendation;
+  const categoryNeedsReview=categoryReview?.status==='confirmation_required';
+  const categoryLabels={sports:'Sports',pokemon:'Pokémon',onepiece:'One Piece',mtg:'Magic: The Gathering',yugioh:'Yu-Gi-Oh!',dragonball:'Dragon Ball',tcg:'Other trading card'};
+  const confirmedCategory=categoryConfirmation?.report===reportInput?categoryConfirmation.category:null;
   function handleCopy(){try{navigator.clipboard.writeText(buildCopySummary(data,historical));}catch{}setCopied(true);setTimeout(()=>setCopied(false),2000);}
   function handleShare(){const summary=buildCopySummary(data,historical);if(navigator.share)navigator.share({title:'GemPredict Report',text:summary}).catch(()=>{});else{try{navigator.clipboard.writeText(summary);}catch{}}setShared(true);setTimeout(()=>setShared(false),2000);}
   return <article className="gp-unified" aria-label="Unified card analysis report">
@@ -426,6 +432,16 @@ export function ResultCard({ data, index, onSave, isSaved,photos=null,completedS
    <div className="gp-decision-report">
     <header className="gp-original-header" aria-label="Card identification"><div className="gp-header-copy"><p className="gp-report-kicker">Grading Decision Report <span className="gp-beta">BETA</span></p><h2>{hero.title}</h2><p className="gp-original-subtitle">{hero.subtitle}{hero.printing?' · Proposed '+hero.printing:''}{supportedRarity?' · '+supportedRarity:''}</p><p className="gp-original-note">{view.category} · {view.identityLabel} · printing not verified</p></div></header>
     <div className="gp-original-body">
+     {categoryNeedsReview&&<section className="gp-reference-panel" aria-label="Review card category">
+      <h3>Review card category</h3>
+      <p>Selected: {categoryLabels[categoryReview.selected]}. {categoryReview.recommended
+        ? 'Photo analysis suggests '+categoryLabels[categoryReview.recommended]+'.'
+        : 'Photo analysis returned conflicting category cues.'}</p>
+      <p>Condition findings are available. Catalog and marketplace lookups are paused for this report.</p>
+      {confirmedCategory?<p role="status">Confirmed for this review: {categoryLabels[confirmedCategory]}.</p>:
+        [...new Set([categoryReview.recommended,categoryReview.selected])].filter(category=>categoryLabels[category]).map(category=>
+          <button type="button" key={category} onClick={()=>setCategoryConfirmation({report:reportInput,category})}>Confirm {categoryLabels[category]}</button>)}
+     </section>}
      <section className="gp-reference-panel gp-decision-panel" aria-label="Grading decision">
       {collector?<><h3>{collector.range?(partial?(partial==='front'?'Front-only':'Back-only')+' condition screening: ':'Estimated PSA grade: ')+collector.range.join('–'):
         partial?(partial==='front'?'Front-only':'Back-only')+' condition assessment':'Visible condition assessment'}</h3>
@@ -474,18 +490,18 @@ export function ResultCard({ data, index, onSave, isSaved,photos=null,completedS
     </div></details>}
     <div className="gp-identity-brief">
      <details><summary>Identity &amp; provenance details</summary><div className="gp-detail-body"><p>{reportTitle(data)}</p><p>{collectorIdentityMessage(data)}</p>{view.categoryConflict&&<p>Category needs review. Contradictory category details are excluded.</p>}<dl className="gp-u-fields">{view.fields.map(f=><div key={f.label}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl><p>{view.printingStatus}</p><VerificationStatus report={data}/><p>{identitySummary(data)}</p>{observation&&<details><summary>Original AI Observation — Unverified</summary><p>{[observation.identifiedYear,observation.identifiedBrandSet,observation.identifiedSubject,observation.identifiedCardNumber,observation.identifiedParallel].filter(Boolean).join(' · ')||'No original identity proposal retained.'}</p></details>}{data.stage==='identity'&&<IdentityResult report={data}/>}</div></details>
-     {data.imageAnalysis&&!demo&&!historical&&<details><summary>Review or correct identification</summary><div className="gp-legacy-details"><IdentityReviewCard report={data}/></div></details>}
+     {data.imageAnalysis&&!demo&&!historical&&!categoryNeedsReview&&<details><summary>Review or correct identification</summary><div className="gp-legacy-details"><IdentityReviewCard report={data}/></div></details>}
     </div>
     <details><summary>Submitted front / back photographs</summary><ReportPhotos photos={photos}/></details>
 
     <details><summary>Market Intelligence</summary><div className="gp-detail-body">
-     {!demo&&marketContext?<MarketDashboard key={marketContext.reportId||'unsaved'} report={data}
+     {!demo&&marketContext&&!categoryNeedsReview?<MarketDashboard key={marketContext.reportId||'unsaved'} report={data}
        name={hero.title} {...marketContext}/>:null}
      {(!marketContext||listings.candidates.length>0)&&<section className="gp-reference-panel" id={prefix+'-listings'} aria-label="eBay discovery"><div className="gp-section-head"><h3>{marketContext?'Asking prices from the original report':'Listings used'}</h3>{demo&&<span className="gp-synthetic" aria-label="Synthetic listings">Synthetic</span>}</div><p className="gp-fine"><em>Active asking prices · printing unverified.</em></p>
       {listings.candidates.length>0?<div className="gp-listing-list"><h4 className="gp-panel-title">Possible matches</h4>{listings.candidates.slice(0,6).map(item=><article className="gp-listing" key={item.url}>{!demo&&item.image&&<img src={item.image} loading="lazy" referrerPolicy="no-referrer" alt="eBay listing photograph"/>}<div className="gp-listing-body"><div className="gp-listing-head">{demo?<span className="gp-listing-title">{item.title.replace(/^DEMO — SYNTHETIC DATA — /,'')}</span>:<a className="gp-listing-title" href={item.url} target="_blank" rel="noopener noreferrer">{item.title}</a>}<span className="gp-price"><span className="gp-asking-label">{demo?'Synthetic asking amount: ':'Asking price: '}</span>{item.amount!==null?item.currency+' '+item.amount.toFixed(2):'Unavailable'}</span></div><p className="gp-fine">Condition: {item.condition||'Not supplied'}</p><p className="gp-fine">Unverified candidate · active listing{demo?' · Synthetic listing; no live link.':''}</p></div></article>)}</div>:<p className="gp-fine">No reliable listing matches available.</p>}
 
      </section>}
-     {!demo&&marketContext?.catalogEvidence&&<CatalogIdentityEvidence report={data}/>}
+     {!demo&&marketContext?.catalogEvidence&&!categoryNeedsReview&&<CatalogIdentityEvidence report={data}/>}
 
     <div className="gp-report-evidence"><details><summary>Listing evidence and limitations</summary><div className="gp-detail-body"><p>{view.discovery.status}. Exact-printing matches: {listings.qualified.length}. Unverified candidates: {listings.candidates.length}. {listings.rejectedCount} rejected or unsafe records are excluded.</p>{!!listings.rejectionSummary?.length&&<><p>A listing can fail more than one check.</p><ul>{listings.rejectionSummary.map(({label,count})=><li key={label}>{label} · {count}</li>)}</ul></>}<p>{view.printingStatus} Only the first six screened candidates are shown; not exhaustive market coverage.</p>{(Array.isArray(data.scanNotices)?data.scanNotices:[]).map(safeScanFailure).filter(n=>['MARKETPLACE_UNAVAILABLE','VERIFICATION_UNRESOLVED'].includes(n?.code)).map(n=><p key={n.code} role="status">{n.error}</p>)}</div></details>
       <details><summary>Completed-sales comparisons</summary><CompletedSalesSection evidence={completedSalesEvidence} demo={demo} sectionId={prefix+'-market'}/></details></div></div></details>
