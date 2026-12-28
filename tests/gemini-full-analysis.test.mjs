@@ -1247,4 +1247,27 @@ test('CQ5 replaces at most one supplemental slot and counts the exact payload',a
   assert.ok(rejected.status>=400);
  }
  assert.equal(counts,2);
+ const both=await runScan({...request,fields:{cardType:'pokemon'},surfaceBytes:null,frontSurfaceBytes:surfaceBytes,backSurfaceBytes:surfaceBytes,
+   env:{...configuration,GEMPREDICT_GR2_DEFECT_PILOT:'true'},
+   geminiClient:()=>({models:{generateContent:async input=>{
+     assert.deepEqual(input.contents,counted.contents);
+     assert.equal(input.contents[0].parts.filter(part=>part.inlineData).length,4);
+     assert.match(input.contents[0].parts[6].text,/alternate-angle back surface view/);
+     assert.ok(counted.generationConfig.responseJsonSchema.properties.defects);
+     const data=output(cards[0]);
+     data.defects=[
+       '1|front|center|scratch|localized|visible|1|medium|damage_suspected|primary',
+       '1|front|center|scratch|localized|visible|1|medium|damage_suspected|alternate',
+       '2|back|bottom|fingerprint|localized|possible|unknown|low|residue_suspected|alternate',
+       '3|back|top|dent|unknown|unassessable|4|high|damage_suspected|alternate',
+     ];
+     return response(data);
+   }}})});
+ assert.equal(both.status,200);
+ const rows=both.payload.imageAnalysis.experimentalDefects.observations;
+ assert.equal(rows.length,2);
+ assert.deepEqual(rows[0].supportingViews,['primary','alternate']);
+ assert.equal(rows[1].severity,null);
+ assert.match(renderReports(both.payload).upper,/Experimental defect observations/);
+ assert.equal(counts,3);
 });

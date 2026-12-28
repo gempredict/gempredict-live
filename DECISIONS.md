@@ -40,3 +40,7 @@ Preserve accepted CQ3.1 capture and technically accepted CQ4 crops. Resolve the 
 ## GR1 review boundaries
 
 Preserve existing photo-coverage and Gem Mint safeguards. Export bounded rule codes, usable attributes by side and whether resolution evidence was supplied by Gemini or measured from prepared dimensions through the existing owner-only diagnostics. A conflicting category recommendation is a collector review prompt. Confirmation does not confer independent verification or unlock catalog and marketplace routing for that report. No secondary generation is needed. Hybrid centering remains an offline experiment. [GR1 review](docs/gr1-grading-reliability.md)
+
+## CQ5.1 and GR2
+
+Retain both standard views in the request and keep one supplemental slot per side. Prompt the collector to preserve and review unique evidence in unsent angles. Keep the 0–4 defect scale experimental with explicit abstention. Model-photo agreement and suspected residue do not establish physical truth or change grading thresholds. [Review](docs/cq51-gr2-review.md)

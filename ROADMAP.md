@@ -75,3 +75,7 @@ Review the GR1 implementation offline. Validate category conflicts, report reope
 ## CQ5 isolated prototype
 
 GR1 was published to the isolated pilot. CQ5 stays on a local prototype branch for CTO and owner review. Compare an optional directional view against the unchanged diffuse originals, retain the four-image and one-generation limits, and verify exposure and detail measurements remain diagnostic only. Real iPhone acceptance requires independent defect references and a no-spend interaction pass before considering a bounded model request. [CQ5 prototype and test plan](docs/cq5-surface-prototype.md)
+
+## CQ5.1 and GR2 review
+
+CQ5.1 keeps the four-image limit and supports local comparison of two alternate angles per side. GR2 introduces optional bounded defect evidence with photo provenance. Before GR3 scoring, verify current grader references and calibrate severity against independently reviewed, professionally graded cards. [Implementation and acceptance](docs/cq51-gr2-review.md)

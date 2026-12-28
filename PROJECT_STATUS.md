@@ -122,3 +122,7 @@ The owner confirmed that scan `be0c5158-fe4b-40a8-86fb-78fe44796735` included bo
 ## GR1 grading reliability and category review
 
 The CTO verified that the CQ4 Harper scan had two 1920 × 1920 prepared images and two supplemental crops, with apparent observations for all corners and edges. Both surfaces had apparent and not-assessable entries. The only reported limitation was `limited_resolution`. Gemini proposed PSA 8–10 and the server withheld for photo coverage, with no range at normalization or report presentation. The model supplied the limitation rather than the server's short-side check. Offline replay reproduces the block and shows that a possible-only surface or missing centering can independently affect eligibility. The genuine optical cause of the model flag is unverified. The accepted scanner and CQ4 inputs remain frozen. [GR1 implementation and validation](docs/gr1-grading-reliability.md)
+
+## CQ5.1 and GR2 offline implementation
+
+The local pilot now supports two optional angle files per side and explicit evidence selection within the existing four-image cap. GR2 is separately gated and adds bounded defect records, severity and supplied-view provenance. Current PSA and TAG reference retrieval was blocked. Live grader calibration, real-device interaction and token use remain unverified. [Review](docs/cq51-gr2-review.md)

@@ -493,6 +493,20 @@ export function ResultCard({ data, index, onSave, isSaved,photos=null,completedS
      <details><summary>Identity &amp; provenance details</summary><div className="gp-detail-body"><p>{reportTitle(data)}</p><p>{collectorIdentityMessage(data)}</p>{view.categoryConflict&&<p>Category needs review. Contradictory category details are excluded.</p>}<dl className="gp-u-fields">{view.fields.map(f=><div key={f.label}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl><p>{view.printingStatus}</p><VerificationStatus report={data}/><p>{identitySummary(data)}</p>{observation&&<details><summary>Original AI Observation — Unverified</summary><p>{[observation.identifiedYear,observation.identifiedBrandSet,observation.identifiedSubject,observation.identifiedCardNumber,observation.identifiedParallel].filter(Boolean).join(' · ')||'No original identity proposal retained.'}</p></details>}{data.stage==='identity'&&<IdentityResult report={data}/>}</div></details>
      {data.imageAnalysis&&!demo&&!historical&&!categoryNeedsReview&&<details><summary>Review or correct identification</summary><div className="gp-legacy-details"><IdentityReviewCard report={data}/></div></details>}
     </div>
+    {data.imageAnalysis?.surfaceSelection?.map(({side,alternateIncluded})=><p key={side} role="status">
+      {alternateIncluded?`The ${side} alternate was included as supplemental evidence.`:
+        `The ${side} alternate was excluded because its card boundary or crop limits could not be verified. Review it manually for any unique marks.`}
+    </p>)}
+    {data.imageAnalysis?.experimentalDefects?.observations?.length>0&&<details>
+      <summary>Experimental defect observations</summary>
+      <p>Photo observations only. Inspect suspected residue in person. Severity here does not determine a grade.</p>
+      <ul>{data.imageAnalysis.experimentalDefects.observations.map((row,index)=><li key={index}>
+        {row.side} {row.location.replaceAll('_',' ')} · {row.type==='none'?'no visible mark':row.type.replaceAll('_',' ')} · {row.visibility} · {row.extent} extent
+        {row.severity===null?' · severity unknown':' · severity '+row.severity+'/4'}
+        {' · '+row.confidence+' confidence · '+row.treatment.replaceAll('_',' ')}
+        {' · '+row.supportingViews.join(' and ')}
+      </li>)}</ul>
+    </details>}
     <details><summary>Submitted front / back photographs</summary><ReportPhotos photos={photos}/></details>
 
     <details><summary>Market Intelligence</summary><div className="gp-detail-body">
@@ -702,8 +716,10 @@ const emailRef    = useRef(null);
   formData.append("backImage", controlled?prepared.back:backImageFile);
 }
         if(surfacePilot&&mode==='full'&&linkedSurface){
-          formData.append('surfaceImage',linkedSurface.file);
-          formData.append('surfaceSide',linkedSurface.side);
+          for(const side of ['front','back']){
+            const {files,selected}=linkedSurface.sides[side];
+            if(selected!==null&&files[selected])formData.append(side+'SurfaceImage',files[selected].prepared);
+          }
         }
         await assertUploadBudget(formData);
         result = libraryToken && mode==='full'
@@ -1015,8 +1031,8 @@ if (data.imageAnalysis) setImageAnalysis(protectFinancialReport(data).imageAnaly
               selectPhoto(front, "front", centering.front);
               selectPhoto(back, "back", centering.back);
             }} />}
-            {surfacePilot&&imageFile&&backImageFile&&<SurfaceInspection front={imageFile} back={backImageFile}
-              frontPreview={imagePreview} backPreview={backImagePreview} alternate={linkedSurface}
+            {surfacePilot&&imageFile&&backImageFile&&<SurfaceInspection key={selectionVersions.current.front+':'+selectionVersions.current.back} front={imageFile} back={backImageFile}
+              frontPreview={imagePreview} backPreview={backImagePreview} review={linkedSurface}
               onChange={setSurfaceAlternate} disabled={loading||processingImages>0}/>}
             {/* ── IMAGE UPLOAD ──────────────────────────────────────────────── */}
             <div style={{ marginBottom: "0.9rem" }}>

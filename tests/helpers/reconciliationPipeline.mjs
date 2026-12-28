@@ -47,7 +47,7 @@ const source=file=>fs.readFileSync(new URL('../../'+file,import.meta.url),'utf8'
 export const confirmed={identifiedSubject:'Konnor Griffin',identifiedYear:'2024',identifiedManufacturer:'Bowman',identifiedBrandSet:'Bowman Chrome Prospects',identifiedCardNumber:'BCP-86',identifiedParallel:'Mojo Refractor',identifiedLanguage:'English',identifiedAutoOrRelic:'none',identityConfidence:98};
 export const exactTitle='2024 Bowman Chrome Prospects Konnor Griffin Mojo Refractor #BCP-86';
 export const syntheticListing=(title=exactTitle,id='synthetic')=>({title,itemId:id,condition:'Ungraded',price:{value:'40',currency:'USD'}});
-export async function runScan({vision={},items=[syntheticListing()],env={},headers={},front=true,back=true,badBack=false,fields={},textOnly=false,marketStatus=200,previewStatus=null,neutral=[],catalogOptions={},catalogFetch=null,visionError=null,visionResponse=null,verificationError=false,reportError=false,diagnosticError=false,normalizationError=false,actualSdkFetch=null,geminiClient=null,geminiCountFetch=null,frontBytes=null,backBytes=null,surfaceBytes=null,libraryClient=null}={}){
+export async function runScan({vision={},items=[syntheticListing()],env={},headers={},front=true,back=true,badBack=false,fields={},textOnly=false,marketStatus=200,previewStatus=null,neutral=[],catalogOptions={},catalogFetch=null,visionError=null,visionResponse=null,verificationError=false,reportError=false,diagnosticError=false,normalizationError=false,actualSdkFetch=null,geminiClient=null,geminiCountFetch=null,frontBytes=null,backBytes=null,surfaceBytes=null,frontSurfaceBytes=null,backSurfaceBytes=null,libraryClient=null}={}){
  const metrics={errors:[],vision:0,valuation:0,internal:[],upstream:0,catalog:0,images:0,neutralEbay:0};
  const environment={GEMPREDICT_FULL_ANALYSIS_CLAUDE_ROLLBACK:'true',CLAUDE_API_KEY:'mock',EBAY_PROD_CLIENT_ID:'mock',EBAY_PROD_CLIENT_SECRET:'mock',VERCEL:'1',VERCEL_ENV:'preview',VERCEL_URL:'gempredict-live-unit123.vercel.app',...env};
  const image=await sharp({create:{width:30,height:40,channels:3,background:'#ffffff'}}).jpeg().toBuffer();
@@ -58,6 +58,8 @@ export async function runScan({vision={},items=[syntheticListing()],env={},heade
   if(front)form.append('image',new File([frontBytes||image],'front.heic',{type:'application/octet-stream'}));
   if(back)form.append('backImage',new File([badBack?Buffer.from('invalid'):backBytes||image],'back.jpg',{type:'image/jpeg'}));
   if(surfaceBytes)form.append('surfaceImage',new File([surfaceBytes],'alternate.jpg',{type:'image/jpeg'}));
+  if(frontSurfaceBytes)form.append('frontSurfaceImage',new File([frontSurfaceBytes],'front-angle.jpg',{type:'image/jpeg'}));
+  if(backSurfaceBytes)form.append('backSurfaceImage',new File([backSurfaceBytes],'back-angle.jpg',{type:'image/jpeg'}));
   const r=new Request('http://offline/api/predict',{method:'POST',body:form});const bytes=Buffer.from(await r.arrayBuffer());req=Readable.from([bytes]);req.headers={'content-type':r.headers.get('content-type'),'content-length':String(bytes.length)};
  }
  Object.assign(req.headers,{'x-vercel-oidc-token':'mock.preview.signature',...headers});req.method='POST';req.socket={remoteAddress:'offline'};

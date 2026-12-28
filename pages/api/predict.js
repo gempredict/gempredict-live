@@ -158,7 +158,7 @@ async function parseRequest(req, allowSurface) {
       const form = formidable({
         maxFileSize: IMAGE_MAX_BYTES,
         maxTotalFileSize: allowSurface?3500*1024:2 * IMAGE_MAX_BYTES,
-        maxFiles: allowSurface?3:2,
+        maxFiles: allowSurface?4:2,
         maxFieldsSize: 64 * 1024,
         uploadDir: "/tmp",
         keepExtensions: false,
@@ -167,7 +167,7 @@ async function parseRequest(req, allowSurface) {
         const uploaded = Object.values(files || {}).flat();
         try {
           if (err) throw err;
-          if (Object.keys(files).some(key => !['image', 'backImage', ...(allowSurface?['surfaceImage']:[])].includes(key)) ||
+          if (Object.keys(files).some(key => !['image', 'backImage', ...(allowSurface?['surfaceImage','frontSurfaceImage','backSurfaceImage']:[])].includes(key)) ||
               Object.values(files).some(value => Array.isArray(value) && value.length !== 1)) throw new Error('Unexpected image fields');
           const flat = {};
           for (const key of Object.keys(fields)) flat[key] = Array.isArray(fields[key]) ? fields[key][0] : fields[key];
@@ -180,13 +180,22 @@ async function parseRequest(req, allowSurface) {
           const front = await readImage('image');
           const back = await readImage('backImage');
           const surface = await readImage('surfaceImage');
-          if((surface.buffer||flat.surfaceSide!==undefined)&&(!allowSurface||!surface.buffer||
-            !front.buffer||!back.buffer||!['front','back'].includes(flat.surfaceSide)||
-            (flat.mode&&flat.mode!=='full')))throw Error('Invalid optional surface photo');
+          const frontSurface=await readImage('frontSurfaceImage');
+          const backSurface=await readImage('backSurfaceImage');
+          if((surface.buffer||frontSurface.buffer||backSurface.buffer||flat.surfaceSide!==undefined)&&
+            (!allowSurface||!front.buffer||!back.buffer||(flat.mode&&flat.mode!=='full')||
+             (flat.surfaceSide!==undefined)!==!!surface.buffer||
+             (surface.buffer&&(!['front','back'].includes(flat.surfaceSide)||frontSurface.buffer||backSurface.buffer))))
+            throw new Error('Invalid optional surface photo');
+          const surfaceImages=[
+            ...(surface.buffer?[{side:flat.surfaceSide,buffer:surface.buffer}]:[]),
+            ...(frontSurface.buffer?[{side:'front',buffer:frontSurface.buffer}]:[]),
+            ...(backSurface.buffer?[{side:'back',buffer:backSurface.buffer}]:[]),
+          ];
           if(back.buffer&&!front.buffer&&!(process.env.VERCEL==='1'&&process.env.VERCEL_ENV==='preview'&&
             isCollectorGradeBranch(process.env.VERCEL_GIT_COMMIT_REF)&&flat.mode==='full'&&
             process.env.GEMPREDICT_FULL_ANALYSIS_CLAUDE_ROLLBACK!=='true'))throw new Error('Front photo required');
-          resolve({ fields: flat, imageBuffer: front.buffer, imageMimeType: front.mime, backImageBuffer: back.buffer, backImageMimeType: back.mime, surfaceImage:surface.buffer?{side:flat.surfaceSide,buffer:surface.buffer}:null });
+          resolve({ fields: flat, imageBuffer: front.buffer, imageMimeType: front.mime, backImageBuffer: back.buffer, backImageMimeType: back.mime, surfaceImages });
         } catch (error) { reject(error); }
         finally {
           for (const file of uploaded) { try { fs.unlinkSync(file.filepath); } catch {} }
@@ -664,10 +673,10 @@ export default async function handler(req, res) {
     imageBuffer,
     imageMimeType,
     backImageBuffer,
-    backImageMimeType, surfaceImage;
+    backImageMimeType, surfaceImages;
   try {
     const parsed = await parseRequest(req,Boolean(scanDiagnostics&&cq5SurfaceEnabled()));
-    surfaceImage=parsed.surfaceImage;
+    surfaceImages=parsed.surfaceImages;
     fields = parsed.fields;
 imageBuffer = parsed.imageBuffer;
 imageMimeType = parsed.imageMimeType;
@@ -838,7 +847,7 @@ if (hasTypedCardName && looksLikeJunk(cardName)) {
             ...(back ? [{ side: 'back', buffer: back, mimeType: backMime }] : []),
           ],
           cardType: category,
-          surfaceImage,
+          surfaceImages,
           diagnostics,
         });
         analysisModelVersion=parsed.modelVersion??null;
@@ -848,6 +857,8 @@ if (hasTypedCardName && looksLikeJunk(cardName)) {
         const result=withCompactPhotoObservations({...normalized,photoSideUncertain:parsed.photoSideUncertain,
           compactPhotoObservations:parsed.compactPhotoObservations,
           ...(parsed.identityReadingsIncomplete||backOnly?{identityReadingsIncomplete:true}:{}),
+          ...(parsed.surfaceSelection?{surfaceSelection:parsed.surfaceSelection}:{}),
+          ...(parsed.experimentalDefects?{experimentalDefects:parsed.experimentalDefects}:{}),
           ...(parsed.preliminaryPsa?{preliminaryPsa:parsed.preliminaryPsa}:{}),
           ...(parsed.gradingPhotoLimits?{gradingPhotoLimits:parsed.gradingPhotoLimits}:{}),
           ...(parsed.autographType?{observedAutographType:parsed.autographType}:{}),

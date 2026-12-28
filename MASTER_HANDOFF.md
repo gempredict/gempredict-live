@@ -17,3 +17,7 @@ The CTO's CQ4 export review resolved the earlier stage ambiguity. Gemini reporte
 GR1 commit `27ec1e6aa5c2bc289c70c86ff7a4f62cf6ee2caf` was deployed to the [immutable pilot Preview](https://gempredict-live-q1xrpshiq-gempredicts-projects.vercel.app). Vercel reported success. The workspace proxy blocked independent verification of the signed-out challenge.
 
 CQ5 remains local on `prototype/cq5-surface-inspection`. It offers an optional side-specific alternate-angle photo without modifying CQ3.1 capture. A locally verified crop occupies only that side's supplemental slot. Resolution and sharpness cues stay diagnostic. Keep the commercial targets and existing hard admission guard. [Prototype and device acceptance plan](docs/cq5-surface-prototype.md)
+
+## CQ5.1 and GR2
+
+Local pilot review only. One primary and two optional capture slots per side are available. One explicitly chosen alternate per side may replace its CQ4 crop. GR2 evidence is experimental and uncalibrated. No grading, pricing or provider changes were authorized. Review offline results and seek separate iPhone or paid validation approval. [Review](docs/cq51-gr2-review.md)
