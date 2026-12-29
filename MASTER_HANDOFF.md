@@ -57,3 +57,11 @@ The CTO approved isolated Preview deployment of the observation-contract correct
 ## GR3 Preview and acceptance
 
 The latest live response stopped at `identity_alternative_length` after excluding an overlong observation. The approved GR3 implementation recovers bounded optional identity fields, diagnoses experimental defect rejections and preserves valid evidence and existing grade safeguards. The diagnostic reconciles $0.074044 from 5,676 input tokens at $4/M and 2,567 billable output tokens at $20/M. Separate thinking usage is unknown. Next comes live response reliability acceptance under separate spending authorization, followed by hybrid centering, defect severity calibration, and numerical grading. [Rule audit and regression scope](docs/gr3-response-reliability.md)
+
+## GR3 initial live acceptance and next evidence
+
+Scan `c532b8cf-b5f4-4461-9436-3232bf6337ad` delivered 22 compact observations, normalized two defects and saved successfully. Generation took 19.410 seconds and the estimate was $0.047292. Keep the CQ3.1 baseline frozen. The minimum remaining evidence is the three side-specific scanner traces, matching frozen photos, and grading coverage and scope fields from the existing scan export. Crop and auto capture share verification code, but a common live fault is unconfirmed. Offline centering correctly withheld results on four real views with verified outer edges and unsupported printed borders. [Trace and next evaluation](docs/gr3-acceptance-hybrid-centering.md)
+
+## HC1 isolated prototype for CTO review
+
+HC1 interprets design references in the existing Full Analysis generation and measures comparable borders in a separate OpenCV rectified view. Manual review is tied to the exact prepared image. Report measurements remain session-only and cannot affect grading. Three owner-only codes now distinguish the earlier inconsistent-evidence branches. The synthetic calibration seed has no professionally graded examples. CQ3.1 back-side automatic capture remains a separate open defect pending scanner traces. No deployment or live tests occurred. [HC1 architecture and acceptance](docs/hc1-hybrid-centering.md)

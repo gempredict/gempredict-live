@@ -509,7 +509,7 @@ export function ResultCard({ data, index, onSave, isSaved,photos=null,completedS
         {' · '+row.supportingViews.join(' and ')}
       </li>)}</ul>
     </details>}
-    <details><summary>Submitted front / back photographs</summary><ReportPhotos photos={photos}/></details>
+    <details><summary>Submitted front / back photographs</summary><ReportPhotos photos={photos} hybridCentering={data.imageAnalysis?.hybridCentering}/></details>
 
     <details><summary>Market Intelligence</summary><div className="gp-detail-body">
      {!demo&&marketContext&&!categoryNeedsReview?<MarketDashboard key={marketContext.reportId||'unsaved'} report={data}

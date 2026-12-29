@@ -103,3 +103,9 @@ After CTO-approved observation recovery deployment, verify owner diagnostics and
 ## Current engineering gate
 
 GR3 response reliability precedes further feature development and paid testing. The CTO approved isolated Preview deployment after offline verification. Next comes live response reliability acceptance, followed by hybrid centering, defect severity calibration, and numerical grading. Preserve CQ3.1 capture, CQ4/CQ5 evidence and staged uploads. Resume live validation only after separate approval. [GR3 review](docs/gr3-response-reliability.md)
+
+## After initial GR3 response acceptance
+
+Initial live response delivery and Library saving passed. Investigate back-side automatic capture, unverified crop boundaries and grading contradictions using retained diagnostics and no-spend replays. Hybrid centering begins offline with independently supported border geometry. Defect severity calibration and numerical grading remain later milestones. [GR3 acceptance and centering investigation](docs/gr3-acceptance-hybrid-centering.md)
+
+HC1 is implemented offline for CTO review. Next validate on varied, independently annotated front/back views and real-device manual review before considering deployment. Professional grading calibration and the CQ3.1 back capture diagnosis remain separate work. [HC1 review](docs/hc1-hybrid-centering.md)

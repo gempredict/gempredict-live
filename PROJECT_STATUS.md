@@ -142,3 +142,11 @@ The CTO approved the bounded observation recovery and privacy-safe diagnostics f
 ## GR3 response reliability
 
 On pilot commit `0cc4dcb4acc1250602bb299342933334c67bd02b`, scan `cbf27028-f106-41a8-89f7-77cfc2d3d069` returned HTTP 502 after observation recovery encountered a separate `identity_alternative_length` failure. The reported estimate was $0.074044 and generation took 24.108 seconds. GR3 replays both validation classes offline and preserves surviving observations while marking incomplete identity and withholding grades when condition evidence was rejected. The CTO approved GR3 for isolated protected Preview. The live estimate comprises $0.022704 for 5,676 input tokens at $4/M and $0.051340 for 2,567 billable output tokens at $20/M. Separately reported thinking usage is unknown. [Audit and cost analysis](docs/gr3-response-reliability.md)
+
+## GR3 initial live acceptance
+
+The CTO accepted initial GR3 response reliability from scan `c532b8cf-b5f4-4461-9436-3232bf6337ad`. HTTP 200 retained 22 compact observations and two normalized defects, saved to My Card Library, and took 19.410 seconds of generation at an estimated $0.047292. Three back-side automatic capture attempts required manual capture. Both primary crops were excluded with `boundary_unverified`. The precise cause of the automatic capture failures and the exact `inconsistent` grade rejection branch remain unresolved. [Investigation and offline replay](docs/gr3-acceptance-hybrid-centering.md)
+
+## HC1 offline prototype
+
+Implemented a disabled-by-default owner Preview prototype with printed-design classification, independent physical edge verification, perspective-corrected measurement and same-image manual adjustment. Synthetic geometry returned ratios within one percentage point per axis in the visual comparison. The retained Electrode view yielded no ratio. Back-side auto capture remains unresolved. [Details](docs/hc1-hybrid-centering.md)

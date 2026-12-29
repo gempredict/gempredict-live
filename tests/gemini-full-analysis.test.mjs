@@ -1543,3 +1543,31 @@ test('GR3 preserves independently supported findings when optional defects or gr
  assert.deepEqual(parse().experimentalDefects.observations,[]);
  assert.deepEqual(defects.validationIssues,['defect_row_limit']);
 });
+
+test('HC1 adds optional design references to the same counted owner request',async()=>{
+ const data=collectorFixture();
+ data.centeringReferences=[{side:'front',reference:'full_art'},{side:'back',reference:'asymmetric_design'}];
+ const pilot={...env,VERCEL_GIT_COMMIT_REF:'feature/gemini-capture-pilot-cp2',
+  GEMPREDICT_HC1_CENTERING_PILOT:'true'};
+ let counted,attempts=0;
+ const parsed=await requestGeminiAnalysis({images,env:pilot,cardType:'pokemon',diagnostics:{geminiAttempt(){},geminiUsage(){},providerLatency(){}},
+  countFetch:async(_url,options)=>{
+   counted=JSON.parse(options.body).generateContentRequest;
+   return Response.json({totalTokens:1400});
+  },
+  makeClient:()=>({models:{generateContent:async request=>{
+   attempts++;
+   assert.deepEqual(request.contents,counted.contents);
+   assert.deepEqual(request.config.responseJsonSchema,counted.generationConfig.responseJsonSchema);
+   assert.ok(request.config.responseJsonSchema.properties.centeringReferences);
+   assert.deepEqual(request.contents[0].parts.filter(part=>part.inlineData)
+    .map(part=>Buffer.from(part.inlineData.data,'base64')),[front,back]);
+   return response(data);
+  }}}),
+ });
+ assert.equal(attempts,1);
+ assert.deepEqual(parsed.hybridCentering.map(({side,status})=>[side,status]),
+  [['front','design_reference_unavailable'],['back','design_reference_unavailable']]);
+ assert.equal(parsed.centeringReferences,undefined);
+ assert.throws(()=>parseGeminiAnalysis(response(data),['front','back'],'pokemon',[],5),{geminiValidationRule:'root_schema'});
+});

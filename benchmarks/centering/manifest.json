@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "coordinateSpace": "fractions of the physical card plane, left/right and top/bottom",
+  "cases": [
+    {"id":"hc1-synthetic-bordered","source":"synthetic","design":"continuous_printed_border","insets":[0.04,0.06,0.055,0.045],"expected":{"horizontal":[40,60],"vertical":[55,45]},"gradeOutcome":null},
+    {"id":"hc1-synthetic-tilted","source":"synthetic","design":"continuous_printed_border","insets":[0.04,0.06,0.055,0.045],"expected":null,"gradeOutcome":null},
+    {"id":"hc1-synthetic-full-art","source":"synthetic","design":"full_art","insets":null,"expected":null,"gradeOutcome":null},
+    {"id":"hc1-synthetic-asymmetric","source":"synthetic","design":"asymmetric_design","insets":null,"expected":null,"gradeOutcome":null}
+  ]
+}

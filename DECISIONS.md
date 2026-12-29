@@ -56,3 +56,9 @@ Use individually bounded binary uploads and owner-scoped temporary rows in the e
 ## GR3 response contract
 
 Apply bounded recovery to optional description and experimental metadata after validating the response envelope. Keep material identity and photo-side contradictions fail closed. Missing identity context cannot promote catalog or market confidence. Retain valid condition evidence separately from numerical grade eligibility. Record only allowlisted classifications and bounded indexes in the owner export. [Validation policy](docs/gr3-response-reliability.md)
+
+## GR3 acceptance and centering evidence
+
+Record response delivery and Library save acceptance separately from camera and numerical grading acceptance. Keep CQ3.1 frozen while investigating the back-side automatic capture failures. Hybrid centering may use a same-image model design reference to guide independent geometric verification. A proposed reference does not warrant a numeric ratio without verified physical and printed edges. Preserve separately attributed manual adjustments and abstain where evidence is insufficient. [Evidence and review gates](docs/gr3-acceptance-hybrid-centering.md)
+
+HC1 treats Gemini design references as selection guidance. Independent physical and printed edge evidence governs ratios. Reviewed adjustments remain attributed, session-only and excluded from grading and saved snapshots. [HC1 decision](docs/hc1-hybrid-centering.md)

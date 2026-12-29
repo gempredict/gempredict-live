@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "hc1-electrode-retained-focus-2",
+      "source": "derived development replay of the public Electrode photograph",
+      "sourceRepository": "https://github.com/Elkortya/detect-pokemon-cards/blob/bd3cbf9ce8771269bd70d9a7532b1a27178167ab/imgs/elec.jpg",
+      "fixture": "electrode-focus-2.jpg",
+      "preparedSha256": "a645d49bee0963f4e73ccbe146f7672427dd5b63dee8d654155af2f54dac5246",
+      "side": "front",
+      "designReference": "continuous_printed_border",
+      "designReferenceSource": "simulated model classification",
+      "replayResult": "printed_border_unconfirmed",
+      "reviewedBorderTruth": null,
+      "gradeOutcome": null
+    }
+  ]
+}
