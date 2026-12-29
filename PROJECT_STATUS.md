@@ -150,3 +150,7 @@ The CTO accepted initial GR3 response reliability from scan `c532b8cf-b5f4-4461-
 ## HC1 offline prototype
 
 Implemented a disabled-by-default owner Preview prototype with printed-design classification, independent physical edge verification, perspective-corrected measurement and same-image manual adjustment. Synthetic geometry returned ratios within one percentage point per axis in the visual comparison. The retained Electrode view yielded no ratio. Back-side auto capture remains unresolved. [Details](docs/hc1-hybrid-centering.md)
+
+## HC1 publication and GR4 offline development
+
+Vercel reports successful isolated Preview deployment of HC1 commit `0af80fdad7a66fe34eae9a38ca3b085f8043ab94`. The workspace proxy returned HTTP 403 before reaching Vercel, so the signed-out challenge and branch-only feature binding could not be verified. [Immutable Preview](https://gempredict-live-8fpfrkozz-gempredicts-projects.vercel.app). GR4 is a separate local research branch, with experimental qualitative defect grouping and synthetic 1–10 examples. It has no runtime integration or calibrated grade rules. [GR4 framework](docs/gr4-defect-impact.md)

@@ -1,0 +1,62 @@
+[
+  {
+    "hypotheticalGrade": 1,
+    "status": "unvalidated_illustration",
+    "professionalOutcome": null,
+    "example": "Widespread structural damage, paper loss and heavy wear across both sides."
+  },
+  {
+    "hypotheticalGrade": 2,
+    "status": "unvalidated_illustration",
+    "professionalOutcome": null,
+    "example": "Multiple creases with extensive edge and corner wear."
+  },
+  {
+    "hypotheticalGrade": 3,
+    "status": "unvalidated_illustration",
+    "professionalOutcome": null,
+    "example": "One prominent crease plus rounding and widespread surface wear."
+  },
+  {
+    "hypotheticalGrade": 4,
+    "status": "unvalidated_illustration",
+    "professionalOutcome": null,
+    "example": "Substantial corner rounding and edge wear with a visible localized surface defect."
+  },
+  {
+    "hypotheticalGrade": 5,
+    "status": "unvalidated_illustration",
+    "professionalOutcome": null,
+    "example": "Moderate wear across several attributes, with clearly affected corners."
+  },
+  {
+    "hypotheticalGrade": 6,
+    "status": "unvalidated_illustration",
+    "professionalOutcome": null,
+    "example": "Moderate localized wear with most printed detail still visible."
+  },
+  {
+    "hypotheticalGrade": 7,
+    "status": "unvalidated_illustration",
+    "professionalOutcome": null,
+    "example": "Several localized edge and corner imperfections with useful surface coverage."
+  },
+  {
+    "hypotheticalGrade": 8,
+    "status": "unvalidated_illustration",
+    "professionalOutcome": null,
+    "example": "Limited visible whitening at a corner and small isolated surface wear."
+  },
+  {
+    "hypotheticalGrade": 9,
+    "status": "unvalidated_illustration",
+    "professionalOutcome": null,
+    "example": "One slight, localized edge or corner imperfection under adequate coverage."
+  },
+  {
+    "hypotheticalGrade": 10,
+    "status": "unvalidated_illustration",
+    "professionalOutcome": null,
+    "example": "Complete reviewed coverage, no apparent physical damage, and comparable centering measurements."
+  }
+]

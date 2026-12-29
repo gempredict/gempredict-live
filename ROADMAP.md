@@ -109,3 +109,5 @@ GR3 response reliability precedes further feature development and paid testing. 
 Initial live response delivery and Library saving passed. Investigate back-side automatic capture, unverified crop boundaries and grading contradictions using retained diagnostics and no-spend replays. Hybrid centering begins offline with independently supported border geometry. Defect severity calibration and numerical grading remain later milestones. [GR3 acceptance and centering investigation](docs/gr3-acceptance-hybrid-centering.md)
 
 HC1 is implemented offline for CTO review. Next validate on varied, independently annotated front/back views and real-device manual review before considering deployment. Professional grading calibration and the CQ3.1 back capture diagnosis remain separate work. [HC1 review](docs/hc1-hybrid-centering.md)
+
+GR4 now has offline qualitative severity and cumulative evidence controls. Collect authorized physical-card annotations, separately verified grader outcomes and readable current official standards before training or adopting scoring thresholds. Preserve the existing accepted capture workflow. [Calibration protocol](docs/gr4-defect-impact.md)
