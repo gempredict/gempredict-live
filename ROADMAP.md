@@ -111,3 +111,7 @@ Initial live response delivery and Library saving passed. Investigate back-side 
 HC1 is implemented offline for CTO review. Next validate on varied, independently annotated front/back views and real-device manual review before considering deployment. Professional grading calibration and the CQ3.1 back capture diagnosis remain separate work. [HC1 review](docs/hc1-hybrid-centering.md)
 
 GR4 now has offline qualitative severity and cumulative evidence controls. Collect authorized physical-card annotations, separately verified grader outcomes and readable current official standards before training or adopting scoring thresholds. Preserve the existing accepted capture workflow. [Calibration protocol](docs/gr4-defect-impact.md)
+
+## GR5 offline numerical grading
+
+The CTO confirmed HC1 is activated on protected Preview. GR5 now combines session-linked HC1 ratios, independently reviewed GR4 marks and the existing eligible grading interval. Next is CTO review of the experimental ceilings and collection of independently annotated professional outcomes. No live GR5 testing, deployment or adoption of numerical thresholds is authorized. [GR5 review](docs/gr5-preliminary-grading.md)
