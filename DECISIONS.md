@@ -52,3 +52,7 @@ Rank qualifying alternates by complementary local visibility before general shar
 ## CQ5 photo staging
 
 Use individually bounded binary uploads and owner-scoped temporary rows in the existing Supabase Preview database. Preserve originals locally, stage the unchanged prepared evidence, and require expiry and scheduled purge. Resume individual uploads after authorization renewal. Keep the six-slot review and four-image provider limits distinct. [Design](docs/cq5-staged-upload.md)
+
+## GR3 response contract
+
+Apply bounded recovery to optional description and experimental metadata after validating the response envelope. Keep material identity and photo-side contradictions fail closed. Missing identity context cannot promote catalog or market confidence. Retain valid condition evidence separately from numerical grade eligibility. Record only allowlisted classifications and bounded indexes in the owner export. [Validation policy](docs/gr3-response-reliability.md)

@@ -138,3 +138,7 @@ The former aggregate multipart limit rejected high-detail photo bundles. Offline
 ## Observation contract Preview approval
 
 The CTO approved the bounded observation recovery and privacy-safe diagnostics for isolated Preview. The Gemini prompt spells out required row fields, nonblank text, fixed-region uniqueness, the surface count and location rule, and the local text bounds. The provider schema stays compact, with local enforcement of detailed limits. Recovered evidence cannot produce a numerical grade. [Contract and checks](docs/cq5-observation-contract.md)
+
+## GR3 response reliability
+
+On pilot commit `0cc4dcb4acc1250602bb299342933334c67bd02b`, scan `cbf27028-f106-41a8-89f7-77cfc2d3d069` returned HTTP 502 after observation recovery encountered a separate `identity_alternative_length` failure. The reported estimate was $0.074044 and generation took 24.108 seconds. GR3 replays both validation classes offline and preserves surviving observations while marking incomplete identity and withholding grades when condition evidence was rejected. The CTO approved GR3 for isolated protected Preview. The live estimate comprises $0.022704 for 5,676 input tokens at $4/M and $0.051340 for 2,567 billable output tokens at $20/M. Separately reported thinking usage is unknown. [Audit and cost analysis](docs/gr3-response-reliability.md)

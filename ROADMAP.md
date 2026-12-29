@@ -99,3 +99,7 @@ The CTO confirmed the staging migration on the dedicated Supabase Preview projec
 Vercel reported deployment success at the [immutable testing Preview](https://gempredict-live-3peyhj8le-gempredicts-projects.vercel.app).
 
 After CTO-approved observation recovery deployment, verify owner diagnostics and preserved partial reports in the protected pilot. Keep grading withheld whenever observation validation discards evidence. Live generation requires separate authorization. [Observation contract](docs/cq5-observation-contract.md)
+
+## Current engineering gate
+
+GR3 response reliability precedes further feature development and paid testing. The CTO approved isolated Preview deployment after offline verification. Next comes live response reliability acceptance, followed by hybrid centering, defect severity calibration, and numerical grading. Preserve CQ3.1 capture, CQ4/CQ5 evidence and staged uploads. Resume live validation only after separate approval. [GR3 review](docs/gr3-response-reliability.md)

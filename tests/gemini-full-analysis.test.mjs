@@ -1307,7 +1307,7 @@ test('CQ5 replaces at most one supplemental slot and counts the exact payload',a
  assert.equal(rows[1].severity,null);
  assert.match(renderReports(both.payload).upper,/Experimental defect observations/);
  const gr2=readDiagnosticTicket({headers,method:'POST'},both.responseHeaders[TICKET_HEADER],both.responseHeaders[SCAN_HEADER],configuration);
- assert.deepEqual(gr2.gr2,{enabled:true,returnedRows:4,returnedField:'array',parsedRecords:2,normalizedRecords:2,reportRecords:2,librarySave:'not_requested'});
+ assert.deepEqual(gr2.gr2,{enabled:true,returnedRows:4,returnedField:'array',parsedRecords:2,validationIssues:['defect_severity_or_confidence'],normalizedRecords:2,reportRecords:2,librarySave:'not_requested'});
  const saved=readSavedSnapshot({schema_version:1,payload:JSON.parse(JSON.stringify(createSavedSnapshot(both.payload)))});
  assert.deepEqual(saved.imageAnalysis.experimentalDefects.observations,rows);
  assert.equal(counts,3);
@@ -1430,6 +1430,7 @@ test('owner diagnostic export records observation recovery without exposing reje
  const data=collectorFixture();
  delete data.observations[0].evidence;
  data.observations[1].evidence='private-value '.repeat(12);
+ data.identity.alternatives=['private-value '.repeat(9)];
  let generations=0;
  const scan=await runScan({headers,env:configuration,fields:{cardType:'pokemon'},frontBytes:front,backBytes:front,
   geminiCountFetch:countFetch,geminiClient:()=>({models:{generateContent:async()=>{generations++;return response(data);}}})});
@@ -1440,6 +1441,9 @@ test('owner diagnostic export records observation recovery without exposing reje
  assert.equal(scan.payload.geminiObservationValidation,undefined);
  const ticket=readDiagnosticTicket({headers,method:'POST'},scan.responseHeaders[TICKET_HEADER],scan.responseHeaders[SCAN_HEADER],configuration);
  assert.equal(ticket.geminiObservationValidation.status,'recovered');
+ assert.equal(scan.payload.geminiIdentityValidation,undefined);
+ assert.deepEqual(ticket.geminiIdentityValidation,{count:1,issues:[{field:'alternatives',index:0,reason:'text_too_long'}]});
+ assert.equal(scan.payload.imageAnalysis.identityReadingsIncomplete,true);
  assert.deepEqual(ticket.geminiObservationValidation.issues.map(row=>row.reason),['missing_field','text_too_long']);
  assert.equal(ticket.grading.reportEligibleRange,null);
  assert.doesNotMatch(JSON.stringify({ticket,payload:scan.payload}),/private-value/);
@@ -1447,4 +1451,95 @@ test('owner diagnostic export records observation recovery without exposing reje
  assert.equal(saved.imageAnalysis.observationEvidenceIncomplete,true);
  assert.equal(saved.imageAnalysis.preliminaryPsa.range,null);
  assert.match(renderReports(saved,{},{historical:true,gradingPreview:true}).upper,/Some condition observations could not be validated/);
+});
+
+test('GR3 replays the independent and cascading live length failures with 21 synthetic observations', () => {
+ for (const [observationFailure, alternativeFailure] of [[true, false], [false, true], [true, true]]) {
+  const data = collectorFixture();
+  data.observations = syntheticGradeOutput().observations;
+  assert.equal(data.observations.length, 20);
+  data.observations.push({side:'back',region:'surface',location:'upper half',...observed('Possible faint surface mark.')});
+  if (observationFailure) data.observations[0].evidence = 'private-observation '.repeat(12);
+  if (alternativeFailure) data.identity.alternatives = ['Another possible edition','private-alternative '.repeat(8)];
+  let observationDiagnostic, identityDiagnostic;
+  const parsed = parseGeminiAnalysis(response(data),['front','back'],'pokemon',[],5,undefined,undefined,
+   null,undefined,value=>{observationDiagnostic=value;},value=>{identityDiagnostic=value;});
+  assert.equal(parsed.compactPhotoRowsReceived,21);
+  assert.equal(parsed.compactPhotoObservations.length,observationFailure ? 20 : 21);
+  assert.ok(parsed.identifiedSubject);
+  assert.equal(Boolean(parsed.identityReadingsIncomplete),alternativeFailure);
+  if (observationFailure) {
+   assert.equal(parsed.preliminaryPsa.range,null);
+   assert.equal(observationDiagnostic.status,'recovered');
+  } else {
+   assert.deepEqual(parsed.preliminaryPsa.range,[8,9]);
+  }
+  if (alternativeFailure) {
+   assert.match(parsed.identityNotes,/Another possible edition/);
+   assert.deepEqual(identityDiagnostic,{count:1,issues:[{field:'alternatives',index:1,reason:'text_too_long'}]});
+  }
+  assert.doesNotMatch(JSON.stringify({parsed,observationDiagnostic,identityDiagnostic}),/private-/);
+ }
+});
+
+test('GR3 contract matrix distinguishes unavailable optional data from invalid evidence',()=>{
+ const cases = [
+  ['optional alternatives container',d=>{d.identity.alternatives={};},null,'invalid_collection'],
+  ['optional unsafe alternative',d=>{d.identity.alternatives=['https://example.test/private'];},null,'unsafe_text'],
+  ['optional overall note',d=>{d.identity.facts.find(row=>row.field==='identityNotes').value='x'.repeat(241);},null,'text_too_long'],
+  ['combined notes and alternatives',d=>{d.identity.facts.find(row=>row.field==='identityNotes').value='x'.repeat(240);d.identity.alternatives=Array(3).fill('a'.repeat(80));},null,'combined_text_limit'],
+  ['optional reading length',d=>{d.identity.readings[0].text='x'.repeat(81);},null,'text_too_long'],
+  ['unsafe reading',d=>{d.identity.readings[0].text='https://example.test/private';},'identity_reading_unsafe_text'],
+  ['invalid reading side',d=>{d.identity.readings[0].side='unknown';},'reading_side'],
+  ['overlong primary identifier',d=>{d.identity.facts.find(row=>row.field==='identifiedCardNumber').value='x'.repeat(41);},'identity_identifier_length'],
+  ['duplicate identity fact',d=>{d.identity.facts.push(d.identity.facts[0]);},'identity_facts'],
+  ['missing identity object',d=>{delete d.identity;},'root_schema'],
+  ['unknown confidence claim',d=>{d.confidence='verified';},'root_schema'],
+  ['invalid photo status',d=>{d.photos[0].status='verified';},'photo_status_or_limitations'],
+  ['uncertain side with evidence',d=>{d.photos[0].status='uncertain';},'uncertain_side_has_evidence'],
+  ['numeric centering evidence',d=>{d.observations.find(row=>row.region==='centering').ratio=[55,45];},null],
+  ['invalid numerical range',d=>{d.grading.range=[8,20];},null,undefined,'range_invalid'],
+  ['limited resolution',d=>{d.photos[0].limitations=['limited_resolution'];},null,undefined,'photo_coverage'],
+  ['authenticity concern',d=>{d.grading.concern='authenticity';},null,undefined,'authenticity'],
+  ['missing grading',d=>{delete d.grading;},null,undefined,'missing'],
+ ];
+ for(const [label,change,fatal,identityIssue,gradeReason] of cases){
+  const data=collectorFixture();
+  change(data);
+  let diagnostic;
+  const parse=()=>parseGeminiAnalysis(response(data),['front','back'],'pokemon',[],5,undefined,undefined,
+   null,undefined,undefined,value=>{diagnostic=value;});
+  if(fatal){assert.throws(parse,{geminiValidationRule:fatal},label);continue;}
+  const parsed=parse();
+  assert.ok(parsed.compactPhotoObservations.length,label);
+  if(identityIssue){
+   assert.equal(diagnostic.issues[0].reason,identityIssue,label);
+   assert.equal(parsed.identityReadingsIncomplete,true,label);
+  }
+  if(gradeReason==='missing') assert.equal(parsed.preliminaryPsa,undefined,label);
+  else if(gradeReason){
+   assert.equal(parsed.preliminaryPsa.range,null,label);
+   assert.equal(parsed.preliminaryPsa.reason,gradeReason,label);
+  }
+ }
+});
+
+test('GR3 preserves independently supported findings when optional defects or grade prose fail',()=>{
+ const data=collectorFixture();
+ const validDefect='1|front|center|smudge|localized|visible|1|medium|residue_suspected|primary';
+ data.defects=[validDefect, 'private-defect',validDefect.replace('primary','alternate'),
+  validDefect.replace('visible|1','possible|4')];
+ data.grading.summary='Unnecessary presentation text. '.repeat(10);
+ let defects,grading;
+ const parse=()=>parseGeminiAnalysis(response(data),['front','back'],'pokemon',[],5,undefined,
+  value=>{grading=value;},[],value=>{defects=value;});
+ const result=parse();
+ assert.deepEqual(result.preliminaryPsa.range,[8,9]);
+ assert.ok(grading.presentationIssues.includes('summary_format'));
+ assert.equal(result.experimentalDefects.observations.length,1);
+ assert.deepEqual(defects.validationIssues,['defect_field_count','defect_metadata_or_provenance','defect_severity_or_confidence']);
+ assert.doesNotMatch(JSON.stringify(defects),/private-defect/);
+ data.defects=Array(21).fill(validDefect);
+ assert.deepEqual(parse().experimentalDefects.observations,[]);
+ assert.deepEqual(defects.validationIssues,['defect_row_limit']);
 });

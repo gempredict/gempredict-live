@@ -53,3 +53,7 @@ Vercel reported deployment success at the [immutable testing Preview](https://ge
 Local CTO review after staged-upload scan `6e7cc9dc-e404-4c59-816c-fa7796454357`. The exact provider field remains unknown. Owner-only row validation diagnostics and bounded condition recovery are tested offline. Recovered reports withhold the numerical grade. [Contract and regression evidence](docs/cq5-observation-contract.md)
 
 The CTO approved isolated Preview deployment of the observation-contract correction. The prompt, provider row shape and local bounds were audited together. The provider schema deliberately omits local size bounds to stay compact. No scanner, staging, four-image cap or spending-control changes were included. [Observation contract](docs/cq5-observation-contract.md)
+
+## GR3 Preview and acceptance
+
+The latest live response stopped at `identity_alternative_length` after excluding an overlong observation. The approved GR3 implementation recovers bounded optional identity fields, diagnoses experimental defect rejections and preserves valid evidence and existing grade safeguards. The diagnostic reconciles $0.074044 from 5,676 input tokens at $4/M and 2,567 billable output tokens at $20/M. Separate thinking usage is unknown. Next comes live response reliability acceptance under separate spending authorization, followed by hybrid centering, defect severity calibration, and numerical grading. [Rule audit and regression scope](docs/gr3-response-reliability.md)
