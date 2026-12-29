@@ -1,0 +1,11 @@
+# CQ5 observation response contract recovery
+
+For scan `6e7cc9dc-e404-4c59-816c-fa7796454357`, the owner reported two primaries and two alternates reached Gemini, estimated spend $0.05838, provider latency 21.246 seconds, and rejection `ANALYSIS_RESPONSE_INVALID / observations_schema`. No original response or retained diagnostic export for this scan was available here. The exact row and value were not established.
+
+The previous rule covered non-array values, an oversize array, non-object rows, missing required properties, extra keys and invalid strings, including blank values and evidence over 100 characters. The provider schema deliberately omits local array and string bounds, so HTTP 200 and a completed response do not establish local conformance. A provider attempt with supplemental photographs may still produce one combined set of observations. The prompt now expressly instructs the model to return one combined list, omit extra keys, avoid per-view duplication of fixed regions and provide location only for surface rows. No schema expansion or provider change is required.
+
+Owner diagnostics now distinguish the observation rule, zero-based row index and allowlisted field name where applicable. They include bounded issue codes, row counts and recovery status. They exclude evidence text, unexpected key names, images and raw model data. A diagnostic ticket remains owner-scoped.
+
+For collector grading in Preview, at most two malformed rows may be isolated when the defect is limited to textual evidence/location or extra keys and a separate semantically valid observation survives. No text is repaired, rewritten or inferred. A recovered report displays a coverage warning and withholds the numerical range. Invalid response roots, array overflow, malformed row identities, duplicate fixed regions, uncertain-photo contradictions, excessive surface rows and large recoveries remain fail-closed. Separately validated defect records keep their existing rules. No pricing, scanner, staging, image selection or provider-image-cap code changed.
+
+Offline tests cover representative invalid forms and bounds, row exclusion, semantic contradictions, no grade after recovery, owner-only diagnostics, no rejected text in the report or export, and preserved abstention on reopening the saved snapshot. No paid rerun, push or deployment occurred.

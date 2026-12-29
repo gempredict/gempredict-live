@@ -41,3 +41,15 @@ Automatic alternate selection is CTO-approved for the isolated pilot deployment.
 ## CQ5 staged upload review
 
 Local fix for the combined upload defect after `3c7aa5c7ac4446d6851a748268d2e6d9671f27ef`. Use the existing Preview Supabase database with a reviewed service-only staging migration and purge. No hosted schema or settings changed. The browser preserves original files in the active tab and resumes only missing slots; no new compression, grade change or additional provider image is introduced. [Implementation, measured bytes and acceptance](docs/cq5-staged-upload.md)
+
+## Staged upload deployment approval
+
+The CTO applied the staging migration to dedicated Supabase Preview project `kcealibcbvnplxpxttcz` and verified pg_cron, RLS, service-role permissions, duplicate prevention and deletion of a test record. Do not reapply the migration. Only commit `2b242cec8fceab8da6d90a000c0e46238be73547` was approved for the isolated pilot deployment. The next owner test is no-generation Safari acceptance. These handoff updates remain local to preserve the exact deployment revision.
+
+Vercel reported deployment success at the [immutable testing Preview](https://gempredict-live-3peyhj8le-gempredicts-projects.vercel.app). The workspace proxy blocked direct verification of the signed-out challenge.
+
+## Observation contract recovery
+
+Local CTO review after staged-upload scan `6e7cc9dc-e404-4c59-816c-fa7796454357`. The exact provider field remains unknown. Owner-only row validation diagnostics and bounded condition recovery are tested offline. Recovered reports withhold the numerical grade. [Contract and regression evidence](docs/cq5-observation-contract.md)
+
+The CTO approved isolated Preview deployment of the observation-contract correction. The prompt, provider row shape and local bounds were audited together. The provider schema deliberately omits local size bounds to stay compact. No scanner, staging, four-image cap or spending-control changes were included. [Observation contract](docs/cq5-observation-contract.md)

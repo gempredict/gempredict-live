@@ -1245,6 +1245,14 @@ test('CQ5 replaces at most one supplemental slot and counts the exact payload',a
  assert.equal(result.status,200);
  assert.equal(calls,1);
  const parts=counted.contents[0].parts;
+ const providerRows=counted.generationConfig.responseJsonSchema.properties.observations;
+ assert.deepEqual(providerRows.items.required,['side','region','status','evidence']);
+ assert.equal(providerRows.items.additionalProperties,false);
+ assert.deepEqual(Object.keys(providerRows.items.properties),['side','region','status','evidence','location']);
+ assert.match(parts.at(-1).text,/one combined observations list across primary and supplemental views/);
+ assert.match(parts.at(-1).text,/up to 4 surface rows per side/);
+ assert.match(parts.at(-1).text,/Omit location on every other region/);
+ assert.match(parts.at(-1).text,/observation evidence at most 100 characters/);
  assert.equal(parts.filter(part=>part.inlineData).length,4);
  assert.deepEqual(Buffer.from(parts[1].inlineData.data,'base64'),frontBytes);
  assert.deepEqual(Buffer.from(parts[3].inlineData.data,'base64'),backBytes);
@@ -1378,4 +1386,65 @@ test('collector concern contract preserves explicit abstention and rejects unsup
   assert.equal(result.preliminaryPsa.range,null);
   assert.equal(diagnostic.proposalStatus,reason==='concern_invalid'?'malformed':'proposed');
  }
+});
+
+test('bounded observation recovery preserves independent findings and withholds a range',()=>{
+ const data=collectorFixture();
+ data.observations[0].evidence='private-marker '.repeat(10);
+ data.observations[1].unrecognized_private_key='private-marker';
+ const original=data.observations.length;
+ let detail,grading;
+ const parsed=parseGeminiAnalysis(response(data),['front','back'],'pokemon',[],5,undefined,
+  value=>{grading=value;},null,undefined,value=>{detail=value;});
+ assert.equal(parsed.observationEvidenceIncomplete,true);
+ assert.equal(parsed.compactPhotoRowsReceived,original);
+ assert.equal(parsed.compactPhotoObservations.length,original-2);
+ assert.equal(parsed.preliminaryPsa.range,null);
+ assert.equal(grading.serverRange,null);
+ assert.deepEqual(detail,{status:'recovered',receivedRows:original,excludedRows:2,retainedRows:original-2,
+  issues:[{index:0,field:'evidence',reason:'text_too_long'},{index:1,reason:'unknown_field'}]});
+ assert.doesNotMatch(JSON.stringify({parsed,detail}),/private-marker|unrecognized_private_key/);
+ for(const [mutate,expectedRule,expectedShape] of [
+  [d=>{d.observations={};},'observations_schema','expected_array'],
+  [d=>{d.observations=Array(27).fill(d.observations[0]);},'observations_schema','array_limit'],
+  [d=>{d.observations[0].side=null;},'observations_schema','expected_text'],
+  [d=>{d.observations[2].evidence=null;},'observations_schema','text_too_long'],
+  [d=>{d.observations[0].region=d.observations[2].region;},'duplicate_region','text_too_long'],
+  [d=>{d.photos[0].status='uncertain';},'uncertain_side_has_evidence','text_too_long'],
+ ]){
+  const variant=structuredClone(data);
+  mutate(variant);
+  assert.throws(()=>parseGeminiAnalysis(response(variant),['front','back'],'pokemon',[],5,undefined,
+   undefined,null,undefined,value=>{detail=value;}),{geminiValidationRule:expectedRule});
+  assert.equal(detail.issues[0].reason,expectedShape);
+  assert.doesNotMatch(JSON.stringify(detail),/private-marker|unrecognized_private_key/);
+ }
+});
+
+test('owner diagnostic export records observation recovery without exposing rejected content',async()=>{
+ const host='gempredict-live-unit123.vercel.app';
+ const headers={host,origin:'https://'+host};
+ const configuration={...env,...diagnosticsEnv,VERCEL_URL:host,
+  VERCEL_GIT_COMMIT_REF:'feature/gemini-capture-pilot-cp2',GEMPREDICT_FULL_ANALYSIS_CLAUDE_ROLLBACK:'false'};
+ headers.cookie=authorizeDiagnosticOwner({headers,method:'POST'},configuration.GEMPREDICT_SCAN_DIAGNOSTICS_OWNER_KEY,configuration).split(';')[0];
+ const data=collectorFixture();
+ delete data.observations[0].evidence;
+ data.observations[1].evidence='private-value '.repeat(12);
+ let generations=0;
+ const scan=await runScan({headers,env:configuration,fields:{cardType:'pokemon'},frontBytes:front,backBytes:front,
+  geminiCountFetch:countFetch,geminiClient:()=>({models:{generateContent:async()=>{generations++;return response(data);}}})});
+ assert.equal(scan.status,200);
+ assert.equal(generations,1);
+ assert.equal(scan.payload.imageAnalysis.observationEvidenceIncomplete,true);
+ assert.equal(scan.payload.imageAnalysis.preliminaryPsa.range,null);
+ assert.equal(scan.payload.geminiObservationValidation,undefined);
+ const ticket=readDiagnosticTicket({headers,method:'POST'},scan.responseHeaders[TICKET_HEADER],scan.responseHeaders[SCAN_HEADER],configuration);
+ assert.equal(ticket.geminiObservationValidation.status,'recovered');
+ assert.deepEqual(ticket.geminiObservationValidation.issues.map(row=>row.reason),['missing_field','text_too_long']);
+ assert.equal(ticket.grading.reportEligibleRange,null);
+ assert.doesNotMatch(JSON.stringify({ticket,payload:scan.payload}),/private-value/);
+ const saved=readSavedSnapshot({schema_version:1,payload:JSON.parse(JSON.stringify(createSavedSnapshot(scan.payload)))});
+ assert.equal(saved.imageAnalysis.observationEvidenceIncomplete,true);
+ assert.equal(saved.imageAnalysis.preliminaryPsa.range,null);
+ assert.match(renderReports(saved,{},{historical:true,gradingPreview:true}).upper,/Some condition observations could not be validated/);
 });

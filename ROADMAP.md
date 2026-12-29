@@ -93,3 +93,9 @@ The automatic alternate review ranks complementary visibility and usable detail 
 The CTO approved the automatic selection build for the isolated Preview. Next verify the exact image plan and optional override on iPhone without generation. [Owner evidence review](docs/cq5-automatic-evidence-review.md)
 
 Review the staged upload migration and test the six-photo workflow on protected iPhone Safari before deployment. Verify exact bytes, interrupted upload recovery, scheduled expiry and the final four-image plan without generation. [Acceptance](docs/cq5-staged-upload.md)
+
+The CTO confirmed the staging migration on the dedicated Supabase Preview project `kcealibcbvnplxpxttcz`, including pg_cron, permissions, duplicate prevention and a successful purge. Do not reapply the migration. The approved application revision is `2b242cec8fceab8da6d90a000c0e46238be73547`. Next, verify six-photo staging and interrupted-upload recovery on iPhone without generation. [Acceptance checklist](docs/cq5-staged-upload.md)
+
+Vercel reported deployment success at the [immutable testing Preview](https://gempredict-live-3peyhj8le-gempredicts-projects.vercel.app).
+
+After CTO-approved observation recovery deployment, verify owner diagnostics and preserved partial reports in the protected pilot. Keep grading withheld whenever observation validation discards evidence. Live generation requires separate authorization. [Observation contract](docs/cq5-observation-contract.md)

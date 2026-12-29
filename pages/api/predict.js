@@ -927,6 +927,7 @@ if (hasTypedCardName && looksLikeJunk(cardName)) {
           compactPhotoObservations:parsed.compactPhotoObservations,
           ...(parsed.identityReadingsIncomplete||backOnly?{identityReadingsIncomplete:true}:{}),
           ...(parsed.surfaceSelection?{surfaceSelection:parsed.surfaceSelection}:{}),
+          ...(parsed.observationEvidenceIncomplete?{observationEvidenceIncomplete:true}:{}),
           ...(parsed.experimentalDefects?{experimentalDefects:parsed.experimentalDefects}:{}),
           ...(parsed.preliminaryPsa?{preliminaryPsa:parsed.preliminaryPsa}:{}),
           ...(parsed.gradingPhotoLimits?{gradingPhotoLimits:parsed.gradingPhotoLimits}:{}),

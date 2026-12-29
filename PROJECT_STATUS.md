@@ -134,3 +134,7 @@ CTO approved the isolated automatic-evidence review. Offline verification preser
 ## CQ5 staged upload defect
 
 The former aggregate multipart limit rejected high-detail photo bundles. Offline 12 MP simulations produced 5,919,870 bytes for four photos and 8,699,181 for six. The staged solution reuses the private Supabase Preview project, transfers one prepared photo at a time, and keeps the original files in the current browser tab. The SQL migration and real iPhone acceptance remain pending CTO review. [Payload and recovery evidence](docs/cq5-staged-upload.md)
+
+## Observation contract Preview approval
+
+The CTO approved the bounded observation recovery and privacy-safe diagnostics for isolated Preview. The Gemini prompt spells out required row fields, nonblank text, fixed-region uniqueness, the surface count and location rule, and the local text bounds. The provider schema stays compact, with local enforcement of detailed limits. Recovered evidence cannot produce a numerical grade. [Contract and checks](docs/cq5-observation-contract.md)

@@ -475,6 +475,7 @@ export function ResultCard({ data, index, onSave, isSaved,photos=null,completedS
     </div>
    </div>
    <section className="gp-photo-analysis" id={prefix+'-condition'} aria-label="Condition evidence"><header className="gp-photo-analysis-header"><h3>Photo Condition Analysis <span className="gp-beta">BETA</span></h3>{demo&&<span className="gp-synthetic" aria-label="Synthetic observations">Synthetic</span>}</header><div className="gp-photo-analysis-body">
+    {data.imageAnalysis?.observationEvidenceIncomplete&&<p role="status">Some condition observations could not be validated. The usable observations are shown below. A numerical range was withheld.</p>}
     {collector?.traits.length===4&&collector.traits.every(trait=>trait.text)?<><div className="gp-condition-grid">{collector.traits.map(trait=><div className="gp-condition" key={trait.area}><h4>{trait.area[0].toUpperCase()+trait.area.slice(1)}</h4>
      <p>{trait.text}{trait.area==='centering'&&/\d\s*[:/]\s*\d/.test(trait.text)?' · Approximate visual estimate.':''}</p></div>)}</div>
      <p><strong>Inspect next</strong> · {collector.next||assessment.next}</p>
