@@ -1571,3 +1571,25 @@ test('HC1 adds optional design references to the same counted owner request',asy
  assert.equal(parsed.centeringReferences,undefined);
  assert.throws(()=>parseGeminiAnalysis(response(data),['front','back'],'pokemon',[],5),{geminiValidationRule:'root_schema'});
 });
+
+test('GR5.1 owner pilot Full Analysis returns separate unresolved evidence without another model call',async()=>{
+ const host='gempredict-live-unit123.vercel.app';
+ const headers={host,origin:'https://'+host};
+ const configuration={...env,...diagnosticsEnv,VERCEL_URL:host,
+  VERCEL_GIT_COMMIT_REF:'feature/gemini-capture-pilot-cp2',GEMPREDICT_FULL_ANALYSIS_CLAUDE_ROLLBACK:'false',
+  GEMPREDICT_HC1_CENTERING_PILOT:'true',GEMPREDICT_GR51_GRADING_PILOT:'true'};
+ headers.cookie=authorizeDiagnosticOwner({headers,method:'POST'},configuration.GEMPREDICT_SCAN_DIAGNOSTICS_OWNER_KEY,configuration).split(';')[0];
+ const data=collectorFixture();
+ data.centeringReferences=[{side:'front',reference:'full_art'}];
+ let attempts=0;
+ const scan=await runScan({headers,env:configuration,fields:{cardType:'pokemon'},frontBytes:front,backBytes:front,
+  geminiCountFetch:countFetch,geminiClient:()=>({models:{generateContent:async()=>{
+   attempts++;return response(data);
+  }}})});
+ assert.equal(scan.status,200);
+ assert.equal(attempts,1);
+ const research=scan.payload.imageAnalysis.pilotGradingReview;
+ assert.ok(research.blockerCodes.includes('independent_condition_review_missing'));
+ assert.equal(research.verifiedGradeLimits,null);
+ assert.doesNotMatch(JSON.stringify(research),/preparedSha256|transform/);
+});

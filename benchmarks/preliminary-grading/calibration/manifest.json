@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "professionalReferences": [],
+  "historicalEvidence": [
+    {"scanId":"d34fcd9e-86c3-489e-92f1-cd8eea32a5e9","stage":"Checkpoint 1","modelRange":[7,9],"outcome":"displayed","independentDefectReview":false,"professionalOutcome":null},
+    {"scanId":"be0c5158-fe4b-40a8-86fb-78fe44796735","stage":"CQ4","modelRange":[8,10],"outcome":"photo_coverage","independentDefectReview":false,"professionalOutcome":null},
+    {"scanId":"c532b8cf-b5f4-4461-9436-3232bf6337ad","stage":"GR3","modelRange":[8,10],"outcome":"inconsistent","independentDefectReview":false,"professionalOutcome":null}
+  ]
+}

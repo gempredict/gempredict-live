@@ -36,12 +36,23 @@ export function evaluatePreliminaryGrade({analysis,review}={}){
  const blockers=[];
  const limits=[];
  const cautions=[];
- const result={version:1,method:'gr5-experimental',range:null,status:'withheld',blockers,limits,cautions,attributes:[]};
+ const independent={range:null,experimentalCeiling:null,status:'withheld'};
+ const result={version:2,method:'gr51-experimental',range:null,status:'withheld',blockers,limits,cautions,attributes:[],independent};
  const proposal=analysis?.preliminaryPsa;
  if(analysis?.observationEvidenceIncomplete)blockers.push({code:'incomplete_condition_observations'});
  const existing=proposal?.range&&!proposal.reason?collectorGradeForReport(analysis):null;
- if(!existing?.range||existing.scope!=='overall')blockers.push({code:'existing_grade_safeguard',
+ if(proposal!=null&&(!existing?.range||existing.scope!=='overall'))blockers.push({code:'existing_grade_safeguard',
   reason:proposal?.reason??existing?.reason??'eligible_overall_range_unavailable'});
+ // Independent review must explicitly account for photo quality and authenticity.
+ // Preserve the recorded product gates even when there is no model range.
+ if(!sides.every(side=>analysis?.inspectedSides?.includes(side))||analysis?.photoSideUncertain?.length||
+    analysis?.imageLimitations?.length||analysis?.visualSafetyFlags?.imageQualityLimited||
+    Object.values(analysis?.gradingPhotoLimits??{}).some(codes=>codes?.length))
+  blockers.push({code:'independent_photo_evidence_limited'});
+ if(analysis?.visualSafetyFlags?.unverifiedStructuralRisk)
+  blockers.push({code:'unresolved_structural_risk'});
+ if(review?.authenticityReview!=='no_concerns'||review?.contradictionReview!=='no_concerns')
+  blockers.push({code:'safety_review_missing_or_unresolved'});
  if(!review||!Array.isArray(review.observations)||!review.coverage){
   blockers.push({code:'independent_condition_review_missing'});
   return result;
@@ -90,11 +101,20 @@ export function evaluatePreliminaryGrade({analysis,review}={}){
   }
  }
  if(blockers.length)return result;
+ const experimentalCeiling=Math.min(10,...limits.map(limit=>limit.experimentalCap));
+ const borderline=cautions.some(item=>item.code==='near_gem_mint_centering_reference');
+ const independentConflict=existing?.range&&experimentalCeiling<=existing.range[0];
+ independent.experimentalCeiling=borderline&&experimentalCeiling===10||independentConflict?null:experimentalCeiling;
+ independent.status=independentConflict?'conflicting_evidence':'no_validated_lower_bound';
+ if(!existing?.range){
+  blockers.push({code:'independent_grade_range_uncalibrated'});
+  return result;
+ }
  const [low,high]=existing.range;
  result.eligibleSourceRange=[low,high];
  if(existing.conditionalGemMint)cautions.push({code:'existing_conditional_gem_mint_requires_in_hand_review'});
- const capped=Math.min(high,...limits.map(limit=>limit.experimentalCap));
- if(capped===10&&cautions.some(item=>item.code==='near_gem_mint_centering_reference')){
+ const capped=Math.min(high,experimentalCeiling);
+ if(capped===10&&borderline){
   blockers.push({code:'borderline_centering_needs_confirmation'});
   return result;
  }

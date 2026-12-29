@@ -73,3 +73,7 @@ HC1 commit `0af80fdad7a66fe34eae9a38ca3b085f8043ab94` was pushed to the existing
 ## GR5 preliminary numerical grading review
 
 The CTO confirmed successful HC1 activation and verified Preview protection. Local branch `prototype/gr5-preliminary-grade` adds an offline engine that can only narrow an eligible overall range. It reports linked centering, defect limits, cumulative effects and specific reasons to withhold. The rules are experimental and remain outside the application. CQ3.1 capture, provider integrations and existing safeguards remain authoritative. The back-side capture defect stays open independently. [GR5 design and tests](docs/gr5-preliminary-grading.md)
+
+## GR5.1 integrated grading and calibration
+
+GR5.1 adds the independent evidence section to the HC1 pilot build under the additional disabled-by-default `GEMPREDICT_GR51_GRADING_PILOT` gate. The existing Gemini grade and saved reports remain separate. Offline reviewed packets can support experimental upper limits, with no independent range until a defensible lower bound is calibrated. The benchmark contains three historical scan summaries and zero professionally graded holdout references. Preserve the accepted scanner and spending safeguards. Do not activate or run paid acceptance before CTO review. [GR5.1 handoff and calibration plan](docs/gr51-integrated-grading.md)

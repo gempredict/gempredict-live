@@ -509,6 +509,35 @@ export function ResultCard({ data, index, onSave, isSaved,photos=null,completedS
         {' · '+row.supportingViews.join(' and ')}
       </li>)}</ul>
     </details>}
+    {!historical&&data.imageAnalysis?.pilotGradingReview&&<details>
+      <summary>Independent grading evidence · experimental</summary>
+      <p>Gemini’s photo screening is shown separately. Independent numerical range unavailable.</p>
+      <ul>{data.imageAnalysis.pilotGradingReview.centering.map(row=><li key={row.side}>
+        {row.side} centering · {row.status==='automatic'
+          ?`Automatic measurement ${row.horizontal.join(':')} left/right, ${row.vertical.join(':')} top/bottom`
+          : 'unavailable'}
+      </li>)}</ul>
+      <p>{data.imageAnalysis.pilotGradingReview.modelDefectRecords} model defect records. See Experimental defect observations for their locations and severity.</p>
+      {data.imageAnalysis.pilotGradingReview.verifiedCumulativeImpact
+        ? <p>Reviewed cumulative impact · {data.imageAnalysis.pilotGradingReview.verifiedCumulativeImpact.distinctSupported} distinct marks across {data.imageAnalysis.pilotGradingReview.verifiedCumulativeImpact.affectedSideAreas} side and attribute combinations.</p>
+        : <p>Reviewed cumulative impact and grade limits are unavailable pending independent evidence.</p>}
+      {!!data.imageAnalysis.pilotGradingReview.verifiedGradeLimits?.length&&<ul>
+        {data.imageAnalysis.pilotGradingReview.verifiedGradeLimits.map((limit,index)=><li key={index}>
+          {limit.code.replaceAll('_',' ')}{limit.side&&` · ${limit.side} ${limit.area}`}
+          {limit.location&&` · ${limit.location.replaceAll('_',' ')}`}{limit.severity&&` · severity ${limit.severity}/4`}
+          {limit.axis&&` · ${limit.axis} ${limit.ratio.join(':')}`} · experimental ceiling {limit.experimentalCap}
+        </li>)}
+      </ul>}
+      <ul>{data.imageAnalysis.pilotGradingReview.blockerCodes.map(code=><li key={code}>{({
+        independent_condition_review_missing:'Independent review of corners, edges and surface is missing.',
+        safety_review_missing_or_unresolved:'Independent authenticity and contradiction checks are missing or unresolved.',
+        existing_grade_safeguard:'Existing grading safeguards did not clear an overall range.',
+        independent_photo_evidence_limited:'Photo coverage or quality limits the assessment.',
+        incomplete_condition_observations:'Some condition observations are incomplete.',
+        unresolved_structural_risk:'Possible structural damage requires inspection.',
+        independent_grade_range_uncalibrated:'The available evidence does not establish a calibrated lower bound.',
+      })[code]||'Additional evidence is required.'}</li>)}</ul>
+    </details>}
     <details><summary>Submitted front / back photographs</summary><ReportPhotos photos={photos} hybridCentering={data.imageAnalysis?.hybridCentering}/></details>
 
     <details><summary>Market Intelligence</summary><div className="gp-detail-body">

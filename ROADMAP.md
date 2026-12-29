@@ -115,3 +115,7 @@ GR4 now has offline qualitative severity and cumulative evidence controls. Colle
 ## GR5 offline numerical grading
 
 The CTO confirmed HC1 is activated on protected Preview. GR5 now combines session-linked HC1 ratios, independently reviewed GR4 marks and the existing eligible grading interval. Next is CTO review of the experimental ceilings and collection of independently annotated professional outcomes. No live GR5 testing, deployment or adoption of numerical thresholds is authorized. [GR5 review](docs/gr5-preliminary-grading.md)
+
+## GR5.1 integrated offline review
+
+The HC1-enabled pilot code now contains a disabled-by-default independent evidence section alongside Gemini screening. The next gate is a professionally graded, hash-linked holdout with blind defect reviews. The current evidence can test experimental ceilings and abstention, but cannot establish an independent preliminary grade interval. [GR5.1 coverage and scope](docs/gr51-integrated-grading.md)

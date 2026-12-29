@@ -1,3 +1,4 @@
+import {pilotGradingReviewEnabled,summarizePilotGradingReview} from '../../lib/pilotGradingReview.mjs';
 import {surfaceStageAccess,loadStagedSurfacePhotos} from '../../lib/surfaceStaging.mjs';
 import {issueFullPreflight,readFullPreflight} from '../../lib/scanDiagnosticsAuth.mjs';
 import {preflightSurfaceAngles,selectSurfaceEvidence,surfacePreflightKey} from '../../lib/surfaceAngleEvidence.mjs';
@@ -934,6 +935,8 @@ if (hasTypedCardName && looksLikeJunk(cardName)) {
           ...(parsed.gradingPhotoLimits?{gradingPhotoLimits:parsed.gradingPhotoLimits}:{}),
           ...(parsed.autographType?{observedAutographType:parsed.autographType}:{}),
           ...(parsed.foilTreatment?{observedFoilTreatment:parsed.foilTreatment}:{})});
+        if(pilotGradingReviewEnabled(process.env,diagnostics)&&parsed.hybridCentering)
+          result.pilotGradingReview=summarizePilotGradingReview(result);
         diagnostics?.normalized(result);
         return result;
       };
