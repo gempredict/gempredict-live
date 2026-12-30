@@ -141,3 +141,7 @@ MI3.1 is approved for isolated Preview acceptance. The next gate is one owner-ru
 ### MI4 integrated valuation and grading economics
 
 The offline pilot joins reviewed identity, existing condition and preliminary grading, eligible Raw/PSA samples and editable net-proceeds scenarios. Deployment awaits CTO approval. Commercial rights, independent transaction and printing evidence, valid fee inputs, and real cohort coverage gate live valuation. GR6 calibration and the accepted scanner baselines remain separate. [MI4 workflow and launch gates](docs/mi4-integrated-valuation.md)
+
+### MI4.1 no-cost market workflow
+
+The owner has deferred new paid subscriptions and recurring expenses until GemPredict’s commercial potential is validated. Continue with permitted, ephemeral owner research, explicitly labeled synthetic valuations and manual market assumptions. Keep the current REST adapters. Review exact-ID lookup and commercial activation only after contract, entitlement and rights verification and a separate owner decision. [MI4.1 workflow and provider findings](docs/mi4-integrated-valuation.md#mi41-no-cost-workflow)

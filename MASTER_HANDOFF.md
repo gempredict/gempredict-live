@@ -123,3 +123,7 @@ Vercel reported success for non-Production Preview deployment 8966515625 and exa
 ### MI4 integrated valuation
 
 MI3.1 sold-price retrieval was owner-accepted. MI4 is local for CTO review and reuses the existing saved report, qualified-sale summary and break-even calculator. It separates strong title evidence, possible matches, mismatches and independent comparisons. Explicit Base Chrome, Blue Geo and X-Fractor cannot qualify for a Reptilian target. No live valuations were populated. Synthetic McGonigle, Meowth and Mega Lopunny ex scenarios verify medians and grade-specific unit economics without probabilities. Preserve CQ3.1/CQ4/CQ5, GR3, HC1 and GR5.1. Continue GR6 professional calibration and obtain licensed, independently qualified market evidence before launch. [Current workflow, acceptance and remaining launch requirements](docs/mi4-integrated-valuation.md)
+
+### MI4.1 operating policy
+
+No new paid subscriptions or recurring expenses until the owner validates GemPredict’s commercial potential. Use saved reports and their in-report manual PSA scenarios, open the separate synthetic worksheet when needed, and keep permitted Free Sales research temporary and owner-only. The TypeScript SDK is a contract reference. MCP and exact-ID calls are deferred pending verified scope, quota and rights. Future commercial activation remains optional for development and requires separate approval. [Research, workflow and activation gates](docs/mi4-integrated-valuation.md#mi41-no-cost-workflow)

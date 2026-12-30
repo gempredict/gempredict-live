@@ -558,6 +558,7 @@ export function ResultCard({ data, index, onSave, isSaved,photos=null,completedS
         Existing photo screening: PSA {estimate.range.join('–')}, preliminary. Each resale scenario remains conditional on the grade actually received.
        </p>}
        <p>Compare against selling raw using your own costs and an eligible sale median or manual resale assumption. Graded resale prices are optional for break-even. Unverified market evidence never fills prices.</p>
+       {!demo&&<p><a href="/grading-economics" target="_blank" rel="noopener noreferrer">Try the calculator with synthetic values in a new tab</a></p>}
        <details><summary>Explore manual PSA scenarios</summary><div className="gp-legacy-details"><GradingScenarioCalculator key={data.scanId||hero.title+'|'+hero.subtitle} embedded marketAssumptions={completedSalesScenarioInputs(completedSalesEvidence,{requireIndependentSettlement:!demo})} syntheticMarket={demo} cardDescription={[hero.title,hero.subtitle].join(' · ')} cardCategory={['pokemon','sports'].includes(data.identityV2?.category)?data.identityV2.category:undefined}/></div></details>
       </div></details>
    </div></section>
