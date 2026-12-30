@@ -123,3 +123,7 @@ The HC1-enabled pilot code now contains a disabled-by-default independent eviden
 ## Parallel market intelligence track
 
 MI1 covers saved identity, naming evidence and exclusion diagnosis. MI2 covers authorized, independently qualified Raw and PSA 8/9/10 evidence. MI3 connects qualified price cohorts and explicit graded/raw break-even scenarios in the report. MI4 verifies end-to-end behavior on protected Preview under separate approval. GR6 PSA calibration remains open in parallel. [Milestones and acceptance criteria](docs/mi1-market-identity.md)
+
+### MI2.1 marketplace activation and visibility
+
+The capture pilot keeps its saved-report marketplace dashboard visible when a feature is unavailable. The sections explain Preview diagnostics, branch opt-in, provider configuration or saved-report identity issues. Chromium verified the saved-report rendering path and cohort selector with synthetic data and no provider requests. Live activation requires the existing branch-scoped Free Sales bindings and owner authorization. Current account attribution and effective Vercel settings still require an authenticated check.

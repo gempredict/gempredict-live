@@ -15,6 +15,15 @@ const names={
   sales:'Recent Sales — The Card API',
 };
 
+const availabilityLabels={
+  diagnostics_unavailable:'Preview Scan Diagnostics is unavailable on this deployment or hostname.',
+  market_pilot_disabled:'Marketplace evaluation is disabled for this Preview branch.',
+  sales_disabled:'Recent Sales is disabled for this Preview branch.',
+  sales_key_missing:'The Card API server credential is missing or invalid for this Preview.',
+  ebay_not_configured:'eBay is not configured for this Preview.',
+  category_confirmation_required:'Review the saved card category before requesting market evidence.',
+};
+
 const catalogLabels={
  catalog_provider_not_configured:'Catalog provider not configured.',
  catalog_credentials_missing_or_not_separate:'Catalog provider not configured. A separate catalog credential is required.',
@@ -71,7 +80,7 @@ async function dashboardRequest(path,options,controller,timeout=19000) {
   } finally { clearTimeout(timer); }
 }
 
-export default function MarketDashboard({report,reportId,token,today,name,comparableEvidence,lookback=false,catalogStatus=null}) {
+export default function MarketDashboard({report,reportId,token,today,name,comparableEvidence,lookback=false,catalogStatus=null,availability=null}) {
   const [opened,setOpened]=useState({});
   const [results,setResults]=useState({});
   const [busy,setBusy]=useState(null);
@@ -163,7 +172,7 @@ export default function MarketDashboard({report,reportId,token,today,name,compar
     const older=lookback&&action==='older';
     const source=older?'sales':action;
     if(older&&!results.sales?.continuation||source==='catalog'&&catalogStatus!=='ready')return;
-    if (!Object.hasOwn(routes,source)||!token||!reportId||request.current||expiresAt<=Date.now()) return;
+    if (availability?.[source]||!Object.hasOwn(routes,source)||!token||!reportId||request.current||expiresAt<=Date.now()) return;
     const {cohort,confirmed,subjects,...reviewedIdentity}=Object.fromEntries(new FormData(event.currentTarget));
     const body={reportId,cohort,confirmed:confirmed==='on',
       reviewedIdentity:{...reviewedIdentity,subjects:subjects.split('\n').map(line=>line.trim()).filter(Boolean)}};
@@ -209,10 +218,10 @@ export default function MarketDashboard({report,reportId,token,today,name,compar
     <form ref={reviewForm} onSubmit={search} onChange={clear} noValidate>
       {Object.entries(names).map(([source,title])=><details key={source} className="market-dashboard-panel"
         onToggle={event=>{const open=event.currentTarget.open;setOpened(current=>({...current,[source]:open}));}}>
-        <summary><strong>{title}</strong><small>{busy===source?'Requesting evidence…':countLine(source,results[source])}</small></summary>
+        <summary><strong>{title}</strong><small>{busy===source?'Requesting evidence…':availability?.[source]?'Unavailable':countLine(source,results[source])}</small></summary>
         {opened[source]&&<div className="market-dashboard-body">
           <p>{source==='active'?'Current asking prices.':lookback?'Provider-reported sales in batches across up to 30 UTC dates.':'Provider-reported sales from the latest three UTC dates.'}</p>
-          {!canRequest?<p>Open a saved report while signed in to request market evidence.</p>:
+          {availability?.[source]?<p role="status">{availabilityLabels[availability[source]]}</p>:!canRequest?<p>Open a saved report while signed in to request market evidence.</p>:
             !expiresAt?<button type="button" disabled={!!busy} onClick={authorize}>Authorize Preview owner</button>:
             <button type="submit" name="marketSource" value={source==='sales'&&lookback&&results.sales?.continuation?'older':source} disabled={!!busy}>
               {source==='active'?'Request eBay listings':lookback&&results.sales?.continuation?'Load older sales':'Request recent sales'}
@@ -236,7 +245,7 @@ export default function MarketDashboard({report,reportId,token,today,name,compar
           <CatalogResults data={results.catalog} onReview={reviewPrinting} disabled={!!busy}/>
         </div>
       </details>}
-      {canRequest&&<details ref={reviewPanel} className="market-dashboard-panel">
+      {(canRequest||availability)&&<details ref={reviewPanel} className="market-dashboard-panel">
         <summary>Review identity and cohort</summary>
         <div className="market-dashboard-body" style={controls}>
           <MarketIdentityFields review={review} name={name}/>

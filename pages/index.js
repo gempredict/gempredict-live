@@ -7,15 +7,15 @@ import { preliminaryPsaBranch, practicalPsaBranch, tentativePsaBranch } from '..
 import Head from "next/head";
 import App from "../src/App";
 import { catalogConfiguration,catalogPreviewBranches } from "../lib/catalogPreviewConfiguration.mjs";
-import { cardApiPilotPage, collectorDashboardBranch, catalogFoundationBranch, comparablesBranch, salesLookbackBranch, gradingEconomicsBranch, priceConfirmationRepairBranch, crosswalkBranch } from "../lib/cardApiSalesPilot.mjs";
+import { captureMarketAvailability, cardApiPilotPage, collectorDashboardBranch, catalogFoundationBranch, comparablesBranch, salesLookbackBranch, gradingEconomicsBranch, priceConfirmationRepairBranch, crosswalkBranch } from "../lib/cardApiSalesPilot.mjs";
 
 export function getServerSideProps({req,res}) {
-  const pilot=[collectorDashboardBranch,catalogFoundationBranch,comparablesBranch,salesLookbackBranch,gradingEconomicsBranch,priceConfirmationRepairBranch,crosswalkBranch,...catalogPreviewBranches].includes(process.env.VERCEL_GIT_COMMIT_REF)?cardApiPilotPage(req):null;
+  const pilot=captureMarketAvailability(req)??([collectorDashboardBranch,catalogFoundationBranch,comparablesBranch,salesLookbackBranch,gradingEconomicsBranch,priceConfirmationRepairBranch,crosswalkBranch,...catalogPreviewBranches].includes(process.env.VERCEL_GIT_COMMIT_REF)?cardApiPilotPage(req):null);
   const gradingPreview=([preliminaryPsaBranch,practicalPsaBranch,tentativePsaBranch].includes(process.env.VERCEL_GIT_COMMIT_REF)||isCollectorGradeBranch(process.env.VERCEL_GIT_COMMIT_REF))&&!!diagnosticDeployment(req);
   const capturePilot=process.env.VERCEL_ENV==='preview'&&process.env.VERCEL_GIT_COMMIT_REF===geminiCapturePilotBranch;
   const guidedCapture=capturePilot||process.env.VERCEL_ENV==='preview'&&process.env.VERCEL_GIT_COMMIT_REF===guidedCaptureBranch;
   if (pilot||gradingPreview||guidedCapture) res.setHeader('Cache-Control','private, no-store, max-age=0');
-  return {props:{surfacePilot:cq5SurfaceEnabled(),capturePilot,guidedCapture,gradingPreview,collectorPreview:gradingPreview&&isCollectorGradeBranch(process.env.VERCEL_GIT_COMMIT_REF),marketDashboard:pilot?{today:pilot.today,earliest:pilot.earliest,catalogEvidence:[catalogFoundationBranch,comparablesBranch,salesLookbackBranch,gradingEconomicsBranch,priceConfirmationRepairBranch,crosswalkBranch,...catalogPreviewBranches].includes(process.env.VERCEL_GIT_COMMIT_REF),comparableEvidence:[comparablesBranch,salesLookbackBranch,gradingEconomicsBranch,priceConfirmationRepairBranch,crosswalkBranch,...catalogPreviewBranches].includes(process.env.VERCEL_GIT_COMMIT_REF),lookback:pilot.lookback===true,catalogStatus:catalogPreviewBranches.includes(process.env.VERCEL_GIT_COMMIT_REF)?catalogConfiguration().status:null}:null}};
+  return {props:{surfacePilot:cq5SurfaceEnabled(),capturePilot,guidedCapture,gradingPreview,collectorPreview:gradingPreview&&isCollectorGradeBranch(process.env.VERCEL_GIT_COMMIT_REF),marketDashboard:pilot?{...(pilot.availability?{availability:pilot.availability}:{}),today:pilot.today,earliest:pilot.earliest,catalogEvidence:[catalogFoundationBranch,comparablesBranch,salesLookbackBranch,gradingEconomicsBranch,priceConfirmationRepairBranch,crosswalkBranch,...catalogPreviewBranches].includes(process.env.VERCEL_GIT_COMMIT_REF),comparableEvidence:[comparablesBranch,salesLookbackBranch,gradingEconomicsBranch,priceConfirmationRepairBranch,crosswalkBranch,...catalogPreviewBranches].includes(process.env.VERCEL_GIT_COMMIT_REF),lookback:pilot.lookback===true,catalogStatus:catalogPreviewBranches.includes(process.env.VERCEL_GIT_COMMIT_REF)?catalogConfiguration().status:null}:null}};
 }
 
 

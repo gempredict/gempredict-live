@@ -152,3 +152,39 @@ test('unconfigured Phase 5N catalog shows its status without requesting anything
  assert.match(html,/Recent Sales — The Card API/);
  assert.doesNotMatch(html,/Request catalog candidates/);
 });
+
+test('MI2.1 explains disabled sales and retains both sections and all cohorts in the saved-report UI',()=>{
+ const availability={active:null,sales:'sales_key_missing'};
+ const upper=renderReports(createSavedSnapshot(report),null,{historical:true,marketContext:{...props,availability}}).upper;
+ assert.match(upper,/Active Listings — eBay/);
+ assert.match(upper,/Recent Sales — The Card API/);
+ assert.match(upper,/Unavailable/);
+ const dash=marketDashboardInteraction({...props,availability},()=>assert.fail('render must not request evidence'));
+ expand(dash,1);
+ const text=JSON.stringify(dash.render());
+ assert.match(text,/server credential is missing or invalid/);
+ assert.doesNotMatch(text,/Request recent sales/);
+ for(const cohort of ['Raw','PSA 8','PSA 9','PSA 10'])
+  assert.ok(find(dash.render(),'option').some(node=>node.props.children===cohort));
+});
+
+test('MI2.1 readiness is isolated to the pilot and distinguishes local gates without leaking secrets',async()=>{
+ const {captureMarketAvailability}=await import('../lib/cardApiSalesPilot.mjs');
+ const host='gempredict-live-unit123.vercel.app';
+ const req={method:'GET',headers:{host}};
+ const env={VERCEL:'1',VERCEL_ENV:'preview',VERCEL_URL:host,VERCEL_GIT_COMMIT_REF:'feature/gemini-capture-pilot-cp2',
+  VERCEL_GIT_REPO_OWNER:'gempredict',VERCEL_GIT_REPO_SLUG:'gempredict-live',VERCEL_PROJECT_ID:'prj_hu0Q2BybH0PskmTxFaEkz1NVtus4',
+  VERCEL_GIT_COMMIT_SHA:'f'.repeat(40),GEMPREDICT_PREVIEW_SCAN_DIAGNOSTICS_ENABLED:'true',
+  GEMPREDICT_SCAN_DIAGNOSTICS_OWNER_KEY:'a'.repeat(64),GEMPREDICT_SCAN_DIAGNOSTICS_SIGNING_KEY:'b'.repeat(64),
+  EBAY_PROD_CLIENT_ID:'unit-ebay-id',EBAY_PROD_CLIENT_SECRET:'unit-ebay-secret'};
+ assert.deepEqual(captureMarketAvailability(req,env).availability,{active:'market_pilot_disabled',sales:'sales_disabled'});
+ env.GEMPREDICT_CARD_API_FREE_PILOT_ENABLED='true';
+ assert.equal(captureMarketAvailability(req,env).availability.sales,'sales_key_missing');
+ env.THE_CARD_API_KEY='unit-card-key';
+ const ready=captureMarketAvailability(req,env);
+ assert.deepEqual(ready.availability,{active:null,sales:null});
+ assert.doesNotMatch(JSON.stringify(ready),/unit-card-key|unit-ebay-secret/);
+ assert.equal(captureMarketAvailability({...req,headers:{host:'wrong.vercel.app'}},env).availability.sales,'diagnostics_unavailable');
+ assert.equal(captureMarketAvailability(req,{...env,VERCEL_ENV:'production'}),null);
+ assert.equal(captureMarketAvailability(req,{...env,VERCEL_GIT_COMMIT_REF:'main'}),null);
+});
