@@ -407,7 +407,7 @@ test('Phase 5M preserves missing prices and separates explicit sale outcomes in 
  const {price_confirmed:omitted,...missing}=observed[2];
  const service=lookbackClient((_url,_options,i)=>i===1?pack([
   {...missing,id:'synthetic-missing-offer',sale_type:'accepted_offer'},
-  {...observed[2],sale_type:'fixed_price'},
+  {...observed[2],sale_type:'list_price'},
   {...observed[2],id:'synthetic-unknown-outcome',sale_type:'other',price:555},
  ]):pack([]));
  const result=await service.request();
@@ -557,4 +557,47 @@ test('MI3 Card API exposes actual filters, checks selected dates and binds conti
   assert.equal(result.body.lookback.recordsRetrieved,0);
   assert.equal(result.body.lookback.requestedFrom,new Date(now-(days-1)*86400000).toISOString().slice(0,10));
  }
+});
+
+test('MI3.1 normalizes documented outcomes and exposes only provider-confirmed final amounts',async()=>{
+ const card=mi3Saved[0];
+ const title=`2025 Bowman Chrome Prospects Kevin McGonigle #BCP-79 Reptilian Refractor PSA 10`;
+ const base={...saleFixture,title,year:2025,manufacturer:'Topps',card_set:card.brandSet,
+  card_number:card.cardNumber,player:card.subject,grader:'PSA',grade:'10',price:120,price_confirmed:true,
+  listing_type:'fixed_price',sale_type:'list_price',original_price:97865,starting_bid:87654};
+ const raw=[
+  base,
+  {...base,listing_type:'auction',sale_type:'winning_bid',price:110},
+  {...base,sale_type:'accepted_offer',price:105},
+  {...base,listing_type:'best_offer',sale_type:'accepted_offer',price:null,price_confirmed:false},
+  {...base,price_confirmed:false,price:76543},
+  {...base,sale_type:'fixed_price',price:65432},
+  {...base,listing_type:'auction',sale_type:'list_price',price:54321},
+  {...base,price_confirmed:undefined,price:43210},
+ ];
+ const handler=createCardApiPilotHandler({...opts,env:mi3Env,loadSaved:mi3LoadSaved(card),fetchImpl:async url=>
+  url.searchParams.get('date_to')==='2026-11-23'?pack(raw.map((row,index)=>({...row,id:'mi31-synthetic-'+index}))):pack([])});
+ const response=await request(handler,{...input,cohort:'PSA 10',lookbackDays:7},{headers:mi3Headers});
+ assert.equal(response.code,200);
+ const row=[...response.body.candidates,...response.body.rejected].sort((a,b)=>a.index-b.index);
+ assert.deepEqual(row.map(providerFinalPrice),[120,110,105,null,null,null,null,null]);
+ assert.deepEqual(row.map(item=>item.transactionType),
+  ['fixed_price','auction','accepted_offer','accepted_offer','fixed_price',null,null,'fixed_price']);
+ assert.deepEqual(row.map(item=>item.finalPriceStatus),['provider_reported','provider_reported','provider_reported',
+  'missing_price','unconfirmed','unsupported_transaction','unsupported_transaction','missing_confirmation']);
+ assert.equal(row[0].identityMatch.status,'plausible_unverified');
+ assert.ok(row[0].identityMatch.matched.includes('parallel'));
+ assert.ok(row[0].identityMatch.matched.includes('grade'));
+ assert.ok(row[0].identityMatch.unknown.includes('print_run'));
+ assert.equal(response.body.qualifiedCount,0);
+ assert.equal(response.body.comparableEvidence.counts.qualified,0);
+ assert.ok(response.body.comparableEvidence.rows[0].reasons.includes('commercial_use_not_authorized'));
+ assert.ok(response.body.comparableEvidence.rows[0].reasons.includes('independent_settlement_missing'));
+ const {continuation,...visible}=response.body;
+ assert.doesNotMatch(JSON.stringify(visible),/97865|87654|76543|65432|54321|43210/);
+ const html=await renderMarketEvidence({rows:[],cohort:'PSA 10'},response.body);
+ assert.match(html,/Provider-reported final price: USD 120\. Settlement unverified/);
+ assert.match(html,/Provider did not supply a final amount/);
+ assert.match(html,/Provider did not confirm the reported amount/);
+ assert.match(html,/Unsupported transaction type/);
 });

@@ -105,3 +105,7 @@ Vercel GitHub deployment `8949677309` reports success for Preview commit `3a63f2
 ### MI3 precision and automatic lookback
 
 The owner confirmed MI2.1 connectivity. MI3 is local on the capture pilot. Saved-card fixtures cover Kevin McGonigle, Meowth and Mega Lopunny ex. The four historical empty McGonigle windows lack retained provider receipts. Outbound filters and per-window outcomes are now available for review. The existing matching, spending and grading safeguards remain authoritative. No new generation, live marketplace request or deployment occurred. [MI3 results and limits](docs/mi3-market-search.md)
+
+### MI3.1 sold price contract
+
+Owner-reported MI3 results were 17 retrieved, 14 identity-compatible and zero displayed amounts. The local correction maps winning_bid to auction, list_price to fixed price, and retains accepted_offer. Supported confirmed amounts are labeled provider-reported and settlement-unverified. Missing or unconfirmed amounts and unsupported outcomes are distinct. An apparently exact Reptilian PSA 10 title can still have unknown attributes and cannot independently verify the physical printing. No qualification, rights or spending safeguards changed. Direct official docs and OpenAPI access were blocked here; the CTO-verified enum and prior contract underpin this offline review. No deployment or provider requests. [MI3.1 review](docs/mi31-sold-price-contract.md)

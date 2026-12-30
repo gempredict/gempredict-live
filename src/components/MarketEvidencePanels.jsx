@@ -81,13 +81,21 @@ function Counters({values}) {
 }
 const rowStyle={padding:'12px 0',borderBottom:'1px solid #dfd8ca',overflowWrap:'anywhere'};
 const transactionLabels={best_offer:'Best Offer',fixed_price:'Fixed-price',auction:'Auction'};
+const priceStatusMessages={
+  unsupported_transaction:'Unsupported transaction type or listing/outcome combination.',
+  missing_price:'Provider did not supply a final amount.',
+  missing_confirmation:'Provider confirmation field missing.',
+  unconfirmed:'Provider did not confirm the reported amount.',
+  invalid_price_or_provenance:'Amount, currency or listing metadata is invalid.',
+};
 function Row({row,rejected,unified,cohort}) {
   const finalPrice=providerFinalPrice(row);
   return <li style={rowStyle}>
     <strong>{row.title || 'Listing title unavailable'}</strong>
     {row.suspectedDuplicate&&<p>Repeated provider record ID. Transaction identity is unverified.</p>}
     <p className="market-muted">{[row.platform,row.saleTypeBasis==='provider_sale_type'&&row.transactionType==='accepted_offer'?'Accepted offer':transactionLabels[row.listingType],row.sold].filter(Boolean).join(' · ') || 'Provenance incomplete'}</p>
-    {unified?<p>{finalPrice===null?(row.priceConfirmationStatus==='unknown'?'Final price unknown. Provider confirmation field missing.':'Final price unknown.'):[
+    {unified?<p>{finalPrice===null?(['Final price unknown.',priceStatusMessages[row.finalPriceStatus]||
+       (row.priceConfirmationStatus==='unknown'?'Provider confirmation field missing.':'')].filter(Boolean).join(' ')):[
       row.platform==='goldin'&&row.listingType==='auction'?'Provider-reported hammer price: ':'Provider-reported final price: ',
       displayAmount(finalPrice,row.currency),'. Settlement unverified.',
     ].join('')}</p>:<p>{row.platform==='goldin'?'Reported hammer price':'Reported price'}: {displayAmount(row.price,row.currency)}.

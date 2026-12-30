@@ -69,9 +69,12 @@ test('unresolved variant, independent record not found and unauthorized adapters
 test('explicit transaction outcomes do not borrow the listing type, and unknown contracts are withheld',()=>{
  assert.deepEqual(readCardApiSaleType('fixed_price',{sale_type:'accepted_offer'}),{
   transactionType:'accepted_offer',saleTypeBasis:'provider_sale_type',usable:true});
- assert.equal(readCardApiSaleType('fixed_price',{sale_type:'fixed_price'}).transactionType,'fixed_price');
+ assert.equal(readCardApiSaleType('fixed_price',{sale_type:'list_price'}).transactionType,'fixed_price');
  assert.equal(readCardApiSaleType('fixed_price',{}).saleTypeBasis,'listing_type_only');
- for(const value of [null,0,'best_offer','unsupported',['accepted_offer']]){
+ assert.equal(readCardApiSaleType('auction',{sale_type:'winning_bid'}).transactionType,'auction');
+ assert.equal(readCardApiSaleType('fixed_price',{sale_type:'winning_bid'}).usable,false);
+ assert.equal(readCardApiSaleType('auction',{sale_type:'list_price'}).usable,false);
+ for(const value of [null,0,'fixed_price','auction','best_offer','unsupported',['accepted_offer']]){
   assert.equal(readCardApiSaleType('fixed_price',{sale_type:value}).usable,false);
  }
  assert.equal(readCardApiSaleType('auction',{sale_type:'accepted_offer'}).usable,false);

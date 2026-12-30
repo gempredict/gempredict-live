@@ -131,3 +131,7 @@ The capture pilot keeps its saved-report marketplace dashboard visible when a fe
 ### MI3 market search precision
 
 The offline pilot supports exact-first eBay discovery, audited fallback and bounded automatic Card API windows for saved reports. CTO review precedes deployment and separately authorized live acceptance. Qualified transactions and approved rights remain prerequisites for valuation. [MI3 design and acceptance](docs/mi3-market-search.md)
+
+### MI3.1 sold price contract correction
+
+The offline pilot normalizes the CTO-verified Card API transaction enum and explains why amounts are unavailable. Verify the provider-reported display under separate owner authorization after review. Qualifying transactions, independent settlement evidence and commercial rights remain prerequisites for valuation. [MI3.1 review](docs/mi31-sold-price-contract.md)
