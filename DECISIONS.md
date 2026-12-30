@@ -66,3 +66,7 @@ HC1 treats Gemini design references as selection guidance. Independent physical 
 GR4 separates sourced standards from experimental severity descriptions. Only reviewer-linked physical marks count toward cumulative evidence. Professional outcomes stay separate from independently assessed defects and blind input images. The offline prototype emits no grade and does not change grading safeguards. [GR4 boundaries](docs/gr4-defect-impact.md)
 
 MI1 distinguishes reviewed catalog suggestions from physical verification. Saved reports may fill missing market identity fields through exact printed evidence and owner confirmation, while retaining conflicts and historical content. Naming aliases require source support. Qualified comparable sales, explicit cost scenarios and any future calibrated probabilities remain separate evidence. [MI safeguards](docs/mi1-market-identity.md)
+
+## MI4 evidence and assumptions
+
+Seller title and grade evidence can organize research but cannot qualify a comparable. Explicit competing McGonigle printings remain conflicts. Cohort medians and averages describe only eligible, compatible transactions. Live calculator imports require compatible independently settled samples and explicit user action. Imported medians remain editable assumptions. Manual scenarios never imply a professional grade, probability or submission recommendation. [MI4 evidence policy](docs/mi4-integrated-valuation.md)

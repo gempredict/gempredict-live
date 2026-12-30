@@ -88,3 +88,21 @@ test('embedded calculator carries card and category and shows break-even without
  assert.match(ui.html(tree),/\$77\.78 gross resale needed after grading, using your assumptions/);
  assert.match(ui.html(tree),/Add a resale assumption/);
 });
+
+test('MI4 clears imported medians on currency change without deleting manual acquisition costs',async()=>{
+ const {scenarioCalculatorInteraction}=await import('./helpers/renderReports.mjs');
+ const ui=await scenarioCalculatorInteraction({}, {embedded:true,marketAssumptions:{
+  currency:'USD',condition:'near_mint',shipping:'excluded',tax:'excluded',rawSalePrice:'40',prices:{8:'60',9:'90',10:'140'},
+ }});
+ let tree=ui.render();
+ const input=label=>ui.nodes(tree,node=>node.type==='input'&&node.props['aria-label']===label)[0];
+ input('Original purchase price (optional)').props.onChange({target:{value:'20'}});
+ ui.nodes(tree,node=>node.type==='button').find(node=>node.props.children.join?.('')==='Use qualified sale medians').props.onClick();
+ tree=ui.render();
+ assert.equal(input('Estimated raw resale price').props.value,'40');
+ ui.nodes(tree,node=>node.type==='select'&&node.props['aria-label']==='Currency')[0].props.onChange({target:{value:'EUR'}});
+ tree=ui.render();
+ assert.equal(input('Estimated raw resale price').props.value,'');
+ assert.equal(input('Original purchase price (optional)').props.value,'20');
+ assert.doesNotMatch(ui.html(tree),/Sale medians copied/);
+});

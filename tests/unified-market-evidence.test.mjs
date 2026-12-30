@@ -601,3 +601,22 @@ test('MI3.1 normalizes documented outcomes and exposes only provider-confirmed f
  assert.match(html,/Provider did not confirm the reported amount/);
  assert.match(html,/Unsupported transaction type/);
 });
+
+test('MI4 separates strong research matches from uncertain Reptilian titles and competing printings',async()=>{
+ const {compareScanSale}=await import('../lib/scanToSalesIdentity.mjs');
+ const target={category:'sports',subjects:['Kevin McGonigle'],year:'2025',
+  set:'Bowman Chrome Prospects',number:'BCP-79',parallel:'Reptilian Refractor'};
+ const prefix='2025 Bowman Chrome Prospects Kevin McGonigle #BCP-79 ';
+ const check=parallel=>compareScanSale(target,{title:prefix+parallel+' PSA 10'},'PSA 10',{strictTitle:true});
+ const strong=check('Reptilian Refractor');
+ assert.equal(strong.strongTitle,true);
+ assert.equal(strong.status,'plausible_unverified');
+ assert.equal(check('Refractor').strongTitle,undefined);
+ assert.equal(check('Refractor').status,'plausible_unverified');
+ for(const parallel of ['Base Chrome','Blue Geo /150','X-Fractor','Reptilian Refractor X-Fractor']){
+  const mismatch=check(parallel);
+  assert.equal(mismatch.status,'mismatch');
+  assert.ok(mismatch.mismatches.includes('parallel'));
+  assert.equal(mismatch.strongTitle,undefined);
+ }
+});

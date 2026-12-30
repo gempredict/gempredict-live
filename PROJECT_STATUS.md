@@ -162,3 +162,7 @@ MI1 adds verified Phantasmal Flames catalog references, a saved-report review su
 ## MI3 offline review
 
 MI2.1 connectivity was owner-confirmed. MI3 adds bounded exact-first eBay discovery and automatic 7/14/30-day Card API lookbacks on the capture pilot. Exact live causes for the prior empty McGonigle windows remain unverified. Offline fixtures exercise outbound query and filtering. [MI3 findings](docs/mi3-market-search.md)
+
+## MI4 offline integration
+
+The CTO accepted MI3.1 price retrieval. The owner reported 17 sales, 14 provider-reported amounts, three unknown amounts, 14 possible matches, ten attempted requests and an observed quota decrease of four. MI4 adds exact-printing conflict checks, descriptive cohort summaries and the independently settled live import gate for the existing break-even calculator. Live valuation remains unavailable. [Accepted workflow and launch requirements](docs/mi4-integrated-valuation.md)

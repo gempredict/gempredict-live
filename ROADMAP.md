@@ -135,3 +135,9 @@ The offline pilot supports exact-first eBay discovery, audited fallback and boun
 ### MI3.1 sold price contract correction
 
 The offline pilot normalizes the CTO-verified Card API transaction enum and explains why amounts are unavailable. Verify the provider-reported display under separate owner authorization after review. Qualifying transactions, independent settlement evidence and commercial rights remain prerequisites for valuation. [MI3.1 review](docs/mi31-sold-price-contract.md)
+
+MI3.1 is approved for isolated Preview acceptance. The next gate is one owner-run, separately authorized 30-day Recent Sales lookback for the existing Kevin McGonigle BCP-79 Reptilian Refractor PSA 10 report. Compare the provider-reported and unknown price states, identity mismatches, and commercial qualification independently. MI4 remains paused pending review.
+
+### MI4 integrated valuation and grading economics
+
+The offline pilot joins reviewed identity, existing condition and preliminary grading, eligible Raw/PSA samples and editable net-proceeds scenarios. Deployment awaits CTO approval. Commercial rights, independent transaction and printing evidence, valid fee inputs, and real cohort coverage gate live valuation. GR6 calibration and the accepted scanner baselines remain separate. [MI4 workflow and launch gates](docs/mi4-integrated-valuation.md)

@@ -66,7 +66,7 @@ function IdentityEvidence({evidence,cohort}) {
     return label==='Listed as Raw'?`Listed as Raw, not ${cohort}`:`Graded, not ${cohort}`;
   });
   return <>
-    <p className="market-status"><strong>{statusLabels[evidence.status]}</strong>
+    <p className="market-status"><strong>{evidence.strongTitle&&evidence.status!=='mismatch'?'Strong title-based match':statusLabels[evidence.status]}</strong>
       {evidence.gradeEvidence&&<span>{evidence.gradeEvidence.label}</span>}</p>
     {conflicts.length>0&&<p className="market-conflicts">{conflicts.join(' · ')}</p>}
     {evidence.unknown.includes('exact_printing')&&<p className="market-muted">Exact printing unconfirmed</p>}
@@ -109,8 +109,9 @@ function Row({row,rejected,unified,cohort}) {
 }
 export function ActiveListings({result,pending,embedded=false}) {
   const rows=result?.rows??[];
-  const exact=rows.filter(row=>row.identityMatch.status==='exact_listing_evidence');
-  const possible=rows.filter(row=>row.identityMatch.status==='plausible_unverified');
+  const exact=rows.filter(row=>row.identityMatch.status!=='mismatch'&&
+    (row.identityMatch.status==='exact_listing_evidence'||row.identityMatch.strongTitle));
+  const possible=rows.filter(row=>row.identityMatch.status==='plausible_unverified'&&!row.identityMatch.strongTitle);
   const rejected=rows.filter(row=>row.identityMatch.status==='mismatch');
   const listing=row=><li key={row.title+':'+(row.link??'')+':'+rows.indexOf(row)} style={rowStyle}>
     <strong>{row.title}</strong>
@@ -126,12 +127,12 @@ export function ActiveListings({result,pending,embedded=false}) {
     {result?.error&&<p role="alert">{labels[result.error]||labels.ebay_unavailable}</p>}
     {result?.rows&&<>
       <Counters values={[[`Retrieved · ${result.cohort}`,result.retrievedCount??rows.length],
-        ['Exact listing evidence',exact.length],['Possible matches',possible.length],['Mismatches',rejected.length]]}/>
+        ['Strong title or exact listing evidence',exact.length],['Possible matches',possible.length],['Mismatches',rejected.length]]}/>
       <p>Explicit {result.cohort} listing evidence: {rows.filter(row=>row.identityMatch.gradeEvidence?.status==='matched').length}. Grade claims are seller-reported.</p>
       {!rows.length&&<p>No active records returned.</p>}
       {!!(result.duplicateCount||result.conflictingDuplicateCount)&&<p>Duplicate rows removed: {result.duplicateCount}.
         Conflicting duplicate rows withheld: {result.conflictingDuplicateCount}.</p>}
-      {!!exact.length&&<><h4>Exact listing evidence</h4><ul>{exact.map(listing)}</ul></>}
+      {!!exact.length&&<><h4>Strong title or exact listing evidence</h4><ul>{exact.map(listing)}</ul></>}
       {!!possible.length&&<><h4>Possible matches</h4><ul>{possible.map(listing)}</ul></>}
       {!!rejected.length&&<details><summary>Rejected listing diagnostics ({rejected.length})</summary><ul>{rejected.map(listing)}</ul></details>}
       {!!result.searches?.length&&<details><summary>Search diagnostics</summary><ul>{result.searches.map((search,index)=>
@@ -141,8 +142,10 @@ export function ActiveListings({result,pending,embedded=false}) {
 }
 function SalesSummary({result}) {
   const summary=summarizeRecentSales(result);
+  const strong=result.candidates.filter(row=>row.identityMatch?.strongTitle&&row.identityMatch.status!=='mismatch').length;
   return <>
-    <Counters values={[[`Recent · ${result.cohort}`,summary.recordsRetrieved],['Possible matches',summary.plausibleMatches],
+    <Counters values={[[`Recent · ${result.cohort}`,summary.recordsRetrieved],['Strong title-based matches',strong],
+      ['Possible matches',summary.plausibleMatches-strong],
       ['Mismatches',summary.identityMismatches],['Reported final price',summary.knownFinalPrices],
       ['Price unknown',summary.unknownFinalPrices]]}/>
     {summary.qualificationBlockers.length>0&&<details><summary>Why records cannot qualify</summary>
@@ -235,7 +238,11 @@ export function RecentSales({result,message,unified,clear,embedded=false}) {
         <p>One bounded page. Empty results do not establish that no market exists. Grade filters can omit unparsed records.</p>
         <p>Provider amounts do not independently verify payment or settlement. Best Offer amounts may be unknown.
           Shipping, tax and buyer-premium inclusion vary. Exact parallels, lots and distinct transactions are unverified.</p>
-        <ul>{result.candidates.map(row=><Row key={row.index} row={row} unified={unified} cohort={result.cohort}/>)}</ul>
+        {unified&&result.candidates.some(row=>row.identityMatch?.strongTitle)&&<><h4>Strong title-based matches</h4>
+          <ul>{result.candidates.filter(row=>row.identityMatch?.strongTitle).map(row=>
+            <Row key={row.index} row={row} unified cohort={result.cohort}/>)}</ul></>}
+        <ul>{result.candidates.filter(row=>!unified||!row.identityMatch?.strongTitle).map(row=>
+          <Row key={row.index} row={row} unified={unified} cohort={result.cohort}/>)}</ul>
         <h3>Rejected matches ({result.rejected.length})</h3>
         <ul>{result.rejected.map(row=><Row key={row.index} row={row} unified={unified} cohort={result.cohort} rejected/>)}</ul>
         <h3>Independently qualified comparables ({result.qualifiedCount})</h3>

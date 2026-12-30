@@ -101,3 +101,55 @@ test('compatible half-cent medians transfer as whole-cent scenario assumptions',
  assert.deepEqual(inputs.prices,{'9':'21.01'});
  assert.equal(result.automaticEconomicsAllowed,false);
 });
+
+test('MI4 synthetic McGonigle and Pokémon cohorts preserve sample boundaries and feed editable grade scenarios',async()=>{
+ const {calculateGradingScenario}=await import('../lib/gradingScenarios.mjs');
+ const targets=[
+  {...sportsTarget,subject:'Kevin McGonigle',year:'2025',collectorNumber:'BCP-79',parallel:'Reptilian Refractor'},
+  {...pokemonTarget,subject:'Meowth',year:'2025',set:'Phantasmal Flames',collectorNumber:'106/094',
+   rarity:'Illustration rare',parallel:'Illustration rare',finish:'holo',regulationMark:'H'},
+  {...pokemonTarget,subject:'Mega Lopunny ex',year:'2025',set:'Phantasmal Flames',collectorNumber:'128/094',
+   rarity:'Special illustration rare',parallel:'Special Art',finish:'holo',regulationMark:'I'},
+ ];
+ const cohorts=[['Raw',['30','40','45']],['PSA 8',['55','60','65']],['PSA 9',['85','90','95']],['PSA 10',['130','140','150']]];
+ for(const target of targets){
+  const records=cohorts.flatMap(([cohort,prices])=>syntheticSales(cohort,prices)
+   .map(row=>({...row,identity:target,settlement:'independently_verified',settlementReference:'synthetic-settlement'})));
+  const context=salesContext(target);
+  const evidence=qualify(records,context);
+  assert.equal(evidence.qualified.length,12);
+  assert.deepEqual(evidence.summaries.map(group=>group.samples[0].medianMinor),[4000,6000,9000,14000]);
+  assert.equal(summary(evidence).averageMinor,3833);
+  assert.equal(summary(evidence).latestSaleAgeDays,1);
+  assert.equal(summary(evidence).independentSettlementCount,3);
+  const expected={currency:'USD',condition:'near_mint',shipping:'excluded',tax:'excluded',
+   rawSalePrice:'40',prices:{8:'60',9:'90',10:'140'}};
+  assert.deepEqual(completedSalesScenarioInputs(evidence,{requireIndependentSettlement:true}),expected);
+  const unsettled=qualify(records.map(row=>({...row,settlement:'provider_confirmed'})),context);
+  assert.equal(completedSalesScenarioInputs(unsettled,{requireIndependentSettlement:true}),null);
+  assert.equal(completedSalesScenarioInputs(JSON.parse(JSON.stringify(evidence))),null);
+  const gated=qualify(records,{...context,policies:[]});
+  assert.equal(completedSalesScenarioInputs(gated),null);
+  assert.equal(gated.qualified.length,0);
+  if(target.category==='sports')for(const parallel of ['Base Chrome','Blue Geo /150','X-Fractor']){
+   reason({...records[0],identity:{...target,parallel}},'provider_parallel_conflict',context);
+  }
+  else reason({...records[0],identity:{...target,collectorNumber:target.collectorNumber.replace('094','095')}},
+   'provider_collectorNumber_conflict',context);
+  for(const [index,grade] of ['8','9','10'].entries()){
+   const result=calculateGradingScenario({currency:expected.currency,rawSalePrice:expected.rawSalePrice,
+    acquisitionCost:'20',rawSellingPercent:'10',rawSellingFixedFee:'2',rawOtherSellingExpenses:'0'},
+    {provider:'PSA',grade,gradedSalePrice:expected.prices[grade],batchCount:'1',cardIndex:'1',
+     costs:{gradingFee:'20',declaredValueSurcharge:'0',outboundShipping:'5',returnShipping:'5',insurance:'2',
+      handling:'0',sellingPercent:'10',sellingFixedFee:'2',otherSellingExpenses:'0'}});
+   assert.equal(result.netSaleProceedsCents,[5200,7900,12400][index]);
+   assert.equal(result.profitCents,[0,2700,7200][index]);
+   assert.equal(result.incrementalBenefitCents,[-1400,1300,5800][index]);
+   assert.equal(result.incrementalBreakEvenSalePriceCents,7556);
+   assert.equal(result.expectedValue,null);
+  }
+  const html=renderReports({cardTitle:target.subject},evidence,{demo:true}).upper;
+  assert.match(html,/Average: USD 38.33/);
+  assert.match(html,/3 of 3 independently verified for settlement/);
+ }
+});
