@@ -188,3 +188,41 @@ test('MI2.1 readiness is isolated to the pilot and distinguishes local gates wit
  assert.equal(captureMarketAvailability(req,{...env,VERCEL_ENV:'production'}),null);
  assert.equal(captureMarketAvailability(req,{...env,VERCEL_GIT_COMMIT_REF:'main'}),null);
 });
+
+test('MI3 one confirmed action continues bounded windows and stops when quota visibility is lost',async()=>{
+ for(const quota of ['50',null]){
+  const calls=[];
+  const windows=[{dateFrom:'2026-11-21',dateTo:'2026-11-23',status:'empty'},
+   {dateFrom:'2026-11-18',dateTo:'2026-11-20',status:'empty'},
+   {dateFrom:'2026-11-17',dateTo:'2026-11-17',status:'unsearched'}];
+  const dash=marketDashboardInteraction({...props,lookback:true,automaticLookback:true},async(path,options)=>{
+   if(path==='/api/scan-diagnostics')return Response.json({authorized:true,expiresAt:Date.now()+60000});
+   const body=JSON.parse(options.body);
+   calls.push(body);
+   return Response.json({cohort:'Raw',candidates:[],rejected:[],qualifiedCount:0,
+    comparableEvidence:{version:1,rows:[],counts:{qualified:0},coverage:{lookbackDays:30},readiness:{blockers:[]}},
+    lookback:{earliestChecked:body.continuation?'2026-11-17':'2026-11-18',latestChecked:'2026-11-23',recordsRetrieved:0,
+     requestsAttempted:body.continuation?3:2,windows:body.continuation?windows.map(row=>({...row,status:'empty'})):windows,
+     complete:!!body.continuation,expiresAt:Date.now()+60000},
+    quota:{remaining:quota},
+    continuation:body.continuation?null:'synthetic-cursor'});
+  });
+  expand(dash,1);
+  assert.deepEqual(calls,[]);
+  await find(dash.render(),'button').find(node=>node.props.children==='Authorize Preview owner').props.onClick();
+  const currentTarget={subjects:'Shohei Ohtani',cohort:'Raw',confirmed:'on',lookbackDays:'7'};
+  await find(dash.render(),'form')[0].props.onSubmit({currentTarget,nativeEvent:{submitter:{value:'sales'}},preventDefault(){}});
+  assert.equal(calls[0].lookbackDays,7);
+  assert.equal(calls[0].reviewedIdentity.lookbackDays,undefined);
+  if(quota===null){
+   assert.equal(calls.length,1);
+   assert.match(dash.html(dash.render()),/Sales quota could not be verified/);
+   assert.match(dash.html(dash.render()),/Partial requested coverage/);
+  }else{
+   assert.equal(calls.length,2);
+   assert.equal(calls[1].continuation,'synthetic-cursor');
+   assert.match(dash.html(dash.render()),/Complete requested coverage/);
+   assert.doesNotMatch(dash.html(dash.render()),/Load older sales|USD 0\.00/);
+  }
+ }
+});

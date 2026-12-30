@@ -158,3 +158,7 @@ Vercel reports successful isolated Preview deployment of HC1 commit `0af80fdad7a
 ## MI1 market identity and comparable-sales review
 
 MI1 adds verified Phantasmal Flames catalog references, a saved-report review suggestion, and narrow Pokémon collector-number padding equivalence. The owner-reported Kevin McGonigle rejections and Pokémon live routing reasons await retained redacted evidence. No verified real sale cohort is available for these three reports. [MI1 findings](docs/mi1-market-identity.md)
+
+## MI3 offline review
+
+MI2.1 connectivity was owner-confirmed. MI3 adds bounded exact-first eBay discovery and automatic 7/14/30-day Card API lookbacks on the capture pilot. Exact live causes for the prior empty McGonigle windows remain unverified. Offline fixtures exercise outbound query and filtering. [MI3 findings](docs/mi3-market-search.md)

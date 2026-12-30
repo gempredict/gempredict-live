@@ -80,7 +80,7 @@ async function dashboardRequest(path,options,controller,timeout=19000) {
   } finally { clearTimeout(timer); }
 }
 
-export default function MarketDashboard({report,reportId,token,today,name,comparableEvidence,lookback=false,catalogStatus=null,availability=null}) {
+export default function MarketDashboard({report,reportId,token,today,name,comparableEvidence,lookback=false,automaticLookback=false,catalogStatus=null,availability=null}) {
   const [opened,setOpened]=useState({});
   const [results,setResults]=useState({});
   const [busy,setBusy]=useState(null);
@@ -173,11 +173,13 @@ export default function MarketDashboard({report,reportId,token,today,name,compar
     const source=older?'sales':action;
     if(older&&!results.sales?.continuation||source==='catalog'&&catalogStatus!=='ready')return;
     if (availability?.[source]||!Object.hasOwn(routes,source)||!token||!reportId||request.current||expiresAt<=Date.now()) return;
-    const {cohort,confirmed,subjects,...reviewedIdentity}=Object.fromEntries(new FormData(event.currentTarget));
+    const {cohort,confirmed,subjects,lookbackDays,...reviewedIdentity}=Object.fromEntries(new FormData(event.currentTarget));
     const body={reportId,cohort,confirmed:confirmed==='on',
       reviewedIdentity:{...reviewedIdentity,subjects:subjects.split('\n').map(line=>line.trim()).filter(Boolean)}};
     if(source==='catalog')delete body.cohort;
+    const auto=automaticLookback&&source==='sales'&&!older;
     if(source==='sales'){
+      if(auto)body.lookbackDays=Number(lookbackDays);
       if(older) body.continuation=results.sales.continuation;
       else if(!lookback) Object.assign(body,{dateFrom:from,dateTo:today});
     }
@@ -185,25 +187,39 @@ export default function MarketDashboard({report,reportId,token,today,name,compar
     request.current=controller;
     setBusy(source);
     if(!older)setResults(current=>({...current,[source]:null}));
+    let aggregate=older?results.sales:null;
     try {
-      const data=await dashboardRequest(routes[source],{method:'POST',headers:{'Content-Type':'application/json',
-        Authorization:`Bearer ${token}`},body:JSON.stringify(body)},controller);
-      if (request.current!==controller || controller.signal.aborted || expiresAt<=Date.now()) return;
-      if (data.error==='owner_authorization_required') {
-        setResults({});
-        setExpiresAt(0);
-        setAuthorizationError('Owner authorization expired. Authorize again to request evidence.');
-        return;
+      const batches=auto?Math.ceil(body.lookbackDays/6):1;
+      for(let batch=0;batch<batches;batch++){
+        if(request.current!==controller||controller.signal.aborted||expiresAt<=Date.now())return;
+        const data=await dashboardRequest(routes[source],{method:'POST',headers:{'Content-Type':'application/json',
+          Authorization:`Bearer ${token}`},body:JSON.stringify(body)},controller);
+        if(request.current!==controller||controller.signal.aborted||expiresAt<=Date.now())return;
+        if(data.error==='owner_authorization_required'){
+          setResults({});
+          setExpiresAt(0);
+          setAuthorizationError('Owner authorization expired. Authorize again to request evidence.');
+          return;
+        }
+        aggregate=data.lookback?mergeLookbackBatch(aggregate,data):aggregate
+          ?{...aggregate,error:data.error,continuation:!auto&&data.error==='lookback_rate_limit'?aggregate.continuation:null}
+          :data;
+        const next=auto&&!data.error&&data.continuation&&batch+1<batches;
+        if(next&&!/^\d+$/.test(String(data.quota?.remaining??''))){
+          aggregate={...aggregate,continuation:null,lookback:{...aggregate.lookback,stopped:'provider_quota_unverified'}};
+        }
+        const visible=aggregate;
+        setResults(current=>({...current,[source]:visible}));
+        if(!next||!aggregate.continuation||Number(data.quota.remaining)<=0)return;
+        body.continuation=data.continuation;
+        await new Promise(resolve=>setTimeout(resolve,2100));
       }
-      setResults(current=>({...current,[source]:data.lookback?
-        mergeLookbackBatch(older?current.sales:null,data):
-        older?{...current.sales,error:data.error,continuation:data.error==='lookback_rate_limit'?current.sales.continuation:null}:data}));
     } catch {
       if (request.current===controller && expiresAt>Date.now()) {
         const error=source==='catalog'?(controller.signal.aborted?'catalog_timeout':'catalog_unavailable'):
           controller.signal.aborted?(source==='sales'?'provider_timeout':'ebay_timeout'):
           source==='sales'?'provider_unavailable':'ebay_unavailable';
-        setResults(current=>({...current,[source]:older?{...current.sales,error,continuation:null}:{error}}));
+        setResults(current=>({...current,[source]:aggregate?{...aggregate,error,continuation:null}:{error}}));
       }
     } finally {
       if (request.current===controller) {request.current=null;setBusy(null);}
@@ -223,14 +239,15 @@ export default function MarketDashboard({report,reportId,token,today,name,compar
           <p>{source==='active'?'Current asking prices.':lookback?'Provider-reported sales in batches across up to 30 UTC dates.':'Provider-reported sales from the latest three UTC dates.'}</p>
           {availability?.[source]?<p role="status">{availabilityLabels[availability[source]]}</p>:!canRequest?<p>Open a saved report while signed in to request market evidence.</p>:
             !expiresAt?<button type="button" disabled={!!busy} onClick={authorize}>Authorize Preview owner</button>:
-            <button type="submit" name="marketSource" value={source==='sales'&&lookback&&results.sales?.continuation?'older':source} disabled={!!busy}>
-              {source==='active'?'Request eBay listings':lookback&&results.sales?.continuation?'Load older sales':'Request recent sales'}
+            <button type="submit" name="marketSource" value={source==='sales'&&lookback&&!automaticLookback&&results.sales?.continuation?'older':source} disabled={!!busy}>
+              {source==='active'?'Request eBay listings':lookback&&!automaticLookback&&results.sales?.continuation?'Load older sales':'Request recent sales'}
             </button>}
           {source==='active'?<ActiveListings result={results.active} pending={busy==='active'} embedded/>:
             <RecentSales result={results.sales} message={results.sales?.error?labels[results.sales.error]||labels.provider_unavailable:''} unified embedded/>}
           {source==='sales'&&comparableEvidence&&!results.sales?.comparableEvidence&&<p>Qualification checks run when recent sales are requested. Active listings are excluded.</p>}
           {results[source]?.identityEvidence?.status==='conflict'&&<p role="status">{results[source].identityEvidence.nextAction}</p>}
-          {busy==='sales'&&source==='sales'&&<p role="status">Searching recent sales…</p>}
+          {busy==='sales'&&source==='sales'&&<p role="status">Searching recent sales… {results.sales?.lookback?
+            `${results.sales.lookback.requestsAttempted} of ${results.sales.lookback.windows.length} windows attempted.`:''}</p>}
           {results.sales?.candidates?.length===0&&results.sales?.rejected?.length===0&&(!results.sales.lookback||results.sales.lookback.earliestChecked)&&source==='sales'&&<p>No recent records returned.</p>}
         </div>}
       </details>)}
@@ -250,6 +267,9 @@ export default function MarketDashboard({report,reportId,token,today,name,compar
         <div className="market-dashboard-body" style={controls}>
           <MarketIdentityFields review={review} name={name}/>
           {reviewNotice&&<p role="status">{reviewNotice}</p>}
+          {automaticLookback&&<label style={fields}>Recent Sales lookback<select name="lookbackDays" defaultValue="7">
+            {[7,14,30].map(days=><option key={days} value={days}>{days} UTC days</option>)}
+          </select></label>}
           <label style={fields}>Cohort<select name="cohort">{SALES_COHORTS.map(group=><option key={group}>{group}</option>)}</select></label>
         </div>
       </details>}

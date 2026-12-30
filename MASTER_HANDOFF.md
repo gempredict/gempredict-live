@@ -99,3 +99,9 @@ The MI1 homepage hid the whole dashboard if the Free Sales flag or the diagnosti
 Chromium opened a synthetic historical saved report with ready and missing-key server states. Both branches rendered eBay and Recent Sales and Raw/PSA 8/9/10, with the missing-key reason visible where applicable and zero calls to Predict or marketplace routes.
 
 On Vercel, keep `GEMPREDICT_CARD_API_FREE_PILOT_ENABLED=true` and the existing Sensitive `THE_CARD_API_KEY` scoped to Preview and `feature/gemini-capture-pilot-cp2` only. Preserve existing Preview Scan Diagnostics enablement and its owner/signing bindings. Verify the authentication challenge on the new immutable deployment, sign into the Library, open the saved report and inspect readiness. Rebuild the same commit after a Preview environment change. Do not run a sales request as part of configuration verification.
+
+Vercel GitHub deployment `8949677309` reports success for Preview commit `3a63f2a3b693e85e20822ff9808e01bc5699ae9f`. The workspace proxy blocked direct inspection before reaching Vercel. Protection and the effective Free Sales configuration for this immutable URL are pending owner-side confirmation. No configuration changes or provider requests were made. [MI2.1 immutable Preview](https://gempredict-live-nmvl2mvah-gempredicts-projects.vercel.app)
+
+### MI3 precision and automatic lookback
+
+The owner confirmed MI2.1 connectivity. MI3 is local on the capture pilot. Saved-card fixtures cover Kevin McGonigle, Meowth and Mega Lopunny ex. The four historical empty McGonigle windows lack retained provider receipts. Outbound filters and per-window outcomes are now available for review. The existing matching, spending and grading safeguards remain authoritative. No new generation, live marketplace request or deployment occurred. [MI3 results and limits](docs/mi3-market-search.md)

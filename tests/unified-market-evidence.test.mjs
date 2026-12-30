@@ -483,3 +483,78 @@ test('MI1 can propose a pinned set for an existing report without rewriting evid
  report.imageAnalysis.identityReadings[2].text='PFL';
  assert.equal(extractScanSalesIdentity(report).catalogProposal,undefined);
 });
+
+const mi3Env={...env,VERCEL_GIT_COMMIT_REF:'feature/gemini-capture-pilot-cp2'};
+const mi3Headers={...headers};
+mi3Headers.cookie=authorizeDiagnosticOwner({method:'POST',headers:mi3Headers},mi3Env.GEMPREDICT_SCAN_DIAGNOSTICS_OWNER_KEY,mi3Env,now).split(';')[0];
+const mi3Saved=[
+ {category:'sports',subject:'Kevin McGonigle',year:'2025',brandSet:'Bowman Chrome Prospects',cardNumber:'BCP-79',parallel:'Reptilian Refractor'},
+ {category:'pokemon',subject:'Meowth',year:'2025',brandSet:'Phantasmal Flames',cardNumber:'106/094',parallel:'Illustration rare'},
+ {category:'pokemon',subject:'Mega Lopunny ex',year:'2025',brandSet:'Phantasmal Flames',cardNumber:'128/094',parallel:'SIR'},
+];
+const mi3LoadSaved=card=>async()=>({report:{payload:{canonicalCard:card,identityV2:{category:card.category}}}});
+
+test('MI3 eBay tries exact identity first and bounds fallback without promoting wrong grade or parallel',async()=>{
+ for(const card of mi3Saved){
+  const queries=[];
+  const handler=createActiveMarketHandler({...opts,env:mi3Env,loadSaved:mi3LoadSaved(card),fetchImpl:async url=>{
+   const address=new URL(url);
+   if(address.pathname.endsWith('/token'))return Response.json({access_token:'synthetic-token'});
+   queries.push(address.searchParams);
+   const prefix=`${card.year} ${card.brandSet} ${card.subject} #${card.cardNumber}`;
+   return Response.json({itemSummaries:[browseItem(prefix+' '+(queries.length===1?'Gold Refractor PSA 9':
+    card.parallel==='SIR'?'Special Illustration Rare PSA 10':card.parallel+' PSA 10'),queries.length)]});
+  }});
+  const result=await request(handler,{...input,cohort:'PSA 10'},{headers:mi3Headers});
+  assert.equal(result.code,200);
+  assert.equal(queries.length,2);
+  assert.equal(queries[0].get('q'),`${card.subject} ${card.year} ${card.cardNumber} ${card.brandSet} ${card.parallel==='SIR'?'Special Illustration Rare':card.parallel} PSA 10`);
+  assert.equal(queries[0].get('limit'),'12');
+  assert.equal(queries[1].get('limit'),'19');
+  assert.equal(queries[1].get('q'),`${card.subject} ${card.year} ${card.cardNumber} PSA 10`);
+  assert.equal(result.body.rows[0].identityMatch.gradeEvidence.status,'mismatch');
+  assert.equal(result.body.rows[1].identityMatch.gradeEvidence.status,'matched');
+  assert.ok(result.body.rows[1].identityMatch.matched.includes('parallel'));
+  assert.equal(result.body.retrievedCount,2);
+  const html=await renderMarketEvidence(result.body,{});
+  assert.ok(html.indexOf('Possible matches')<html.indexOf('Rejected listing diagnostics'));
+ }
+});
+
+test('MI3 Card API exposes actual filters, checks selected dates and binds continuation to lookback',async()=>{
+ for(const [index,card] of mi3Saved.entries()){
+  const days=[7,14,30][index];
+  const cohort=['PSA 10','Raw','PSA 9'][index];
+  const queries=[];
+  let time=now;
+  const handler=createCardApiPilotHandler({...opts,env:mi3Env,clock:()=>time,loadSaved:mi3LoadSaved(card),fetchImpl:async(url,options)=>{
+   queries.push(url.searchParams);
+   assert.equal(options.cache,'no-store');
+   assert.equal(url.pathname,'/api/v1/market/sales');
+   return pack([]);
+  }});
+  const body={...input,cohort,lookbackDays:days};
+  let result=await request(handler,body,{headers:mi3Headers});
+  assert.equal(result.code,200);
+  assert.equal(result.body.lookback.windows.length,Math.ceil(days/3));
+  assert.equal(result.body.lookback.windows[0].providerStatus,200);
+  assert.equal(result.body.lookback.windows[0].reportedTotal,0);
+  assert.equal(result.body.outbound.q,`${card.subject} ${card.year} ${card.cardNumber}`);
+  assert.equal(queries[0].get('grader'),cohort==='Raw'?null:'PSA');
+  assert.equal(queries[0].get('grade'),cohort==='Raw'?null:cohort.slice(4));
+  assert.equal(queries[0].get('graded'),cohort==='Raw'?'false':'true');
+  assert.equal(queries[0].get('limit'),'20');
+  const switched=await request(handler,{...body,lookbackDays:days===7?14:7,continuation:result.body.continuation},{headers:mi3Headers});
+  assert.equal(switched.body.error,'invalid_sales_continuation');
+  while(result.body.continuation){
+   time+=2100;
+   result=await request(handler,{...body,continuation:result.body.continuation},{headers:mi3Headers});
+   assert.equal(result.code,200);
+  }
+  assert.equal(queries.length,Math.ceil(days/3));
+  assert.equal(result.body.lookback.complete,true);
+  assert.equal(result.body.qualifiedCount,0);
+  assert.equal(result.body.lookback.recordsRetrieved,0);
+  assert.equal(result.body.lookback.requestedFrom,new Date(now-(days-1)*86400000).toISOString().slice(0,10));
+ }
+});

@@ -2,6 +2,7 @@ import { scanSalesFields } from '../../lib/scanToSalesIdentity.mjs';
 import { providerFinalPrice, summarizeRecentSales } from '../../lib/marketEvidenceSummary.mjs';
 
 export const labels = {
+  provider_quota_unverified:'Sales quota could not be verified. Remaining windows were left unsearched.',
   lookback_rate_limit:'Lookback request limit reached. Wait before submitting another request.',
   invalid_sales_continuation:'This lookback continuation is invalid or expired. Start a new search.',
 
@@ -99,25 +100,34 @@ function Row({row,rejected,unified,cohort}) {
   </li>;
 }
 export function ActiveListings({result,pending,embedded=false}) {
+  const rows=result?.rows??[];
+  const exact=rows.filter(row=>row.identityMatch.status==='exact_listing_evidence');
+  const possible=rows.filter(row=>row.identityMatch.status==='plausible_unverified');
+  const rejected=rows.filter(row=>row.identityMatch.status==='mismatch');
+  const listing=row=><li key={row.title+':'+(row.link??'')+':'+rows.indexOf(row)} style={rowStyle}>
+    <strong>{row.title}</strong>
+    <p>{row.ask?`Asking price: ${row.ask.currency} ${row.ask.amount}`:'Fixed asking price unavailable'}</p>
+    <IdentityEvidence evidence={row.identityMatch} cohort={result.cohort}/>
+    {row.exclusions.length>0&&<p>{row.exclusions.join(', ')}</p>}
+    {row.link&&<p><a href={row.link} target="_blank" rel="noopener noreferrer">Open eBay listing</a></p>}
+  </li>;
   return <section className="market-section" aria-label="Active Listings — eBay">
     {!embedded&&<h2>Active Listings — eBay</h2>}
     <p>Current asking prices. Listing titles and seller claims are discovery evidence only.</p>
     {pending&&<p role="status">Searching eBay…</p>}
     {result?.error&&<p role="alert">{labels[result.error]||labels.ebay_unavailable}</p>}
     {result?.rows&&<>
-      <Counters values={[[`Active · ${result.cohort}`,result.rows.length],
-        ['Possible matches',result.rows.filter(row=>row.identityMatch.status!=='mismatch').length],
-        ['Mismatches',result.rows.filter(row=>row.identityMatch.status==='mismatch').length]]}/>
-      {result.rows.length===0&&<p>No active records returned.</p>}
+      <Counters values={[[`Retrieved · ${result.cohort}`,result.retrievedCount??rows.length],
+        ['Exact listing evidence',exact.length],['Possible matches',possible.length],['Mismatches',rejected.length]]}/>
+      <p>Explicit {result.cohort} listing evidence: {rows.filter(row=>row.identityMatch.gradeEvidence?.status==='matched').length}. Grade claims are seller-reported.</p>
+      {!rows.length&&<p>No active records returned.</p>}
       {!!(result.duplicateCount||result.conflictingDuplicateCount)&&<p>Duplicate rows removed: {result.duplicateCount}.
         Conflicting duplicate rows withheld: {result.conflictingDuplicateCount}.</p>}
-      <ul>{result.rows.map((row,index)=><li key={index} style={rowStyle}>
-        <strong>{row.title}</strong>
-        <p>{row.ask?`Asking price: ${row.ask.currency} ${row.ask.amount}`:'Fixed asking price unavailable'}</p>
-        <IdentityEvidence evidence={row.identityMatch} cohort={result.cohort}/>
-        {row.exclusions.length>0&&<p>{row.exclusions.join(', ')}</p>}
-        {row.link&&<p><a href={row.link} target="_blank" rel="noopener noreferrer">Open eBay listing</a></p>}
-      </li>)}</ul>
+      {!!exact.length&&<><h4>Exact listing evidence</h4><ul>{exact.map(listing)}</ul></>}
+      {!!possible.length&&<><h4>Possible matches</h4><ul>{possible.map(listing)}</ul></>}
+      {!!rejected.length&&<details><summary>Rejected listing diagnostics ({rejected.length})</summary><ul>{rejected.map(listing)}</ul></details>}
+      {!!result.searches?.length&&<details><summary>Search diagnostics</summary><ul>{result.searches.map((search,index)=>
+        <li key={index}>{search.query} · {search.retrieved} retrieved{search.error?` · ${labels[search.error]||'Search unavailable'}`:''}</li>)}</ul></details>}
     </>}
   </section>;
 }
@@ -159,7 +169,7 @@ function ComparableQualification({evidence}) {
     </details>
   </section>;
 }
-function LookbackCoverage({coverage,quotaDelta}) {
+function LookbackCoverage({coverage,quotaDelta,outbound}) {
   if(!coverage)return null;
   return <section aria-label="Historical sales coverage">
     <h3>{coverage.complete?'Complete requested coverage':'Partial requested coverage'}</h3>
@@ -169,9 +179,12 @@ function LookbackCoverage({coverage,quotaDelta}) {
     {coverage.stopped&&<p role="status">Search stopped. {labels[coverage.stopped]||'Remaining windows were not requested.'}</p>}
     {quotaDelta!==null&&quotaDelta!==undefined&&<p>Observed quota decrease during this batch: {quotaDelta}.</p>}
     <details><summary>Date windows</summary>
+      {outbound&&<p>Outbound filters · {outbound.q} · {outbound.category} · {outbound.graded?
+       `${outbound.grader} ${outbound.grade}`:'Raw'} · page {outbound.page} · {outbound.limit} rows per window · newest first.</p>}
       <p>Requested {coverage.requestedFrom} through {coverage.requestedTo} (UTC).</p>
       <ul>{coverage.windows.map(window=><li key={window.dateFrom}>
-        {window.dateFrom} to {window.dateTo}: {window.status}{window.reason?' · '+(labels[window.reason]||window.reason):''}{window.truncated?' · results may be truncated':''}
+        {window.dateFrom} to {window.dateTo}: {window.status}{window.providerStatus?` · HTTP ${window.providerStatus}`:''}
+        {Number.isInteger(window.reportedTotal)?` · ${window.reportedTotal} provider-reported rows`:''}{window.reason?' · '+(labels[window.reason]||window.reason):''}{window.truncated?' · results may be truncated':''}
       </li>)}</ul>
     </details>
   </section>;
@@ -194,7 +207,7 @@ export function RecentSales({result,message,unified,clear,embedded=false}) {
       {result?.quota&&Object.values(result.quota).some(value=>value!==null)&&
         <p>Sales quota remaining: {result.quota.remaining??'unknown'} of {result.quota.limit??'unknown'}. Reset: {result.quota.reset??'unknown'}.</p>}
       {result?.candidates&&<>
-        <LookbackCoverage coverage={result.lookback} quotaDelta={result.quotaDelta}/>
+        <LookbackCoverage coverage={result.lookback} quotaDelta={result.quotaDelta} outbound={result.outbound}/>
         {result.query&&<details><summary>Search details</summary><p>Title query: {result.query}. Each record is compared with the reviewed identity.</p></details>}
         {unified&&<SalesSummary result={result}/>}
         <ComparableQualification evidence={result.comparableEvidence}/>

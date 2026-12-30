@@ -127,3 +127,7 @@ MI1 covers saved identity, naming evidence and exclusion diagnosis. MI2 covers a
 ### MI2.1 marketplace activation and visibility
 
 The capture pilot keeps its saved-report marketplace dashboard visible when a feature is unavailable. The sections explain Preview diagnostics, branch opt-in, provider configuration or saved-report identity issues. Chromium verified the saved-report rendering path and cohort selector with synthetic data and no provider requests. Live activation requires the existing branch-scoped Free Sales bindings and owner authorization. Current account attribution and effective Vercel settings still require an authenticated check.
+
+### MI3 market search precision
+
+The offline pilot supports exact-first eBay discovery, audited fallback and bounded automatic Card API windows for saved reports. CTO review precedes deployment and separately authorized live acceptance. Qualified transactions and approved rights remain prerequisites for valuation. [MI3 design and acceptance](docs/mi3-market-search.md)
