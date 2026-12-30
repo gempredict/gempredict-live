@@ -127,3 +127,7 @@ MI3.1 sold-price retrieval was owner-accepted. MI4 is local for CTO review and r
 ### MI4.1 operating policy
 
 No new paid subscriptions or recurring expenses until the owner validates GemPredict’s commercial potential. Use saved reports and their in-report manual PSA scenarios, open the separate synthetic worksheet when needed, and keep permitted Free Sales research temporary and owner-only. The TypeScript SDK is a contract reference. MCP and exact-ID calls are deferred pending verified scope, quota and rights. Future commercial activation remains optional for development and requires separate approval. [Research, workflow and activation gates](docs/mi4-integrated-valuation.md#mi41-no-cost-workflow)
+
+### MI4.2 handoff
+
+Prepare one protected Preview release containing MI4, MI4.1 and MI4.2 after CTO approval. Reopen McGonigle, Meowth and Mega Lopunny ex reports, inspect evidence separation and verify the manual and synthetic scenario paths. Keep existing branch-scoped authorization and observe the zero-new-recurring-expense policy. Obtain separate authorization for live marketplace calls. [Workflow, API boundaries and acceptance steps](docs/mi4-integrated-valuation.md#mi42-unified-marketplace-acceptance)

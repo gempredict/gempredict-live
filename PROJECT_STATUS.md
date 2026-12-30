@@ -166,3 +166,7 @@ MI2.1 connectivity was owner-confirmed. MI3 adds bounded exact-first eBay discov
 ## MI4 offline integration
 
 The CTO accepted MI3.1 price retrieval. The owner reported 17 sales, 14 provider-reported amounts, three unknown amounts, 14 possible matches, ten attempted requests and an observed quota decrease of four. MI4 adds exact-printing conflict checks, descriptive cohort summaries and the independently settled live import gate for the existing break-even calculator. Live valuation remains unavailable. [Accepted workflow and launch requirements](docs/mi4-integrated-valuation.md)
+
+### MI4.2 offline release candidate
+
+CTO accepted MI4.1 at `312b943678fee6fd2f9767583b9bccc6e0b81b2e`. MI4.2 adds filtered Browse discovery, stricter shared collector-number evidence and separate fixed asking-price summaries. The consolidated MI4–MI4.2 candidate awaits CTO approval. Live Browse filter behavior and protected Preview acceptance are outstanding. [Release evidence and acceptance](docs/mi4-integrated-valuation.md#mi42-unified-marketplace-acceptance)

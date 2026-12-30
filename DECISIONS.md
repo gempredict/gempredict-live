@@ -70,3 +70,7 @@ MI1 distinguishes reviewed catalog suggestions from physical verification. Saved
 ## MI4 evidence and assumptions
 
 Seller title and grade evidence can organize research but cannot qualify a comparable. Explicit competing McGonigle printings remain conflicts. Cohort medians and averages describe only eligible, compatible transactions. Live calculator imports require compatible independently settled samples and explicit user action. Imported medians remain editable assumptions. Manual scenarios never imply a professional grade, probability or submission recommendation. [MI4 evidence policy](docs/mi4-integrated-valuation.md)
+
+### MI4.2 marketplace boundaries
+
+Retain Browse for active eBay listings and The Card API for owner-only recent sales research. Marketplace Insights requires restricted access and is outside the approved plan. Share the strict post-retrieval identity matcher across the saved-card routes. Search filters narrow discovery and carry no independent evidence weight. Keep asking prices separate from completed-sale prices and require independently qualified, properly licensed evidence before importing live market prices.

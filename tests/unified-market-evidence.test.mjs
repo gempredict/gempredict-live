@@ -510,6 +510,13 @@ test('MI3 eBay tries exact identity first and bounds fallback without promoting 
   assert.equal(queries.length,2);
   assert.equal(queries[0].get('q'),`${card.subject} ${card.year} ${card.cardNumber} ${card.brandSet} ${card.parallel==='SIR'?'Special Illustration Rare':card.parallel} PSA 10`);
   assert.equal(queries[0].get('limit'),'12');
+  const category=card.category==='pokemon'?'183454':'261328';
+  assert.equal(queries[0].get('category_ids'),category);
+  assert.equal(queries[0].get('filter'),'conditionIds:{2750}');
+  assert.equal(queries[0].get('aspect_filter'),card.category==='pokemon'?`categoryId:${category},Game:{Pokémon TCG}`:null);
+  assert.equal(queries[1].get('filter'),null);
+  assert.equal(queries[1].get('aspect_filter'),null);
+
   assert.equal(queries[1].get('limit'),'19');
   assert.equal(queries[1].get('q'),`${card.subject} ${card.year} ${card.cardNumber} PSA 10`);
   assert.equal(result.body.rows[0].identityMatch.gradeEvidence.status,'mismatch');
@@ -618,5 +625,40 @@ test('MI4 separates strong research matches from uncertain Reptilian titles and 
   assert.equal(mismatch.status,'mismatch');
   assert.ok(mismatch.mismatches.includes('parallel'));
   assert.equal(mismatch.strongTitle,undefined);
+ }
+});
+
+test('MI4.2 both saved-card searches screen unmarked collector IDs and keep Free Sales out of valuation',async()=>{
+ for (const card of mi3Saved) {
+  const prefix=`${card.year} ${card.brandSet} ${card.subject} `;
+  const parallel=card.parallel==='SIR'?'Special Illustration Rare':card.parallel;
+  const right=`${prefix}${card.cardNumber} ${parallel} PSA 10`;
+  const wrong=right.replace(card.cardNumber,card.category==='sports'?'BCP-78':'127/094');
+  const seen=[];
+  const active=createActiveMarketHandler({...opts,env:mi3Env,loadSaved:mi3LoadSaved(card),fetchImpl:async url=>{
+   const address=new URL(url);
+   if(address.pathname.endsWith('/token'))return Response.json({access_token:'synthetic-token'});
+   seen.push(address.searchParams);
+   return Response.json({itemSummaries:[right,wrong].map(browseItem)});
+  }});
+  const activeResult=await request(active,{...input,cohort:'PSA 10'},{headers:mi3Headers});
+  assert.equal(activeResult.code,200);
+  assert.equal(seen.length,1);
+  assert.equal(activeResult.body.rows[0].identityMatch.strongTitle,true);
+  assert.ok(activeResult.body.rows[1].identityMatch.mismatches.includes('card_number'));
+  const sold=createCardApiPilotHandler({...opts,env:mi3Env,loadSaved:mi3LoadSaved(card),fetchImpl:async url=>url.searchParams.get('date_to')!=='2026-11-23'?pack([]):pack([right,wrong].map((title,index)=>({
+   ...saleFixture,id:'mi42-synthetic-'+index,title,year:2025,category:card.category==='sports'?'sports':'tcg',
+   manufacturer:null,card_set:card.brandSet,card_number:card.cardNumber,
+   player:card.subject,grader:'PSA',grade:'10',price:120,price_confirmed:true,
+   listing_type:'fixed_price',sale_type:'list_price',
+  })))});
+  const soldResult=await request(sold,{...input,cohort:'PSA 10',lookbackDays:7},{headers:mi3Headers});
+  assert.equal(soldResult.code,200);
+  assert.ok(soldResult.body.candidates.some(row=>row.identityMatch.strongTitle),JSON.stringify({card:card.subject,rejected:soldResult.body.rejected,candidates:soldResult.body.candidates}));
+  assert.ok(soldResult.body.rejected.some(row=>row.reasons.includes('identity_card_number_mismatch')));
+  assert.equal(soldResult.body.comparableEvidence.counts.qualified,0);
+  const html=await renderMarketEvidence(activeResult.body,soldResult.body);
+  assert.match(html,/Fixed asking prices among stronger matches/);
+  assert.match(html,/Provider-reported final price/);
  }
 });

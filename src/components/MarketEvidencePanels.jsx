@@ -113,12 +113,19 @@ export function ActiveListings({result,pending,embedded=false}) {
     (row.identityMatch.status==='exact_listing_evidence'||row.identityMatch.strongTitle));
   const possible=rows.filter(row=>row.identityMatch.status==='plausible_unverified'&&!row.identityMatch.strongTitle);
   const rejected=rows.filter(row=>row.identityMatch.status==='mismatch');
+  const askingRanges=new Map();
+  for (const {ask} of exact) {
+    if (!ask) continue;
+    const amount=Number(ask.amount);
+    const range=askingRanges.get(ask.currency)??{low:amount,high:amount,count:0};
+    askingRanges.set(ask.currency,{low:Math.min(range.low,amount),high:Math.max(range.high,amount),count:range.count+1});
+  }
   const listing=row=><li key={row.title+':'+(row.link??'')+':'+rows.indexOf(row)} style={rowStyle}>
     <strong>{row.title}</strong>
-    <p>{row.ask?`Asking price: ${row.ask.currency} ${row.ask.amount}`:'Fixed asking price unavailable'}</p>
+    {row.identityMatch.status!=='mismatch'&&<p>{row.ask?`Asking price: ${row.ask.currency} ${row.ask.amount}`:'Fixed asking price unavailable'}</p>}
     <IdentityEvidence evidence={row.identityMatch} cohort={result.cohort}/>
     {row.exclusions.length>0&&<p>{row.exclusions.join(', ')}</p>}
-    {row.link&&<p><a href={row.link} target="_blank" rel="noopener noreferrer">Open eBay listing</a></p>}
+    {row.identityMatch.status!=='mismatch'&&row.link&&<p><a href={row.link} target="_blank" rel="noopener noreferrer">Open eBay listing</a></p>}
   </li>;
   return <section className="market-section" aria-label="Active Listings — eBay">
     {!embedded&&<h2>Active Listings — eBay</h2>}
@@ -128,7 +135,10 @@ export function ActiveListings({result,pending,embedded=false}) {
     {result?.rows&&<>
       <Counters values={[[`Retrieved · ${result.cohort}`,result.retrievedCount??rows.length],
         ['Strong title or exact listing evidence',exact.length],['Possible matches',possible.length],['Mismatches',rejected.length]]}/>
-      <p>Explicit {result.cohort} listing evidence: {rows.filter(row=>row.identityMatch.gradeEvidence?.status==='matched').length}. Grade claims are seller-reported.</p>
+      <p>Explicit {result.cohort} listing evidence: {rows.filter(row=>row.identityMatch.status!=='mismatch'&&row.identityMatch.gradeEvidence?.status==='matched').length}. Grade claims are seller-reported.</p>
+      {[...askingRanges].map(([currency,{low,high,count}])=><p key={currency}>
+        Fixed asking prices among stronger matches: {currency} {low.toFixed(2)}{low!==high?`–${high.toFixed(2)}`:''} ({count}).
+      </p>)}
       {!rows.length&&<p>No active records returned.</p>}
       {!!(result.duplicateCount||result.conflictingDuplicateCount)&&<p>Duplicate rows removed: {result.duplicateCount}.
         Conflicting duplicate rows withheld: {result.conflictingDuplicateCount}.</p>}

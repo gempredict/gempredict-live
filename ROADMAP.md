@@ -145,3 +145,7 @@ The offline pilot joins reviewed identity, existing condition and preliminary gr
 ### MI4.1 no-cost market workflow
 
 The owner has deferred new paid subscriptions and recurring expenses until GemPredict’s commercial potential is validated. Continue with permitted, ephemeral owner research, explicitly labeled synthetic valuations and manual market assumptions. Keep the current REST adapters. Review exact-ID lookup and commercial activation only after contract, entitlement and rights verification and a separate owner decision. [MI4.1 workflow and provider findings](docs/mi4-integrated-valuation.md#mi41-no-cost-workflow)
+
+### MI4.2 unified marketplace matching
+
+MI4, MI4.1 and MI4.2 form one candidate for protected pilot Preview review. Browse discovery is more specific, and both feeds share strengthened saved-card identity checks. Manual economics and synthetic valuation remain available within the zero-new-recurring-expense policy. [Consolidated acceptance plan](docs/mi4-integrated-valuation.md#mi42-unified-marketplace-acceptance)
