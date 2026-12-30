@@ -65,5 +65,55 @@
       "previousAt": "2026-09-16T22:45:22Z",
       "correctedAt": "2026-09-20T08:47:23Z"
     }
+  },
+  {
+    "id": "me02-106",
+    "repository": "tcgdex/cards-database",
+    "revision": "a8fe5736aef9bd6be2436e3be730109030f4c6e2",
+    "cardPath": "data/Mega Evolution/Phantasmal Flames/106.ts",
+    "cardBlob": "214d55e0fb2af1995c72165e15e0d15a238a7d83",
+    "setPath": "data/Mega Evolution/Phantasmal Flames.ts",
+    "setBlob": "7a86ed95617f9f8e3964d98d9f8bc1044c52b6dd",
+    "setId": "me02",
+    "setName": "Phantasmal Flames",
+    "setCode": "PFL",
+    "cardNumber": "106/94",
+    "year": "2025",
+    "releaseDate": "2025-11-14",
+    "language": "en",
+    "subject": "Meowth",
+    "rarity": "Illustration rare",
+    "regulationMark": "H",
+    "printings": [
+      {
+        "finish": "holo",
+        "stamps": []
+      }
+    ]
+  },
+  {
+    "id": "me02-128",
+    "repository": "tcgdex/cards-database",
+    "revision": "a8fe5736aef9bd6be2436e3be730109030f4c6e2",
+    "cardPath": "data/Mega Evolution/Phantasmal Flames/128.ts",
+    "cardBlob": "2a6d59ccc5f87b58fcf7bc592320b7e83c4b9524",
+    "setPath": "data/Mega Evolution/Phantasmal Flames.ts",
+    "setBlob": "7a86ed95617f9f8e3964d98d9f8bc1044c52b6dd",
+    "setId": "me02",
+    "setName": "Phantasmal Flames",
+    "setCode": "PFL",
+    "cardNumber": "128/94",
+    "year": "2025",
+    "releaseDate": "2025-11-14",
+    "language": "en",
+    "subject": "Mega Lopunny ex",
+    "rarity": "Special illustration rare",
+    "regulationMark": "I",
+    "printings": [
+      {
+        "finish": "holo",
+        "stamps": []
+      }
+    ]
   }
 ]

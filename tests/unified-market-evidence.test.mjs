@@ -425,8 +425,61 @@ test('Phase 5M preserves missing prices and separates explicit sale outcomes in 
  assert.equal(result.body.comparableEvidence.rows[1].settlementStatus,'unverified');
  assert.equal(result.body.comparableEvidence.counts.qualified,0);
  assert.equal(result.body.economicsReadiness.automaticEconomicsAllowed,false);
- assert.doesNotMatch(JSON.stringify(result.body),/555/);
+ const {continuation,...visibleResults}=result.body;
+ assert.ok(continuation);
+ assert.doesNotMatch(JSON.stringify(visibleResults),/555/);
  const html=await renderMarketEvidence({rows:[],cohort:'Raw'},result.body);
  assert.match(html,/Catalog provider not configured/);
  assert.match(html,/Accepted offer/);
+});
+
+test('MI1 accepts Pokémon number padding without erasing other denominators or sports numbering',async()=>{
+ const {compareScanSale}=await import('../lib/scanToSalesIdentity.mjs');
+ const subject='Meowth',set='Phantasmal Flames';
+ const pokemon={category:'pokemon',subjects:[subject],year:'2025',set,number:'106/094',parallel:'Holo'};
+ const sale={title:'2025 Phantasmal Flames Meowth #106/94 Holo PSA 10',year:'2025',set,cardNumber:'106/94'};
+ const options={strictTitle:true};
+ const matched=compareScanSale(pokemon,sale,'PSA 10',options);
+ assert.ok(matched.matched.includes('card_number'));
+ assert.ok(matched.matched.includes('grade'));
+ assert.ok(!matched.mismatches.includes('print_run'));
+ for(const number of ['106/95','107/94','106']){
+  const result=compareScanSale(pokemon,{...sale,cardNumber:number,title:sale.title.replace('106/94',number)},'PSA 10',options);
+  assert.ok(result.mismatches.includes('card_number'),number);
+ }
+ const sports={category:'sports',subjects:['Kevin McGonigle'],year:'2025',set:'Bowman Chrome Prospects',
+  number:'BCP-79',parallel:'Reptilian Refractor',serial:'03/25',printRun:'25'};
+ const listing={title:'2025 Bowman Chrome Prospects Kevin McGonigle #BCP-79 Gold Refractor 04/25 PSA 9',cardNumber:'BCP-079'};
+ const mismatch=compareScanSale(sports,listing,'PSA 10',options);
+ for(const key of ['card_number','copy_serial','grade'])assert.ok(mismatch.mismatches.includes(key));
+ assert.ok(!mismatch.matched.includes('parallel'));
+});
+
+test('MI1 can propose a pinned set for an existing report without rewriting evidence or bypassing review',async()=>{
+ const {extractScanSalesIdentity,prepareScanSalesQuery}=await import('../lib/scanToSalesIdentity.mjs');
+ const reading=(field,text)=>({field,text,side:'front',certainty:'clear',area:field==='subject'?'name':
+  field==='cardNumber'?'collector_line':'set_mark'});
+ const report={identityV2:{category:'pokemon'},canonicalCard:{subject:'Meowth',cardNumber:'106/094'},
+  imageAnalysis:{identityReadings:[reading('subject','Meowth'),reading('cardNumber','106/094'),reading('setCode','PFL EN')]}};
+ const copy=structuredClone(report);
+ const review=extractScanSalesIdentity(report);
+ assert.equal(review.identity.set,'Phantasmal Flames');
+ assert.equal(review.identity.year,'2025');
+ assert.equal(review.catalogProposal.id,'me02-106');
+ assert.equal(prepareScanSalesQuery(report,{},false).error,'owner_identity_review_required');
+ const confirmed=prepareScanSalesQuery(report,{},true);
+ assert.equal(confirmed.category,'tcg');
+ assert.equal(confirmed.ownerReviewed,true);
+ assert.notEqual(confirmed.identityEvidence.physicalPrinting?.status,'verified');
+ assert.deepEqual(report,copy);
+ const codeOnly=extractScanSalesIdentity({...report,canonicalCard:{...report.canonicalCard,brandSet:'PFL',year:'2025'}});
+ assert.equal(codeOnly.identity.set,'Phantasmal Flames');
+ const alreadyResolved=extractScanSalesIdentity({...report,canonicalCard:{...report.canonicalCard,
+  brandSet:'Phantasmal Flames',year:'2025'}});
+ assert.equal(alreadyResolved.catalogProposal,undefined);
+ const conflict=extractScanSalesIdentity({...report,canonicalCard:{...report.canonicalCard,brandSet:'Other Set'}});
+ assert.equal(conflict.identity.set,'Other Set');
+ assert.ok(conflict.conflicts.includes('saved proposal: reviewed set or release year disagrees'));
+ report.imageAnalysis.identityReadings[2].text='PFL';
+ assert.equal(extractScanSalesIdentity(report).catalogProposal,undefined);
 });

@@ -154,3 +154,7 @@ Implemented a disabled-by-default owner Preview prototype with printed-design cl
 ## HC1 publication and GR4 offline development
 
 Vercel reports successful isolated Preview deployment of HC1 commit `0af80fdad7a66fe34eae9a38ca3b085f8043ab94`. The workspace proxy returned HTTP 403 before reaching Vercel, so the signed-out challenge and branch-only feature binding could not be verified. [Immutable Preview](https://gempredict-live-8fpfrkozz-gempredicts-projects.vercel.app). GR4 is a separate local research branch, with experimental qualitative defect grouping and synthetic 1–10 examples. It has no runtime integration or calibrated grade rules. [GR4 framework](docs/gr4-defect-impact.md)
+
+## MI1 market identity and comparable-sales review
+
+MI1 adds verified Phantasmal Flames catalog references, a saved-report review suggestion, and narrow Pokémon collector-number padding equivalence. The owner-reported Kevin McGonigle rejections and Pokémon live routing reasons await retained redacted evidence. No verified real sale cohort is available for these three reports. [MI1 findings](docs/mi1-market-identity.md)

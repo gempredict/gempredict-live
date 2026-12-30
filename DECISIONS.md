@@ -64,3 +64,5 @@ Record response delivery and Library save acceptance separately from camera and 
 HC1 treats Gemini design references as selection guidance. Independent physical and printed edge evidence governs ratios. Reviewed adjustments remain attributed, session-only and excluded from grading and saved snapshots. [HC1 decision](docs/hc1-hybrid-centering.md)
 
 GR4 separates sourced standards from experimental severity descriptions. Only reviewer-linked physical marks count toward cumulative evidence. Professional outcomes stay separate from independently assessed defects and blind input images. The offline prototype emits no grade and does not change grading safeguards. [GR4 boundaries](docs/gr4-defect-impact.md)
+
+MI1 distinguishes reviewed catalog suggestions from physical verification. Saved reports may fill missing market identity fields through exact printed evidence and owner confirmation, while retaining conflicts and historical content. Naming aliases require source support. Qualified comparable sales, explicit cost scenarios and any future calibrated probabilities remain separate evidence. [MI safeguards](docs/mi1-market-identity.md)

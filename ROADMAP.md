@@ -119,3 +119,7 @@ The CTO confirmed HC1 is activated on protected Preview. GR5 now combines sessio
 ## GR5.1 integrated offline review
 
 The HC1-enabled pilot code now contains a disabled-by-default independent evidence section alongside Gemini screening. The next gate is a professionally graded, hash-linked holdout with blind defect reviews. The current evidence can test experimental ceilings and abstention, but cannot establish an independent preliminary grade interval. [GR5.1 coverage and scope](docs/gr51-integrated-grading.md)
+
+## Parallel market intelligence track
+
+MI1 covers saved identity, naming evidence and exclusion diagnosis. MI2 covers authorized, independently qualified Raw and PSA 8/9/10 evidence. MI3 connects qualified price cohorts and explicit graded/raw break-even scenarios in the report. MI4 verifies end-to-end behavior on protected Preview under separate approval. GR6 PSA calibration remains open in parallel. [Milestones and acceptance criteria](docs/mi1-market-identity.md)

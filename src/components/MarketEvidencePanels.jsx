@@ -227,6 +227,7 @@ export function MarketIdentityFields({review,name}) {
   return <fieldset style={{...controls,flexBasis:'100%',minWidth:0}}>
           <legend>Review saved identity</legend><p style={{flexBasis:'100%'}}>{name} · {review.identity.category||'Unknown category'}</p>
           {review.conflicts.length>0&&<p style={{flexBasis:'100%'}}>Saved disagreements: {review.conflicts.join(', ')}</p>}
+          {review.catalogProposal&&<p style={{flexBasis:'100%'}}>Reviewed catalog suggestion · {review.catalogProposal.setName} ({review.catalogProposal.year}), TCGdex {review.catalogProposal.id}. Confirm it before searching.</p>}
           {review.originalProposals.length>0&&<ul style={{flexBasis:'100%'}}>
            {review.originalProposals.map(row=><li key={row.field}>{row.field}: saved proposal {row.proposed} · current identity {row.chosen}</li>)}
           </ul>}

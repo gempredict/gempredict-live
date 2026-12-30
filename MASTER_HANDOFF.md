@@ -77,3 +77,7 @@ The CTO confirmed successful HC1 activation and verified Preview protection. Loc
 ## GR5.1 integrated grading and calibration
 
 GR5.1 adds the independent evidence section to the HC1 pilot build under the additional disabled-by-default `GEMPREDICT_GR51_GRADING_PILOT` gate. The existing Gemini grade and saved reports remain separate. Offline reviewed packets can support experimental upper limits, with no independent range until a defensible lower bound is calibrated. The benchmark contains three historical scan summaries and zero professionally graded holdout references. Preserve the accepted scanner and spending safeguards. Do not activate or run paid acceptance before CTO review. [GR5.1 handoff and calibration plan](docs/gr51-integrated-grading.md)
+
+## MI1 through MI4
+
+MI1 is local on the existing isolated pilot. Phantasmal Flames PFL is backed by pinned TCGdex set and card sources for Meowth and Mega Lopunny ex. Existing matching photos and reviewed text can drive an owner-reviewed market proposal with no new Gemini call. Obtain redacted retained evidence before claiming exact live causes for the three scans. The Card API research candidates cannot support financial calculations without independent evidence and rights. Continue MI2 qualified sales, MI3 unified report economics, and MI4 controlled acceptance alongside open GR6 PSA calibration. [Review and acceptance criteria](docs/mi1-market-identity.md)

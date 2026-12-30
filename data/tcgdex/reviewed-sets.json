@@ -9,6 +9,10 @@
     {
       "path": "data/Mega Evolution/30th Celebration.ts",
       "content": "import { Set } from '../../interfaces'\nimport serie from '../Mega Evolution'\n\nconst set: Set = {\n\tid: \"30th\",\n\n\tname: {\n\t\ten: \"30th Celebration\",\n\t\tfr: '30ᵉ Anniversaire',\n\t\tde: '30 Jahre',\n\t\tit: '30° Anniversario',\n\t\tpt: 'Celebração de 30 Anos',\n\t\tes: 'Celebración 30.º Aniversario',\n\t\t'es-mx': 'Celebración 30.º Aniversario'\n\t},\n\n\tserie: serie,\n\n\tcardCount: {\n\t\tofficial: 128\n\t},\n\n\treleaseDate: \"2026-09-16\",\n\n\tabbreviations: {\n\t\tofficial: \"30C\"\n\t},\n\n\tthirdParty: {\n\t\tcardmarket: 6601,\n\t\ttcgplayer: 24722\n\t}\n}\n\nexport default set\n"
+    },
+    {
+      "path": "data/Mega Evolution/Phantasmal Flames.ts",
+      "content": "import { Set } from '../../interfaces'\nimport serie from '../Mega Evolution'\n\nconst set: Set = {\n\tid: \"me02\",\n\n\tname: {\n\t\tde: \"Fatale Flammen\",\n\t\ten: \"Phantasmal Flames\",\n\t\tes: \"Fuegos Fantasmales\",\n\t\t'es-mx': \"Llamaradas Fantasmales\",\n\t\tfr: \"Flammes Fantasmagoriques\",\n\t\tit: \"Fiamme Spettrali\",\n\t\tpt: \"Fogo Fantasmagórico\"\n\t},\n\n\tserie: serie,\n\n\tcardCount: {\n\t\tofficial: 94\n\t},\n\n\treleaseDate: \"2025-11-14\",\n\n\tabbreviations: {\n\t\tofficial: \"PFL\"\n\t},\n\n\tthirdParty: {\n\t\tcardmarket: 6299,\n\t\ttcgplayer: 24448\n\t}\n}\n\nexport default set\n"
     }
   ]
 }

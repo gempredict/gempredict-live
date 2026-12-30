@@ -25,7 +25,7 @@ test('MEW/30C resolve from revision-pinned generic set metadata, including langu
  const m=resolveReviewedSetCode('MEW','en');assert.equal(m.set.id,'sv03.5');assert.equal(m.set.officialCount,165);assert.equal(m.set.releaseDate,'2023-09-22');assert.equal(m.set.names.en,'151');assert.match(m.set.provenance.blob,/^[a-f0-9]{40}$/);assert.equal(resolveReviewedSetCode('30C','en').set.id,'30th');assert.equal(resolveReviewedSetCode('MEW','fr').status,'language_mismatch');assert.equal(resolveReviewedSetCode('151','fr').set.id,'sv03.5');
 });
 test('tampered or stale source revisions cannot create a mapping',()=>{
- const a=JSON.parse(readFileSync('data/tcgdex/reviewed-sets.json'));assert.equal(validateReviewedSets(a).length,2);a.revision='0'.repeat(40);assert.throws(()=>validateReviewedSets(a),/source_invalid/);assert.equal(createReviewedSetResolver([],false)('MEW','en').status,'unavailable');
+ const a=JSON.parse(readFileSync('data/tcgdex/reviewed-sets.json'));assert.equal(validateReviewedSets(a).length,3);a.revision='0'.repeat(40);assert.throws(()=>validateReviewedSets(a),/source_invalid/);assert.equal(createReviewedSetResolver([],false)('MEW','en').status,'unavailable');
 });
 test('a code known only for a different printed language cannot make a request or acquire confidence-based support',async()=>{
  const t=transport();const result=await createTcgDexCatalog({fetchImpl:t.fetch}).catalogLookup({...query,printedLanguage:'FR'});assert.equal(result.complete,false);assert.equal(result.records.length,0);assert.equal(result.reasonCode,'printed_language_conflict');assert.equal(t.calls.length,0);
@@ -65,4 +65,27 @@ test('different legitimate catalog IDs remain ambiguous even if their displayed 
 const env={VERCEL:'1',VERCEL_ENV:'preview',VERCEL_URL:'gempredict-live-unit123.vercel.app',VERCEL_GIT_COMMIT_REF:'reconcile/iphone-upload-2026-11-03',VERCEL_GIT_COMMIT_SHA:'d7e07bfebada7f71ab1bd666747d0940c5324b01',VERCEL_GIT_REPO_OWNER:'gempredict',VERCEL_GIT_REPO_SLUG:'gempredict-live',VERCEL_PROJECT_ID:'prj_hu0Q2BybH0PskmTxFaEkz1NVtus4',GEMPREDICT_PREVIEW_SCAN_DIAGNOSTICS_ENABLED:'true',GEMPREDICT_SCAN_DIAGNOSTICS_OWNER_KEY:'ab'.repeat(32),GEMPREDICT_SCAN_DIAGNOSTICS_SIGNING_KEY:'cd'.repeat(32)};
 test('authorized discovery diagnostics explain mapping, bounded strategy and scoped counts without URLs or raw lists',async()=>{
  const req={method:'POST',headers:{host:env.VERCEL_URL,origin:'https://'+env.VERCEL_URL}};req.headers.cookie=authorizeDiagnosticOwner(req,env.GEMPREDICT_SCAN_DIAGNOSTICS_OWNER_KEY,env).split(';')[0];const r=await scan({}, {env,headers:req.headers});const d=readDiagnosticTicket(req,r.responseHeaders[TICKET_HEADER],r.responseHeaders[SCAN_HEADER],env);assert.ok(d);assert.equal(d.catalogDiscovery.mapping.id,'sv03.5');assert.equal(d.catalogDiscovery.mappingStatus,'resolved');assert.equal(d.catalogDiscovery.strategy,'reviewed_set');assert.deepEqual(d.catalogDiscovery.pageItemCounts,[1]);assert.equal(d.catalogDiscovery.requests,2);assert.equal(d.identity.catalogReference.id,'sv03.5-004');assert.doesNotMatch(JSON.stringify(d.catalogDiscovery),/https?:|Charmander|synthetic|pricing|api-key/);
+});
+
+test('PFL scopes both verified card subjects and rejects wrong denominator or missing subject suffix',async()=>{
+ const {reviewedSourceReceipt}=await import('../lib/reviewedCatalogSource.mjs');
+ const mapping=resolveReviewedSetCode('PFL','en');
+ assert.equal(mapping.set.id,'me02');
+ assert.equal(mapping.set.names.en,'Phantasmal Flames');
+ assert.equal(mapping.set.officialCount,94);
+ for(const [subject,localId] of [['Meowth','106'],['Mega Lopunny ex','128']]){
+  const id='me02-'+localId;
+  const t=transport({setPatch:{id:'me02',name:'Phantasmal Flames',releaseDate:'2025-11-14',cardCount:{official:94}},
+   cardPatch:{id,name:subject,localId}});
+  const catalog=createTcgDexCatalog({fetchImpl:t.fetch});
+  const input={subject,cardNumber:localId+'/094',language:'English',printedSetCode:'PFL',printedLanguage:'EN'};
+  const result=await catalog.catalogLookup(input);
+  assert.equal(result.records[0].id,id);
+  assert.equal(result.records[0].setCode,'PFL');
+  assert.deepEqual(result.records[0].reviewedSource,reviewedSourceReceipt(id));
+  assert.ok(result.records[0].reviewedSource);
+  assert.equal(t.calls.length,2);
+  assert.equal((await catalog.catalogLookup({...input,cardNumber:localId+'/095'})).records.length,0);
+  if(subject.endsWith(' ex'))assert.equal((await catalog.catalogLookup({...input,subject:'Mega Lopunny'})).records.length,0);
+ }
 });
