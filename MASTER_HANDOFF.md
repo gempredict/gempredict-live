@@ -206,3 +206,7 @@ UX1 was owner-tested and accepted by the CTO. The UX2 proposal uses a shared mob
 ### UX2 mobile architecture handoff
 
 The target product is a downloadable iOS and Android subscription app. Use the UX2 prototype to validate Home, Scan and Collection navigation, the in-card report flow and layouts that respect phone safe areas and larger text. Keep camera permission and capture behind a platform adapter, with the current scanner serving as the web implementation. Reuse shared analysis, Library, marketplace authorization and entitlement services through authenticated interfaces; protect account boundaries and provider secrets on the server. Evaluate secure mobile sign-in and purchase entitlement verification at commercial readiness. The prototype does not exercise native capture, sign-in, subscriptions or caching.
+
+### UX2.1 protected visual comparison
+
+The isolated `preview/ux2-design` branch compares Classic cream, black and gold, Luxury charcoal with muted emerald and gold, and Collector light with emerald. Change concepts on Home, Scanner, Collection and each card tab. Check text readability, price-type distinctions, touch controls and positive and negative economics outcomes. The selector changes presentation in place, so the current card, tab and draft inputs stay available across themes. Original fictional card illustrations, simulated capture, and sample market amounts are used throughout. [Design and review checklist](docs/ux2/README.md#ux21-visual-concepts)

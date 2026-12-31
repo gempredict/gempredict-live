@@ -27,3 +27,13 @@ Start at Home, capture both sample sides, and open the sample report. Inspect a 
 ## Prototype verification
 
 Chromium exercised all six customer views, sample capture and retake, collection filtering, Back and Forward, per-card worksheet separation, and the owner-state illustration. The worksheet fit at 320, 390 and 1024 px without horizontal overflow. The existing engine returned $90 raw net, $127.78 graded break-even, and differences of −$16, +$2 and +$47 for the illustrative grade scenarios. The browser made zero external HTTP requests. This validates the prototype interaction, with real-device and protected integration acceptance still ahead.
+
+## UX2.1 visual concepts
+
+- **Premium Classic** carries forward cream, black and gold, with warm borders and serif headlines.
+- **Modern Luxury** uses dark charcoal surfaces, muted emerald for selection and readable gold actions.
+- **Modern Collector** uses a clean light palette, emerald accents and firmer sans-serif headings.
+
+The same card, content, controls and navigation are present in every theme. The concept selector changes appearance without changing the current route or worksheet draft. The front and back scanner examples are simulated. The Pierce and Ember fronts are original fictional illustrations created for this prototype. Market summaries emphasize separate asking and reported sale amounts, with technical evidence available in disclosures.
+
+Review Home, Scan, Collection, Report, Market and Economics at phone width. Try switching concepts while editing a scenario and confirm the values remain. The simulated owner surface remains at `#owner`, outside primary navigation. The build in this branch exposes no provider API routes and requires the existing Vercel Preview branch context.

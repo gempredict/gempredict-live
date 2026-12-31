@@ -177,3 +177,7 @@ The CTO accepted UX1 after owner testing. UX2 proposes a shared Home, Scan and C
 ### Downloadable mobile app direction
 
 GemPredict is intended to become a downloadable iOS and Android subscription app. UX2 should validate a phone-first navigation shell and card-specific report flow that can carry into both platforms. Keep camera acquisition behind a replaceable capture boundary and retain the shared backend for accounts, reports, analysis, marketplace eligibility and entitlements. Native implementation and subscription activation are deferred. Persistent authentication and licensed marketplace caching remain future commercial-readiness work.
+
+### UX2.1 mobile visual concept review
+
+Use one isolated design Preview to compare Premium Classic, Modern Luxury and Modern Collector. Each concept uses the same Home, Scan, Collection and card-context Report, Market and Economics flow. Choose a visual direction before applying the design system to the working application. The future downloadable iOS and Android subscription app remains the target. [Design review](docs/ux2/README.md#ux21-visual-concepts)

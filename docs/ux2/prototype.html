@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="classic">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; img-src data:; form-action 'none'; base-uri 'none'">
 <title>GemPredict · Design prototype</title>
 <style>
 :root{color-scheme:light;--paper:#f7f6f1;--white:#fffefa;--ink:#202b25;--sub:#505e53;--forest:#153d32;--line:#d9dfd6;--gold:#eac98d;--up:#155c43;--down:#9b3028;font:16px/1.5 system-ui,sans-serif}
@@ -12,42 +12,91 @@
 main{padding-block:28px 96px;min-height:calc(100vh - 140px)}main>section>*+*{margin-top:18px}main>section{scroll-margin-top:20px}.eyebrow{font-size:.7rem;font-weight:750;letter-spacing:.12em;text-transform:uppercase}.muted{color:var(--sub)}.fine{font-size:.875rem}.flow>*+*{margin-top:10px}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .action,button{font:inherit;font-weight:650;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 15px;border:1px solid var(--line);border-radius:9px;background:var(--white);color:var(--forest);cursor:pointer;text-decoration:none}.primary{background:var(--forest);border-color:var(--forest);color:white}.on-dark{background:var(--gold);border-color:var(--gold);color:#292715}.action:hover,button:hover{box-shadow:inset 0 0 0 1px currentColor}button:disabled{opacity:.55;cursor:default}:focus-visible{outline:3px solid #a76a0a;outline-offset:3px}
 .primary-nav{display:flex;align-items:center;justify-content:center;gap:4px;background:var(--white);border-top:1px solid var(--line);position:fixed;inset:auto 0 0;z-index:2;padding:7px 10px max(7px,env(safe-area-inset-bottom))}.primary-nav a{min-height:44px;padding:9px 13px;flex:1;max-width:135px;text-align:center;text-decoration:none;border-radius:8px;font-size:.9rem;font-weight:650}.primary-nav [aria-current]{background:#e4ece4;color:var(--forest)}
-.hero{display:grid;grid-template-columns:1fr;gap:20px;padding:clamp(20px,5vw,52px);background:#14372d;color:#faf6ea;border-radius:17px;overflow:hidden}.hero p{max-width:33ch;color:#e2e9dc}.hero h1{max-width:12ch}.hero-art{min-height:160px;display:grid;place-items:center;background:radial-gradient(ellipse,#42624f30,transparent 70%);border-radius:8px}.mock-card{display:grid;place-content:center;aspect-ratio:5/7;width:110px;border:5px solid #e9d6ab;border-radius:8px;color:#f5e3be;box-shadow:0 13px 25px #15231c59;background:radial-gradient(circle at 58% 35%,#d7a673 0 3%,transparent 4%),repeating-linear-gradient(130deg,#51736b 0 10px,#395e57 11px 19px);text-align:center;font:700 1.8rem Georgia;transform:rotate(8deg)}.mock-card small{font:700 .55rem system-ui;letter-spacing:.08em}
+.hero{display:grid;grid-template-columns:1fr;gap:20px;padding:clamp(20px,5vw,52px);background:#14372d;color:#faf6ea;border-radius:17px;overflow:hidden}.hero p{max-width:33ch;color:#e2e9dc}.hero h1{max-width:12ch}.hero-art{min-height:160px;display:grid;place-items:center;background:radial-gradient(ellipse,#42624f30,transparent 70%);border-radius:8px}
 .panel{background:var(--white);border:1px solid var(--line);padding:clamp(13px,3vw,22px);border-radius:13px}.grid{display:grid;gap:12px}.grid>*{min-width:0}.two{grid-template-columns:repeat(2,minmax(0,1fr))}.collection-row{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;text-decoration:none}.collection-row:hover{border-color:var(--forest)}.thumb{width:44px;height:59px;border-radius:5px;background:#dce8dd;border:1px solid #a9c2ad;display:grid;place-items:center;font:bold 1rem Georgia;color:var(--forest)}.thumb.alt{background:#f1e4cb;border-color:#d8b991}
-.camera{min-height:290px;background:#192720;border-radius:11px;display:grid;place-items:center;overflow:hidden;text-align:center;color:#eaf4eb}.camera .mock-card{transform:none}.frame{border:1px dashed #a0c6a7;border-radius:8px;padding:10px}.steps{display:flex;gap:6px;list-style:none;padding:0}.steps li{flex:1;background:#e9eee7;border-radius:5px;padding:7px;text-align:center;font-size:.8rem}.steps [aria-current]{background:var(--forest);color:white}
+.camera{min-height:290px;background:#192720;border-radius:11px;display:grid;place-items:center;overflow:hidden;text-align:center;color:#eaf4eb}.frame{border:1px dashed #a0c6a7;border-radius:8px;padding:10px}.steps{display:flex;gap:6px;list-style:none;padding:0}.steps li{flex:1;background:#e9eee7;border-radius:5px;padding:7px;text-align:center;font-size:.8rem}.steps [aria-current]{background:var(--forest);color:white}
 .tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line)}.tabs a{min-height:44px;display:grid;place-content:center;padding:4px 9px;font-size:.85rem;text-decoration:none;font-weight:650}.tabs [aria-current]{box-shadow:inset 0 -3px var(--forest);color:var(--forest)}details{border-top:1px solid var(--line);padding-block:2px 8px}summary{cursor:pointer;font-weight:650;padding:10px 0;min-height:44px}details p+ p{margin-top:6px}
 label{display:grid;gap:4px;font-size:.84rem;font-weight:650}input,select{font:inherit;font-size:16px;min-width:0;width:100%;min-height:44px;border:1px solid #aeb8ac;border-radius:7px;background:white;padding:6px 8px;color:var(--ink)}.ledger{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0;background:#e8efe6;padding:11px;border-radius:9px}.ledger dt{font-size:.78rem}.ledger dd{font-size:1.22rem;font-weight:750;margin:2px 0 0}.ledger [data-value]{font-variant-numeric:tabular-nums}table{border-collapse:collapse;width:100%;table-layout:fixed;text-align:left;font-size:.84rem}th,td{padding:6px 4px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}th:first-child{width:20%}caption{text-align:left;font-weight:700;margin-block:4px}.positive{color:var(--up)}.negative{color:var(--down)}.result{font-weight:750;font-variant-numeric:tabular-nums}.result small{display:block;font-weight:600}.owner-panel{border:2px dashed var(--line)}
-@media(min-width:700px){.primary-nav{position:static;border:0;padding:0}.primary-nav a{flex:auto}.hero{grid-template-columns:1.35fr 1fr;align-items:center}.hero-art{min-height:220px}.hero-art .mock-card{width:140px}.columns{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding-bottom:45px}}
+@media(min-width:700px){.primary-nav{position:static;border:0;padding:0}.primary-nav a{flex:auto}.hero{grid-template-columns:1.35fr 1fr;align-items:center}.hero-art{min-height:220px}.columns{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding-bottom:45px}}
 @media(max-width:350px){.action,button{padding-inline:9px}.tabs a{padding-inline:6px}.two{gap:6px}}
+/* Shared layout. These concepts vary palette, type and surface finish. */
+:root{
+ --paper:#f7f2e8;--white:#fffdf7;--ink:#231e19;--sub:#62574b;--forest:#4b361a;--line:#ded0b9;
+ --gold:#e8c780;--up:#255a3d;--down:#95362d;--action:#252019;--action-text:#fff6df;
+ --hero-a:#1f1b17;--hero-b:#413320;--hero-ink:#fff5e4;--hero-sub:#eadbc3;
+ --picked:#efe4ce;--input:#fffdf6;--field:#b3a58e;--camera:#262019;
+ --focus:#976518;--shadow:0 7px 22px #53402214;--headline:Georgia,serif;
+}
+:root[data-theme="luxury"]{
+ color-scheme:dark;--paper:#151918;--white:#202723;--ink:#f4eee0;--sub:#bdc8bb;--forest:#bed6c6;--line:#495950;
+ --gold:#d7b878;--up:#91d5b4;--down:#ffafa6;--action:#dfbe7d;--action-text:#211c13;
+ --hero-a:#162923;--hero-b:#29483b;--hero-ink:#f9f1df;--hero-sub:#dbe7dc;
+ --picked:#314b3e;--input:#171d19;--field:#75877a;--camera:#111816;
+ --focus:#f1cc83;--shadow:0 8px 22px #0005;--headline:Georgia,serif;
+}
+:root[data-theme="collector"]{
+ --paper:#f3f8f5;--white:#fff;--ink:#172a23;--sub:#4c635a;--forest:#135742;--line:#d0ded7;
+ --gold:#d4f2e2;--up:#176044;--down:#a23639;--action:#126044;--action-text:#fff;
+ --hero-a:#e2f4e9;--hero-b:#c8e5d5;--hero-ink:#17382b;--hero-sub:#2c5243;
+ --picked:#def0e7;--input:#fff;--field:#829e91;--camera:#1b352c;
+ --focus:#236f53;--shadow:0 8px 22px #173b2811;--headline:system-ui,sans-serif;
+}
+h1,h2{font-family:var(--headline)}[data-theme="collector"] :is(h1,h2){font-weight:730;letter-spacing:-.045em}
+header{background:var(--white)}.bar{flex-wrap:wrap;padding-block:9px;gap:4px 15px}.prototype{margin-left:auto}
+.review-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-block:8px;border-bottom:1px solid var(--line);background:var(--paper)}
+.theme-choice{display:flex;align-items:center;gap:9px;white-space:nowrap}.theme-choice select{width:auto;font-weight:600;padding:5px 6px;max-width:100%}
+.review-bar p{font-size:.75rem;color:var(--sub);text-align:right}
+.hero{background:linear-gradient(145deg,var(--hero-a),var(--hero-b));color:var(--hero-ink);border:1px solid var(--line)}
+.hero p{color:var(--hero-sub)}.hero-art{min-height:200px;background:radial-gradient(ellipse,#c9a66e30,transparent 72%)}
+.brand{letter-spacing:-.035em}.brand i{border-color:var(--forest);border-radius:3px 3px 6px 6px}
+.action.primary,button.primary{background:var(--action);border-color:var(--action);color:var(--action-text)}
+.on-dark{background:var(--gold);color:#221f16;border-color:var(--gold)}[data-theme="collector"] .on-dark{background:var(--action);color:var(--action-text);border-color:var(--action)}
+.panel,.collection-row{box-shadow:var(--shadow)}.primary-nav [aria-current],.ledger,.steps li{background:var(--picked)}.steps [aria-current]{background:var(--action);color:var(--action-text)}
+input,select{background:var(--input);border-color:var(--field)}:focus-visible{outline-color:var(--focus)}
+.camera{background:radial-gradient(ellipse at 50% 40%,#617a6e60,transparent 72%),var(--camera)}
+.card-object{display:block;aspect-ratio:5/7;width:125px;border-radius:7px;object-fit:cover;box-shadow:0 12px 25px #1119}
+.slab{border:1px solid #f4efdb88;border-radius:10px;padding:9px;background:#fbf5de21;transform:rotate(8deg);box-shadow:0 15px 33px #080b0970}
+.slab .card-object{box-shadow:none}.camera .card-object{width:136px}.card-back{display:grid;place-content:center;background:repeating-linear-gradient(133deg,#344b47 0 12px,#3f5750 13px 24px);color:#f4dfaf;border:4px double #d9c493;text-align:center;font:700 1.85rem Georgia}
+.card-back small{display:block;font:650 .62rem system-ui;letter-spacing:.07em}
+.thumb,.thumb.alt{width:40px;height:56px;object-fit:cover;box-shadow:none;border:1px solid var(--line)}
+.report-heading{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:13px}.report-heading .card-object{width:62px;box-shadow:var(--shadow)}
+.market-summary-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.market-summary-row strong{font-variant-numeric:tabular-nums}.market-summary-row span{font-size:.83rem;color:var(--sub)}
+@media(min-width:700px){.bar{flex-wrap:nowrap}.prototype{margin-left:auto}.hero-art{min-height:230px}.hero-art .card-object{width:145px}.report-heading .card-object{width:74px}}
 </style>
 </head>
 <body>
 <header><div class="wrap bar"><a class="brand" href="#home"><i aria-hidden="true"></i> GemPredict</a><span class="prototype">Design prototype · sample data</span><div id="desktop-nav"></div></div></header>
+<div class="review-bar"><div class="wrap row" style="width:100%">
+ <label class="theme-choice" for="theme">Design concept <select id="theme">
+  <option value="classic">Premium Classic</option><option value="luxury">Modern Luxury</option><option value="collector">Modern Collector</option>
+ </select></label><p>Same flow across themes</p>
+</div></div>
 <nav class="primary-nav" id="navigation" aria-label="Main navigation"><a href="#home">Home</a><a href="#scan">Scan</a><a href="#collection">Collection</a></nav>
 <main class="wrap" id="workspace">
  <section data-view="home" hidden>
-  <div class="hero"><div class="flow"><h1 tabindex="-1">See your cards more clearly.</h1><p>Inspect condition, keep a collection, and compare the cost of grading.</p><a class="action on-dark" href="#scan">Scan a card</a></div><div class="hero-art" aria-hidden="true"><div class="mock-card">GP<small>GemPredict</small></div></div></div>
+  <div class="hero"><div class="flow"><h1 tabindex="-1">See your cards more clearly.</h1><p>Inspect condition, keep a collection, and compare the cost of grading.</p><a class="action on-dark" href="#scan">Scan a card</a></div><div class="hero-art" aria-hidden="true"><div class="slab"><img class="card-object" data-art="pierce" alt=""></div></div></div>
   <div class="row"><h2>Recent report</h2><a href="#collection">View collection</a></div>
-  <a class="panel collection-row" href="#report"><span class="thumb" aria-hidden="true">NP</span><span><strong>Nolan Pierce</strong><br><span class="muted fine">2025 Chrome Prospects · BCP-79</span></span></a>
+  <a class="panel collection-row" href="#report"><img class="thumb" data-art="pierce" alt=""><span><strong>Nolan Pierce</strong><br><span class="muted fine">2025 Chrome Prospects · BCP-79</span></span></a>
  </section>
  <section data-view="scan" hidden>
   <div class="flow"><h1 tabindex="-1">Scan a card</h1><p class="muted">Fit the full card inside the guide and avoid glare.</p></div>
   <ol class="steps" aria-label="Scanner progress"><li data-scan-step="0">Front</li><li data-scan-step="1">Back</li><li data-scan-step="2">Review</li></ol>
-  <div class="camera" aria-label="Simulated camera view"><div class="frame" aria-hidden="true"><div class="mock-card" id="camera-card">NP<small>Sample card</small></div></div></div>
+  <div class="camera" aria-label="Simulated camera view"><div class="frame" aria-hidden="true"><img class="card-object" id="camera-card" data-art="pierce" alt=""><div class="card-object card-back" id="camera-back" hidden>GP<small>SAMPLE CARD</small></div></div></div>
   <div class="row"><p id="scan-message" role="status"></p><div class="row"><button type="button" id="retake" hidden>Retake</button><button type="button" class="primary" id="capture">Capture sample front</button><a class="action primary" href="#report" id="scan-report" hidden>Open sample report</a></div></div>
  </section>
  <section data-view="collection" hidden>
   <div class="flow"><h1 tabindex="-1">Your collection</h1><p class="muted">Reopen a card to pick up where you left off.</p></div>
   <label>Find a card<input id="find-card" type="search" placeholder="Name, set or card number"></label>
   <div class="grid" id="collection-cards">
-   <a class="panel collection-row" data-card="pierce" href="#report"><span class="thumb" aria-hidden="true">NP</span><span><strong>Nolan Pierce</strong><br><span class="muted fine">2025 Chrome Prospects · BCP-79 · Reptilian Refractor</span></span></a>
-   <a class="panel collection-row" data-card="ember" href="#report-ember"><span class="thumb alt" aria-hidden="true">EV</span><span><strong>Ember V</strong><br><span class="muted fine">2025 Cinder Series · 014/096 · Holo</span></span></a>
+   <a class="panel collection-row" data-card="pierce" href="#report"><img class="thumb" data-art="pierce" alt=""><span><strong>Nolan Pierce</strong><br><span class="muted fine">2025 Chrome Prospects · BCP-79 · Reptilian Refractor</span></span></a>
+   <a class="panel collection-row" data-card="ember" href="#report-ember"><img class="thumb alt" data-art="ember" alt=""><span><strong>Ember V</strong><br><span class="muted fine">2025 Cinder Series · 014/096 · Holo</span></span></a>
   </div>
   <p id="no-cards" role="status" hidden>No matching cards.</p>
  </section>
  <section data-view="card" hidden>
   <a href="#collection" class="fine">← Collection</a>
-  <div class="flow"><h1 tabindex="-1" id="card-title"></h1><p class="muted" id="card-meta"></p></div>
+  <div class="report-heading"><img class="card-object" id="report-card-art" data-art="pierce" alt=""><div class="flow"><h1 tabindex="-1" id="card-title"></h1><p class="muted" id="card-meta"></p></div></div>
   <nav class="tabs" aria-label="Card sections"><a data-tab="report" href="#report">Report</a><a data-tab="market" href="#market">Market</a><a data-tab="economics" href="#economics">Economics</a></nav>
   <div data-card-view="report" class="grid columns">
    <section class="panel flow"><p class="eyebrow">Condition summary</p><h2 id="grade-summary"></h2><p id="grade-action"></p><a data-go="economics" class="action" href="#economics">Compare grading costs</a></section>
@@ -59,8 +108,8 @@ label{display:grid;gap:4px;font-size:.84rem;font-weight:650}input,select{font:in
   </div>
   <div data-card-view="market" class="grid columns" hidden>
    <p id="market-empty" class="panel muted" hidden>No market evidence for this sample card.</p>
-   <section data-market-sample class="panel flow"><h2>Active listings</h2><p class="muted fine">eBay asking prices</p><p><strong>$150</strong> · Possible match</p><p><strong>$198</strong> · Strong title match</p><details><summary>Match evidence</summary><p>Card number and grade align in the stronger sample title. A possible match has an unresolved printing signal.</p></details></section>
-   <section data-market-sample class="panel flow"><h2>Recent sales</h2><p class="muted fine">The Card API · reported amounts</p><p><strong>$120</strong> · Provider-reported, settlement unverified</p><p><strong>Amount unknown</strong> · Best Offer</p><details><summary>Qualification and coverage</summary><p>These are illustrative research rows. No eligible sales are available for valuation. Asking prices stay separate.</p></details></section>
+   <section data-market-sample class="panel flow"><h2>Active listings</h2><p class="muted fine">eBay asking prices</p><div class="market-summary-row"><span>Possible match</span><strong>$150</strong></div><div class="market-summary-row"><span>Strong title match</span><strong>$198</strong></div><details><summary>Match evidence</summary><p>Card number and grade align in the stronger sample title. A possible match has an unresolved printing signal.</p></details></section>
+   <section data-market-sample class="panel flow"><h2>Recent sales</h2><p class="muted fine">The Card API · reported amounts</p><div class="market-summary-row"><span>Provider-reported, settlement unverified</span><strong>$120</strong></div><div class="market-summary-row"><span>Best Offer</span><strong>Amount unknown</strong></div><details><summary>Qualification and coverage</summary><p>These are illustrative research rows. No eligible sales are available for valuation. Asking prices stay separate.</p></details></section>
   </div>
   <div data-card-view="economics" hidden><section class="panel flow">
    <div class="row"><h2>Grade or sell raw?</h2><button type="button" id="example">Use example costs</button></div>
@@ -80,6 +129,11 @@ label{display:grid;gap:4px;font-size:.84rem;font-weight:650}input,select{font:in
 <script type="module">
 /* UX2_ENGINE */
 const byId=id=>document.getElementById(id);
+const art={pierce:'UX2_ART_PIERCE',ember:'UX2_ART_EMBER'};
+for(const image of document.querySelectorAll('[data-art]')) image.src=art[image.dataset.art];
+byId('theme').addEventListener('change',({target})=>{
+ document.documentElement.dataset.theme=target.value;
+});
 const cards={
  pierce:{title:'Nolan Pierce',meta:'2025 Chrome Prospects · BCP-79 · Reptilian Refractor',summary:'Preliminary PSA 8–9',action:'Check back-edge whitening in person before submitting.',condition:'Front centering appears even. Possible whitening along the back edge. Surface detail is limited by reflections.'},
  ember:{title:'Ember V',meta:'2025 Cinder Series · 014/096 · Holo',summary:'Grade estimate withheld',action:'Inspect the back under angled light before estimating a grade.',condition:'Corners look clear in the front photo. Back glare obscures part of the surface.'},
@@ -108,6 +162,7 @@ function route(){
   currentCard=variant==='ember'?'ember':'pierce';
   inputIds.forEach((id,index)=>{byId(id).value=drafts.get(currentCard)?.[index]??'';});
   const card=cards[currentCard];
+  byId('report-card-art').src=art[currentCard];
   byId('market-empty').hidden=currentCard==='pierce';
   for(const panel of document.querySelectorAll('[data-market-sample]'))panel.hidden=currentCard!=='pierce';
   for(const [id,key] of [['card-title','title'],['card-meta','meta'],['grade-summary','summary'],['grade-action','action'],['condition-detail','condition']])byId(id).textContent=card[key];
@@ -127,7 +182,8 @@ addEventListener('hashchange',route);
 let captureStep=0;
 function scanner(){
  document.querySelectorAll('[data-scan-step]').forEach(step=>Number(step.dataset.scanStep)===captureStep?step.setAttribute('aria-current','step'):step.removeAttribute('aria-current'));
- byId('camera-card').firstChild.textContent=captureStep===0?'NP':'GP';
+ byId('camera-card').hidden=captureStep!==0;
+ byId('camera-back').hidden=captureStep===0;
  byId('scan-message').textContent=['Ready for the sample front.','Front captured. Turn the card over.','Both sample sides are ready.'][captureStep];
  byId('capture').textContent=captureStep===0?'Capture sample front':'Capture sample back';
  byId('capture').hidden=captureStep===2;byId('scan-report').hidden=captureStep!==2;byId('retake').hidden=captureStep===0;
