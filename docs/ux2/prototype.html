@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>GemPredict · Design prototype</title>
+<style>
+:root{color-scheme:light;--paper:#f7f6f1;--white:#fffefa;--ink:#202b25;--sub:#505e53;--forest:#153d32;--line:#d9dfd6;--gold:#eac98d;--up:#155c43;--down:#9b3028;font:16px/1.5 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink)}[hidden]{display:none!important}a{color:inherit}h1,h2,h3,p{margin:0}h1,h2{font-family:Georgia,serif;font-weight:400;line-height:1.08;letter-spacing:-.035em}h1{font-size:clamp(2.1rem,8vw,4rem)}h2{font-size:clamp(1.55rem,4vw,2.15rem)}h3{font-size:1rem}p{overflow-wrap:break-word}
+.wrap{max-width:960px;margin:auto;padding-inline:clamp(16px,4vw,40px)}header{background:var(--white);border-bottom:1px solid var(--line)}.bar{min-height:68px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font:bold 1.22rem Georgia;text-decoration:none;display:flex;align-items:center;gap:9px}.brand i{width:22px;height:28px;border:1px solid var(--forest);border-radius:4px;transform:rotate(10deg);box-shadow:inset 0 0 0 4px var(--white),inset 0 0 0 5px var(--forest)}.prototype{font-size:.75rem;color:var(--sub);text-align:right}
+main{padding-block:28px 96px;min-height:calc(100vh - 140px)}main>section>*+*{margin-top:18px}main>section{scroll-margin-top:20px}.eyebrow{font-size:.7rem;font-weight:750;letter-spacing:.12em;text-transform:uppercase}.muted{color:var(--sub)}.fine{font-size:.875rem}.flow>*+*{margin-top:10px}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.action,button{font:inherit;font-weight:650;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 15px;border:1px solid var(--line);border-radius:9px;background:var(--white);color:var(--forest);cursor:pointer;text-decoration:none}.primary{background:var(--forest);border-color:var(--forest);color:white}.on-dark{background:var(--gold);border-color:var(--gold);color:#292715}.action:hover,button:hover{box-shadow:inset 0 0 0 1px currentColor}button:disabled{opacity:.55;cursor:default}:focus-visible{outline:3px solid #a76a0a;outline-offset:3px}
+.primary-nav{display:flex;align-items:center;justify-content:center;gap:4px;background:var(--white);border-top:1px solid var(--line);position:fixed;inset:auto 0 0;z-index:2;padding:7px 10px max(7px,env(safe-area-inset-bottom))}.primary-nav a{min-height:44px;padding:9px 13px;flex:1;max-width:135px;text-align:center;text-decoration:none;border-radius:8px;font-size:.9rem;font-weight:650}.primary-nav [aria-current]{background:#e4ece4;color:var(--forest)}
+.hero{display:grid;grid-template-columns:1fr;gap:20px;padding:clamp(20px,5vw,52px);background:#14372d;color:#faf6ea;border-radius:17px;overflow:hidden}.hero p{max-width:33ch;color:#e2e9dc}.hero h1{max-width:12ch}.hero-art{min-height:160px;display:grid;place-items:center;background:radial-gradient(ellipse,#42624f30,transparent 70%);border-radius:8px}.mock-card{display:grid;place-content:center;aspect-ratio:5/7;width:110px;border:5px solid #e9d6ab;border-radius:8px;color:#f5e3be;box-shadow:0 13px 25px #15231c59;background:radial-gradient(circle at 58% 35%,#d7a673 0 3%,transparent 4%),repeating-linear-gradient(130deg,#51736b 0 10px,#395e57 11px 19px);text-align:center;font:700 1.8rem Georgia;transform:rotate(8deg)}.mock-card small{font:700 .55rem system-ui;letter-spacing:.08em}
+.panel{background:var(--white);border:1px solid var(--line);padding:clamp(13px,3vw,22px);border-radius:13px}.grid{display:grid;gap:12px}.grid>*{min-width:0}.two{grid-template-columns:repeat(2,minmax(0,1fr))}.collection-row{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;text-decoration:none}.collection-row:hover{border-color:var(--forest)}.thumb{width:44px;height:59px;border-radius:5px;background:#dce8dd;border:1px solid #a9c2ad;display:grid;place-items:center;font:bold 1rem Georgia;color:var(--forest)}.thumb.alt{background:#f1e4cb;border-color:#d8b991}
+.camera{min-height:290px;background:#192720;border-radius:11px;display:grid;place-items:center;overflow:hidden;text-align:center;color:#eaf4eb}.camera .mock-card{transform:none}.frame{border:1px dashed #a0c6a7;border-radius:8px;padding:10px}.steps{display:flex;gap:6px;list-style:none;padding:0}.steps li{flex:1;background:#e9eee7;border-radius:5px;padding:7px;text-align:center;font-size:.8rem}.steps [aria-current]{background:var(--forest);color:white}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line)}.tabs a{min-height:44px;display:grid;place-content:center;padding:4px 9px;font-size:.85rem;text-decoration:none;font-weight:650}.tabs [aria-current]{box-shadow:inset 0 -3px var(--forest);color:var(--forest)}details{border-top:1px solid var(--line);padding-block:2px 8px}summary{cursor:pointer;font-weight:650;padding:10px 0;min-height:44px}details p+ p{margin-top:6px}
+label{display:grid;gap:4px;font-size:.84rem;font-weight:650}input,select{font:inherit;font-size:16px;min-width:0;width:100%;min-height:44px;border:1px solid #aeb8ac;border-radius:7px;background:white;padding:6px 8px;color:var(--ink)}.ledger{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0;background:#e8efe6;padding:11px;border-radius:9px}.ledger dt{font-size:.78rem}.ledger dd{font-size:1.22rem;font-weight:750;margin:2px 0 0}.ledger [data-value]{font-variant-numeric:tabular-nums}table{border-collapse:collapse;width:100%;table-layout:fixed;text-align:left;font-size:.84rem}th,td{padding:6px 4px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}th:first-child{width:20%}caption{text-align:left;font-weight:700;margin-block:4px}.positive{color:var(--up)}.negative{color:var(--down)}.result{font-weight:750;font-variant-numeric:tabular-nums}.result small{display:block;font-weight:600}.owner-panel{border:2px dashed var(--line)}
+@media(min-width:700px){.primary-nav{position:static;border:0;padding:0}.primary-nav a{flex:auto}.hero{grid-template-columns:1.35fr 1fr;align-items:center}.hero-art{min-height:220px}.hero-art .mock-card{width:140px}.columns{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding-bottom:45px}}
+@media(max-width:350px){.action,button{padding-inline:9px}.tabs a{padding-inline:6px}.two{gap:6px}}
+</style>
+</head>
+<body>
+<header><div class="wrap bar"><a class="brand" href="#home"><i aria-hidden="true"></i> GemPredict</a><span class="prototype">Design prototype · sample data</span><div id="desktop-nav"></div></div></header>
+<nav class="primary-nav" id="navigation" aria-label="Main navigation"><a href="#home">Home</a><a href="#scan">Scan</a><a href="#collection">Collection</a></nav>
+<main class="wrap" id="workspace">
+ <section data-view="home" hidden>
+  <div class="hero"><div class="flow"><h1 tabindex="-1">See your cards more clearly.</h1><p>Inspect condition, keep a collection, and compare the cost of grading.</p><a class="action on-dark" href="#scan">Scan a card</a></div><div class="hero-art" aria-hidden="true"><div class="mock-card">GP<small>GemPredict</small></div></div></div>
+  <div class="row"><h2>Recent report</h2><a href="#collection">View collection</a></div>
+  <a class="panel collection-row" href="#report"><span class="thumb" aria-hidden="true">NP</span><span><strong>Nolan Pierce</strong><br><span class="muted fine">2025 Chrome Prospects · BCP-79</span></span></a>
+ </section>
+ <section data-view="scan" hidden>
+  <div class="flow"><h1 tabindex="-1">Scan a card</h1><p class="muted">Fit the full card inside the guide and avoid glare.</p></div>
+  <ol class="steps" aria-label="Scanner progress"><li data-scan-step="0">Front</li><li data-scan-step="1">Back</li><li data-scan-step="2">Review</li></ol>
+  <div class="camera" aria-label="Simulated camera view"><div class="frame" aria-hidden="true"><div class="mock-card" id="camera-card">NP<small>Sample card</small></div></div></div>
+  <div class="row"><p id="scan-message" role="status"></p><div class="row"><button type="button" id="retake" hidden>Retake</button><button type="button" class="primary" id="capture">Capture sample front</button><a class="action primary" href="#report" id="scan-report" hidden>Open sample report</a></div></div>
+ </section>
+ <section data-view="collection" hidden>
+  <div class="flow"><h1 tabindex="-1">Your collection</h1><p class="muted">Reopen a card to pick up where you left off.</p></div>
+  <label>Find a card<input id="find-card" type="search" placeholder="Name, set or card number"></label>
+  <div class="grid" id="collection-cards">
+   <a class="panel collection-row" data-card="pierce" href="#report"><span class="thumb" aria-hidden="true">NP</span><span><strong>Nolan Pierce</strong><br><span class="muted fine">2025 Chrome Prospects · BCP-79 · Reptilian Refractor</span></span></a>
+   <a class="panel collection-row" data-card="ember" href="#report-ember"><span class="thumb alt" aria-hidden="true">EV</span><span><strong>Ember V</strong><br><span class="muted fine">2025 Cinder Series · 014/096 · Holo</span></span></a>
+  </div>
+  <p id="no-cards" role="status" hidden>No matching cards.</p>
+ </section>
+ <section data-view="card" hidden>
+  <a href="#collection" class="fine">← Collection</a>
+  <div class="flow"><h1 tabindex="-1" id="card-title"></h1><p class="muted" id="card-meta"></p></div>
+  <nav class="tabs" aria-label="Card sections"><a data-tab="report" href="#report">Report</a><a data-tab="market" href="#market">Market</a><a data-tab="economics" href="#economics">Economics</a></nav>
+  <div data-card-view="report" class="grid columns">
+   <section class="panel flow"><p class="eyebrow">Condition summary</p><h2 id="grade-summary"></h2><p id="grade-action"></p><a data-go="economics" class="action" href="#economics">Compare grading costs</a></section>
+   <section class="panel flow"><h3>Evidence</h3>
+    <details><summary>Condition by area</summary><p id="condition-detail"></p></details>
+    <details><summary>Identity and printing</summary><p>Card details reflect sample report evidence. Exact physical printing is unresolved.</p></details>
+    <details><summary>Photo limitations</summary><p>Reflections or low detail can hide defects. Inspect uncertain areas under angled light.</p></details>
+   </section>
+  </div>
+  <div data-card-view="market" class="grid columns" hidden>
+   <p id="market-empty" class="panel muted" hidden>No market evidence for this sample card.</p>
+   <section data-market-sample class="panel flow"><h2>Active listings</h2><p class="muted fine">eBay asking prices</p><p><strong>$150</strong> · Possible match</p><p><strong>$198</strong> · Strong title match</p><details><summary>Match evidence</summary><p>Card number and grade align in the stronger sample title. A possible match has an unresolved printing signal.</p></details></section>
+   <section data-market-sample class="panel flow"><h2>Recent sales</h2><p class="muted fine">The Card API · reported amounts</p><p><strong>$120</strong> · Provider-reported, settlement unverified</p><p><strong>Amount unknown</strong> · Best Offer</p><details><summary>Qualification and coverage</summary><p>These are illustrative research rows. No eligible sales are available for valuation. Asking prices stay separate.</p></details></section>
+  </div>
+  <div data-card-view="economics" hidden><section class="panel flow">
+   <div class="row"><h2>Grade or sell raw?</h2><button type="button" id="example">Use example costs</button></div>
+   <p class="muted fine">Try a hypothetical comparison in USD. Example costs are illustrative. Blank optional expenses count as zero.</p>
+   <div class="grid two"><label>Raw resale<input id="raw" type="number" min="0" step=".01" inputmode="decimal"></label><label>Grading fee<input id="fee" type="number" min="0" step=".01" inputmode="decimal"></label><label>Raw selling fee (%)<input id="raw-fee" type="number" min="0" max="100" step=".01" inputmode="decimal"></label><label>Graded selling fee (%)<input id="graded-fee" type="number" min="0" max="100" step=".01" inputmode="decimal"></label></div>
+   <dl class="ledger" aria-live="polite"><div><dt>Keep after raw sale</dt><dd id="raw-net">—</dd></div><div><dt>Graded price to break even</dt><dd id="break-even">—</dd></div></dl>
+   <table><caption>What if it grades…</caption><thead><tr><th scope="col">Grade</th><th scope="col">Resale price</th><th scope="col">Versus selling raw</th></tr></thead><tbody id="grades"></tbody></table>
+   <details><summary>Advanced options</summary><div class="grid two"><label>Purchase cost<input id="purchase" type="number" min="0" step=".01" inputmode="decimal"></label><label>Shipping to grader<input id="shipping" type="number" min="0" step=".01" inputmode="decimal"></label></div><p class="fine muted" id="lifetime">Lifetime profit and ROI appear after you enter purchase cost and a resale price.</p></details>
+  </section></div>
+ </section>
+ <section data-view="owner" hidden>
+  <div class="flow"><h1 tabindex="-1">Owner tools</h1><p class="muted">Protected Preview concept. The existing server-side authorization remains the gate for real tools.</p></div>
+  <section class="panel owner-panel flow"><h2 id="owner-heading">Owner verification required</h2><button id="simulate-owner" type="button">Simulate verified owner view</button>
+  <div id="owner-controls" hidden><ul><li>Scan diagnostics and redacted export</li><li>Controlled validation and spending confirmation</li><li>Marketplace research authorization</li></ul><p class="muted fine">The design prototype has no access to diagnostics, credentials or provider services.</p></div></section>
+ </section>
+</main>
+<script type="module">
+/* UX2_ENGINE */
+const byId=id=>document.getElementById(id);
+const cards={
+ pierce:{title:'Nolan Pierce',meta:'2025 Chrome Prospects · BCP-79 · Reptilian Refractor',summary:'Preliminary PSA 8–9',action:'Check back-edge whitening in person before submitting.',condition:'Front centering appears even. Possible whitening along the back edge. Surface detail is limited by reflections.'},
+ ember:{title:'Ember V',meta:'2025 Cinder Series · 014/096 · Holo',summary:'Grade estimate withheld',action:'Inspect the back under angled light before estimating a grade.',condition:'Corners look clear in the front photo. Back glare obscures part of the surface.'},
+};
+const pages=['home','scan','collection','report','market','economics','owner'];
+const inputIds=['raw','fee','raw-fee','graded-fee','purchase','shipping','grade-8','grade-9','grade-10'];
+const drafts=new Map();
+let currentCard='pierce';
+for(const grade of [8,9,10]){
+ const row=document.createElement('tr');
+ row.innerHTML=`<th scope="row">PSA ${grade}</th><td><input id="grade-${grade}" aria-label="PSA ${grade} resale price" type="number" min="0" step=".01" inputmode="decimal"></td><td id="result-${grade}" class="result">—</td>`;
+ byId('grades').append(row);
+}
+const navigation=byId('navigation'),desktop=matchMedia('(min-width: 700px)');
+function positionNav(){
+ if(desktop.matches)byId('desktop-nav').append(navigation);
+ else document.body.insertBefore(navigation,byId('workspace'));
+}
+positionNav();desktop.addEventListener('change',positionNav);
+function route(){
+ const [path,variant]=location.hash.slice(1).split('-');
+ const page=pages.includes(path)?path:'home';
+ const isCard=['report','market','economics'].includes(page);
+ if(isCard){
+  drafts.set(currentCard,inputIds.map(id=>byId(id).value));
+  currentCard=variant==='ember'?'ember':'pierce';
+  inputIds.forEach((id,index)=>{byId(id).value=drafts.get(currentCard)?.[index]??'';});
+  const card=cards[currentCard];
+  byId('market-empty').hidden=currentCard==='pierce';
+  for(const panel of document.querySelectorAll('[data-market-sample]'))panel.hidden=currentCard!=='pierce';
+  for(const [id,key] of [['card-title','title'],['card-meta','meta'],['grade-summary','summary'],['grade-action','action'],['condition-detail','condition']])byId(id).textContent=card[key];
+  document.querySelectorAll('[data-tab],[data-go]').forEach(link=>{
+   const target=link.dataset.tab??link.dataset.go;
+   link.href='#'+target+(currentCard==='ember'?'-ember':'');
+   if(link.hasAttribute('data-tab'))target===page?link.setAttribute('aria-current','page'):link.removeAttribute('aria-current');
+  });
+ }
+ document.querySelectorAll('[data-view]').forEach(panel=>{panel.hidden=panel.dataset.view!==(isCard?'card':page);});
+ document.querySelectorAll('[data-card-view]').forEach(panel=>{panel.hidden=panel.dataset.cardView!==page;});
+ for(const link of navigation.querySelectorAll('a'))link.hash==='#'+(isCard?'collection':page)?link.setAttribute('aria-current','page'):link.removeAttribute('aria-current');
+ byId('workspace').querySelector('section[data-view]:not([hidden]) h1')?.focus();
+ updateEconomics();
+}
+addEventListener('hashchange',route);
+let captureStep=0;
+function scanner(){
+ document.querySelectorAll('[data-scan-step]').forEach(step=>Number(step.dataset.scanStep)===captureStep?step.setAttribute('aria-current','step'):step.removeAttribute('aria-current'));
+ byId('camera-card').firstChild.textContent=captureStep===0?'NP':'GP';
+ byId('scan-message').textContent=['Ready for the sample front.','Front captured. Turn the card over.','Both sample sides are ready.'][captureStep];
+ byId('capture').textContent=captureStep===0?'Capture sample front':'Capture sample back';
+ byId('capture').hidden=captureStep===2;byId('scan-report').hidden=captureStep!==2;byId('retake').hidden=captureStep===0;
+}
+byId('capture').onclick=()=>{captureStep=Math.min(2,captureStep+1);scanner();};
+byId('retake').onclick=()=>{captureStep=Math.max(0,captureStep-1);scanner();};
+scanner();
+byId('find-card').oninput=event=>{
+ const term=event.target.value.trim().toLowerCase();
+ const rows=[...document.querySelectorAll('[data-card]')];
+ rows.forEach(row=>{row.hidden=!row.textContent.toLowerCase().includes(term);});
+ byId('no-cards').hidden=rows.some(row=>!row.hidden);
+};
+byId('simulate-owner').onclick=()=>{
+ byId('owner-controls').hidden=false;byId('simulate-owner').hidden=true;byId('owner-heading').textContent='Authorized owner view · simulated';
+};
+const amount=id=>byId(id).value;
+const money=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
+const formatted=cents=>cents==null?'—':money.format(cents/100);
+function updateEconomics(){
+ const common={currency:'USD',rawSalePrice:amount('raw'),rawSellingPercent:amount('raw-fee'),acquisitionCost:amount('purchase'),rawSellingFixedFee:'0',rawOtherSellingExpenses:'0'};
+ const submission={provider:'PSA',batchCount:'1',cardIndex:'1',costs:{
+  gradingFee:amount('fee'),sellingPercent:amount('graded-fee'),outboundShipping:amount('shipping')||'0',
+  returnShipping:'0',insurance:'0',handling:'0',declaredValueSurcharge:'0',sellingFixedFee:'0',otherSellingExpenses:'0',
+ }};
+ const advanced=[];
+ for(const grade of [8,9,10]){
+  const result=calculateGradingScenario(common,{...submission,grade:String(grade),gradedSalePrice:amount('grade-'+grade)});
+  byId('raw-net').textContent=formatted(result.rawAlternativeNetCents);
+  byId('break-even').textContent=formatted(result.incrementalBreakEvenSalePriceCents);
+  const change=result.incrementalBenefitCents, cell=byId('result-'+grade);
+  cell.textContent=(change>0?'+':'')+formatted(change);
+  cell.className='result '+(change>0?'positive':change<0?'negative':'');
+  if(change!=null){
+   const note=document.createElement('small');note.textContent=change>0?'More':change<0?'Less':'Same';cell.append(note);
+  }
+  if(result.profitCents!=null)advanced.push(`PSA ${grade}: ${formatted(result.profitCents)} lifetime profit/loss`+(result.roiPercent==null?'':`, ${result.roiPercent.toFixed(1)}% ROI`));
+ }
+ byId('lifetime').textContent=advanced.join(' · ')||'Lifetime profit and ROI appear after you enter purchase cost and a resale price.';
+}
+for(const id of inputIds)byId(id).addEventListener('input',updateEconomics);
+byId('example').onclick=()=>{
+ for(const [id,value] of Object.entries({'raw':'100','fee':'25','raw-fee':'10','graded-fee':'10','grade-8':'110','grade-9':'130','grade-10':'180'}))
+  if(amount(id)==='')byId(id).value=value;
+ updateEconomics();
+};
+route();
+</script>
+</body>
+</html>
