@@ -149,3 +149,5 @@ The owner has deferred new paid subscriptions and recurring expenses until GemPr
 ### MI4.2 unified marketplace matching
 
 MI4, MI4.1 and MI4.2 form one candidate for protected pilot Preview review. Browse discovery is more specific, and both feeds share strengthened saved-card identity checks. Manual economics and synthetic valuation remain available within the zero-new-recurring-expense policy. [Consolidated acceptance plan](docs/mi4-integrated-valuation.md#mi42-unified-marketplace-acceptance)
+
+MI4–MI4.2 deployed together to the isolated Preview at `3398e952d7f4f3f2e5c194e385831353a24ac376`. Next verify signed-out protection, saved-report and grading preservation, and manual break-even. Live eBay relevance and Card API evidence checks require separate owner authorization. [Owner checklist](MASTER_HANDOFF.md#consolidated-mi4-owner-acceptance)

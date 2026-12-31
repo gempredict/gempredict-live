@@ -170,3 +170,7 @@ The CTO accepted MI3.1 price retrieval. The owner reported 17 sales, 14 provider
 ### MI4.2 offline release candidate
 
 CTO accepted MI4.1 at `312b943678fee6fd2f9767583b9bccc6e0b81b2e`. MI4.2 adds filtered Browse discovery, stricter shared collector-number evidence and separate fixed asking-price summaries. The consolidated MI4–MI4.2 candidate awaits CTO approval. Live Browse filter behavior and protected Preview acceptance are outstanding. [Release evidence and acceptance](docs/mi4-integrated-valuation.md#mi42-unified-marketplace-acceptance)
+
+### Consolidated MI4 protected Preview release
+
+Vercel reports successful non-Production Preview deployment `8975586717` of exact commit `3398e952d7f4f3f2e5c194e385831353a24ac376`. The workspace proxy rejected the signed-out probe before reaching Vercel, so the authentication challenge is pending independent confirmation. All 833 offline tests, build and packaging checks passed for this commit. Owner acceptance remains open. [Immutable Preview](https://gempredict-live-3t7vj9xsl-gempredicts-projects.vercel.app) · [Owner checklist](MASTER_HANDOFF.md#consolidated-mi4-owner-acceptance)
