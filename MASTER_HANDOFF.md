@@ -202,3 +202,7 @@ Vercel reported success for non-Production Preview deployment `8987882113` of ex
 ### UX2 design review
 
 UX1 was owner-tested and accepted by the CTO. The UX2 proposal uses a shared mobile-first visual system, three primary destinations and card-context report tabs. It separates diagnostic actions into an owner surface and leaves customer-facing errors and technical evidence available in context. Before implementation, review the concept with the owner and agree how to represent unavailable market access without exposing restricted results or controls. Preserve scanner behavior, grading and market engines, owner authorization, spending safeguards, and MI4.3 session recovery. No runtime application changes are part of the prototype. [Audit, design and owner review](docs/ux2/README.md)
+
+### UX2 mobile architecture handoff
+
+The target product is a downloadable iOS and Android subscription app. Use the UX2 prototype to validate Home, Scan and Collection navigation, the in-card report flow and layouts that respect phone safe areas and larger text. Keep camera permission and capture behind a platform adapter, with the current scanner serving as the web implementation. Reuse shared analysis, Library, marketplace authorization and entitlement services through authenticated interfaces; protect account boundaries and provider secrets on the server. Evaluate secure mobile sign-in and purchase entitlement verification at commercial readiness. The prototype does not exercise native capture, sign-in, subscriptions or caching.

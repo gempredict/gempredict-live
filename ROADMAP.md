@@ -173,3 +173,7 @@ UX1 deployed to isolated Preview at `fa0f474977d06a5f38f91ce9f1bcd9f1247f4331` a
 ### UX2 customer interface design review
 
 The CTO accepted UX1 after owner testing. UX2 proposes a shared Home, Scan and Collection shell, report-context Market and Economics tabs, and a separate protected Owner Tools surface. An offline prototype is available for owner review before any application redesign. Existing engines, licensing restrictions and MI4.3 recovery remain the integration baseline. [Design and review flow](docs/ux2/README.md)
+
+### Downloadable mobile app direction
+
+GemPredict is intended to become a downloadable iOS and Android subscription app. UX2 should validate a phone-first navigation shell and card-specific report flow that can carry into both platforms. Keep camera acquisition behind a replaceable capture boundary and retain the shared backend for accounts, reports, analysis, marketplace eligibility and entitlements. Native implementation and subscription activation are deferred. Persistent authentication and licensed marketplace caching remain future commercial-readiness work.
