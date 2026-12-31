@@ -249,3 +249,34 @@ test('Phase 5I links a completed report through its authenticated owner and scan
  assert.equal(db.calls.length,1);
  assert.equal(db.calls[0][2].report_payload.reportId,undefined);
 });
+
+test('report resume is owner-bound, expires and only keeps manually entered worksheet data',async()=>{
+ const {startReportResume,updateReportResume,readReportResume,clearReportResume}=await import('../lib/reportResume.mjs');
+ const id='cd02a4a5-34f6-4b85-ac52-fbee0b0fbe1a';
+ const backing=new Map();
+ const storage={setItem:(k,v)=>backing.set(k,v),getItem:k=>backing.get(k),removeItem:k=>backing.delete(k)};
+ const now=1_000_000;
+ startReportResume(storage,'owner-a',id,now);
+ updateReportResume(storage,'owner-a',id,{cohort:'PSA 10',lookback:30,economics:true,
+  results:[{price:'private-market-result'}],continuation:'private-continuation',worksheet:{step:2,
+   common:{currency:'USD',rawSalePrice:{value:'999',basis:'assumed',source:'completed_sales_median'}},
+   prices:{'8':{value:'888',source:'completed_sales_median'},'9':'123'},
+   submission:{costs:{gradingFee:{value:'25',basis:'user_supplied'}}}}
+ },now);
+ const saved=readReportResume(storage,'owner-a',now);
+ assert.equal(saved.cohort,'PSA 10');
+ assert.equal(saved.lookback,30);
+ assert.equal(saved.economics,true);
+ assert.equal(saved.worksheet.step,2);
+ assert.deepEqual(saved.worksheet.prices,{'9':'123'});
+ assert.equal(saved.worksheet.submission.costs.gradingFee.value,'25');
+ assert.doesNotMatch([...backing.values()].join(''),/private-market-result|private-continuation|999|888/);
+ assert.equal(readReportResume(storage,'owner-b',now),null);
+ assert.equal(readReportResume(storage,'owner-a',now),null);
+ startReportResume(storage,'owner-a',id,now);
+ assert.equal(readReportResume(storage,'owner-a',now+30*60_000),null);
+ assert.equal(backing.size,0);
+ startReportResume(storage,'owner-a',id,now);
+ clearReportResume(storage);
+ assert.equal(backing.size,0);
+});

@@ -138,7 +138,7 @@ test('lookback dashboard loads older windows only on an explicit action and clea
  assert.equal(JSON.parse(calls[2][1].body).continuation,'synthetic-cursor');
  assert.match(dash.html(dash.render()),/Partial requested coverage/);
  assert.doesNotMatch(dash.html(dash.render()),/Load older sales/);
- find(dash.render(),'form')[0].props.onChange();
+ find(dash.render(),'form')[0].props.onChange({target:{name:'parallel',value:'Base'}});
  assert.doesNotMatch(dash.html(dash.render()),/Partial requested coverage|synthetic-cursor/);
 });
 

@@ -157,3 +157,7 @@ MI4–MI4.2 deployed together to the isolated Preview at `3398e952d7f4f3f2e5c194
 The owner accepted improved eBay and Card API retrieval on `3398e952d7f4f3f2e5c194e385831353a24ac376` and reported loss of context in the standalone calculator. MI4.3 keeps the worksheet inside the report and preserves the active research session and inputs through Back, Forward, and Return to Report. Owner acceptance of the new flow awaits CTO review. Existing marketplace expiry and rights limits still apply. [Validation and acceptance](MASTER_HANDOFF.md#mi43-report-continuity)
 
 MI4.3 refresh recovery is paused for a scope decision. A permitted next slice could reopen the saved report after Library sign-in, restore owner-scoped preferences and manual-only assumptions, and show that market results require an explicit new request. Retaining Free Sales rows across page exit is outside the existing terms. [Recovery boundary](MASTER_HANDOFF.md#mi43-refresh-recovery-boundary)
+
+### MI4.3 scoped recovery and commercial follow-up
+
+The pilot restores the current report and manual worksheet in the same tab after sign-in and ownership verification. Keep persistent authentication and commercially permitted marketplace caching as separate future commercial-readiness work. Persistent authentication needs a session lifecycle and revocation review. Marketplace caching requires written provider rights and approved account isolation, retention and deletion rules. The Preview Free tier remains session-memory only. [Acceptance](MASTER_HANDOFF.md#mi43-scoped-refresh-acceptance)

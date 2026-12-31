@@ -80,3 +80,7 @@ The CTO approved one isolated MI4–MI4.2 Preview release at `3398e952d7f4f3f2e5
 ### MI4.3 refresh boundary
 
 Keep Free Sales responses in page-session memory under the reviewed Free terms. An expiry on a browser cache would still retain provider responses in client storage. Preserve the current Library authentication model pending review of any cross-refresh sign-in proposal. Recovery of owner-entered worksheet assumptions and report preferences can be considered separately from market data retention.
+
+### MI4.3 approved first-party draft
+
+Store one owner-bound, 30-minute draft in tab session storage. It can contain an opaque saved-report ID, cohort, lookback, worksheet step and manual numeric assumptions. Restore a report only through an authenticated Library read. Sign-out, password recovery, explicit report close and owner mismatch clear the draft. Tokens, report payloads, market rows, provider-derived prices and continuation tokens stay out of storage. Draft recovery never triggers Gemini or a marketplace request.

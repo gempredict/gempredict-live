@@ -408,7 +408,7 @@ function EmptyState() {
   );
 }
 
-export function ResultCard({ data, index, onSave, isSaved,photos=null,completedSalesEvidence=null,demo=false,historical=false,marketContext=null,gradingPreview=false }) {
+export function ResultCard({ data, index, onSave, isSaved,photos=null,completedSalesEvidence=null,demo=false,historical=false,marketContext=null,gradingPreview=false,resume=null }) {
   const reportInput=data;
   if(!historical) data = protectFinancialReport(data);
   const view=unifiedReportPresentation(data),listings=historical?data.savedListingView:reportListings(data),hero=reportHero(data),observation=data.originalIdentityObservation||data.imageAnalysis,prefix=`gp-report-${index}`;
@@ -543,7 +543,7 @@ export function ResultCard({ data, index, onSave, isSaved,photos=null,completedS
 
     <details><summary>Market Intelligence</summary><div className="gp-detail-body">
      {!demo&&marketContext&&(!categoryNeedsReview||marketContext.availability)?<MarketDashboard key={marketContext.reportId||'unsaved'} report={data}
-       name={hero.title} {...marketContext} {...(categoryNeedsReview?{catalogStatus:null,availability:{
+       name={hero.title} resume={resume} {...marketContext} {...(categoryNeedsReview?{catalogStatus:null,availability:{
         active:'category_confirmation_required',sales:'category_confirmation_required'}}:{})}/>:null}
      {(!marketContext||listings.candidates.length>0)&&<section className="gp-reference-panel" id={prefix+'-listings'} aria-label="eBay discovery"><div className="gp-section-head"><h3>{marketContext?'Asking prices from the original report':'Listings used'}</h3>{demo&&<span className="gp-synthetic" aria-label="Synthetic listings">Synthetic</span>}</div><p className="gp-fine"><em>Active asking prices · printing unverified.</em></p>
       {listings.candidates.length>0?<div className="gp-listing-list"><h4 className="gp-panel-title">Possible matches</h4>{listings.candidates.slice(0,6).map(item=><article className="gp-listing" key={item.url}>{!demo&&item.image&&<img src={item.image} loading="lazy" referrerPolicy="no-referrer" alt="eBay listing photograph"/>}<div className="gp-listing-body"><div className="gp-listing-head">{demo?<span className="gp-listing-title">{item.title.replace(/^DEMO — SYNTHETIC DATA — /,'')}</span>:<a className="gp-listing-title" href={item.url} target="_blank" rel="noopener noreferrer">{item.title}</a>}<span className="gp-price"><span className="gp-asking-label">{demo?'Synthetic asking amount: ':'Asking price: '}</span>{item.amount!==null?item.currency+' '+item.amount.toFixed(2):'Unavailable'}</span></div><p className="gp-fine">Condition: {item.condition||'Not supplied'}</p><p className="gp-fine">Unverified candidate · active listing{demo?' · Synthetic listing; no live link.':''}</p></div></article>)}</div>:<p className="gp-fine">No reliable listing matches available.</p>}
@@ -553,14 +553,14 @@ export function ResultCard({ data, index, onSave, isSaved,photos=null,completedS
 
     <div className="gp-report-evidence"><details><summary>Listing evidence and limitations</summary><div className="gp-detail-body"><p>{view.discovery.status}. Exact-printing matches: {listings.qualified.length}. Unverified candidates: {listings.candidates.length}. {listings.rejectedCount} rejected or unsafe records are excluded.</p>{!!listings.rejectionSummary?.length&&<><p>A listing can fail more than one check.</p><ul>{listings.rejectionSummary.map(({label,count})=><li key={label}>{label} · {count}</li>)}</ul></>}<p>{view.printingStatus} Only the first six screened candidates are shown; not exhaustive market coverage.</p>{(Array.isArray(data.scanNotices)?data.scanNotices:[]).map(safeScanFailure).filter(n=>['MARKETPLACE_UNAVAILABLE','VERIFICATION_UNRESOLVED'].includes(n?.code)).map(n=><p key={n.code} role="status">{n.error}</p>)}</div></details>
       <details><summary>Completed-sales comparisons</summary><CompletedSalesSection evidence={completedSalesEvidence} demo={demo} sectionId={prefix+'-market'}/></details></div></div></details>
-    <ReportEconomics id={prefix+'-psa'}>
+    <ReportEconomics id={prefix+'-psa'} resume={resume}>
        <p>Market summaries require verified printing and qualified sales. Grading recommendations are withheld pending applicable costs and validated grade probabilities. Photo observations do not establish a PSA grade.</p>
        {estimate?.range&&!partial&&estimate.scope!=='front'&&estimate.scope!=='back'&&<p>
         Existing photo screening: PSA {estimate.range.join('–')}, preliminary. Each resale scenario remains conditional on the grade actually received.
        </p>}
        <p>Compare against selling raw using your own costs and an eligible sale median or manual resale assumption. Graded resale prices are optional for break-even. Unverified market evidence never fills prices.</p>
        {!demo&&<p><a href="/grading-economics" target="_blank" rel="noopener noreferrer">Try the calculator with synthetic values in a new tab</a></p>}
-       <div className="gp-legacy-details"><GradingScenarioCalculator key={data.scanId||hero.title+'|'+hero.subtitle} embedded marketAssumptions={completedSalesScenarioInputs(completedSalesEvidence,{requireIndependentSettlement:!demo})} syntheticMarket={demo} cardDescription={[hero.title,hero.subtitle,hero.printing&&'Proposed '+hero.printing].filter(Boolean).join(' · ')} cardCategory={['pokemon','sports'].includes(data.identityV2?.category)?data.identityV2.category:undefined}/></div>
+       <div className="gp-legacy-details"><GradingScenarioCalculator key={data.scanId||hero.title+'|'+hero.subtitle} embedded resume={resume} marketAssumptions={completedSalesScenarioInputs(completedSalesEvidence,{requireIndependentSettlement:!demo})} syntheticMarket={demo} cardDescription={[hero.title,hero.subtitle,hero.printing&&'Proposed '+hero.printing].filter(Boolean).join(' · ')} cardCategory={['pokemon','sports'].includes(data.identityV2?.category)?data.identityV2.category:undefined}/></div>
     </ReportEconomics>
    </div></section>
   </article>;
@@ -1327,7 +1327,7 @@ if (data.imageAnalysis) setImageAnalysis(protectFinancialReport(data).imageAnaly
             <span style={{fontSize:'0.8rem',color:C.inkSoft}}>Front photo required; back optional. Identification only. Analyze My Card remains the separate full scan.</span>
           </div>
           <MyCardLibrary onSession={onLibrarySession} revision={libraryRevision}
-            renderReport={(payload,reportId)=><ResultCard key={reportId} data={payload} index="library" historical gradingPreview={gradingPreview}
+            renderReport={(payload,reportId,resume)=><ResultCard key={reportId} resume={resume} data={payload} index="library" historical gradingPreview={gradingPreview}
               marketContext={marketDashboard?{...marketDashboard,token:libraryToken,reportId}:null}/>}/>
           {libraryMessage&&<p role="status">{libraryMessage}</p>}
           <p><a href="/grading-economics">Standalone practice calculator — no report context</a></p>

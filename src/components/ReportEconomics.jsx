@@ -1,8 +1,8 @@
 import {useEffect,useId,useRef,useState} from 'react';
 
-export default function ReportEconomics({id,children}) {
+export default function ReportEconomics({id,children,resume}) {
   const fragment='#grading-economics-'+useId().replaceAll(':','');
-  const [opened,setOpened]=useState(false);
+  const [opened,setOpened]=useState(resume?.initial?.economics===true);
   const trigger=useRef(null);
   const heading=useRef(null);
   const entered=useRef(false);
@@ -11,10 +11,11 @@ export default function ReportEconomics({id,children}) {
     function sync() {
       const active=window.location.hash===fragment;
       setOpened(active);
+      resume?.save({economics:active});
     }
     window.addEventListener('hashchange',sync);
     return ()=>window.removeEventListener('hashchange',sync);
-  },[fragment]);
+  },[fragment,resume]);
   useEffect(()=>{
     if(opened) heading.current?.focus();
     else if(entered.current) trigger.current?.focus();
@@ -25,11 +26,20 @@ export default function ReportEconomics({id,children}) {
     window.location.hash=fragment;
   }
 
+  function returnToReport() {
+    if (entered.current && window.location.hash===fragment) window.history.back();
+    else {
+      entered.current=true;
+      setOpened(false);
+      resume?.save({economics:false});
+    }
+  }
+
   return <section id={id} aria-label="Grading economics">
     <button ref={trigger} type="button" aria-expanded={opened} aria-controls={id+'-worksheet'}
       hidden={opened} onClick={open}>Open grading economics for this card</button>
     <div id={id+'-worksheet'} hidden={!opened} className="gp-detail-body">
-      <button type="button" onClick={()=>window.history.back()}>Return to Report</button>
+      <button type="button" onClick={returnToReport}>Return to Report</button>
       <h3 tabIndex={-1} ref={heading}>Grading break-even</h3>
       {children}
     </div>

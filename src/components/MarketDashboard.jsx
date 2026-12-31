@@ -80,9 +80,10 @@ async function dashboardRequest(path,options,controller,timeout=19000) {
   } finally { clearTimeout(timer); }
 }
 
-export default function MarketDashboard({report,reportId,token,today,name,comparableEvidence,lookback=false,automaticLookback=false,catalogStatus=null,availability=null}) {
+export default function MarketDashboard({report,reportId,token,today,name,comparableEvidence,lookback=false,automaticLookback=false,catalogStatus=null,availability=null,resume=null}) {
   const [opened,setOpened]=useState({});
   const [results,setResults]=useState({});
+  const [refreshNotice,setRefreshNotice]=useState(!!resume?.initial);
   const [busy,setBusy]=useState(null);
   const [authorizationError,setAuthorizationError]=useState('');
   const [expiresAt,setExpiresAt]=useState(0);
@@ -103,6 +104,7 @@ export default function MarketDashboard({report,reportId,token,today,name,compar
     function pageHide() {
       clear();
       setExpiresAt(0);
+      setRefreshNotice(true);
     }
     window.addEventListener('pagehide',pageHide);
     return ()=>{
@@ -116,6 +118,7 @@ export default function MarketDashboard({report,reportId,token,today,name,compar
     const timer=setTimeout(()=>{
       request.current?.abort();
       setResults({});
+      setRefreshNotice(true);
       setExpiresAt(0);
     },Math.max(0,expiresAt-Date.now()));
     return ()=>clearTimeout(timer);
@@ -123,7 +126,7 @@ export default function MarketDashboard({report,reportId,token,today,name,compar
   useEffect(()=>{
     if (!results.active&&!results.sales&&!results.catalog) return;
     const expiry=results.sales?.lookback?.expiresAt;
-    const timer=setTimeout(clear,Number.isFinite(expiry)?Math.max(0,expiry-Date.now()):5*60000);
+    const timer=setTimeout(()=>{clear();setRefreshNotice(true);},Number.isFinite(expiry)?Math.max(0,expiry-Date.now()):5*60000);
     return ()=>clearTimeout(timer);
   },[results]);
 
@@ -186,6 +189,7 @@ export default function MarketDashboard({report,reportId,token,today,name,compar
     const controller=new AbortController();
     request.current=controller;
     setBusy(source);
+    setRefreshNotice(false);
     if(!older)setResults(current=>({...current,[source]:null}));
     let aggregate=older?results.sales:null;
     try {
@@ -231,7 +235,12 @@ export default function MarketDashboard({report,reportId,token,today,name,compar
     <MarketEvidenceStyles/>
     <h3>Market Intelligence Dashboard</h3>
     <p className="market-muted">Owner Preview · Temporary, noncommercial evaluation. Review the card details carried from this report before requesting evidence.</p>
-    <form ref={reviewForm} onSubmit={search} onChange={clear} noValidate>
+    {refreshNotice&&<p role="status">Previous market results are temporary and may have expired. Use the eBay or Recent Sales request button to refresh them when you are ready.</p>}
+    <form ref={reviewForm} onSubmit={search} onChange={event=>{
+      if (event.target.name==='cohort') resume?.save({cohort:event.target.value});
+      if (event.target.name==='lookbackDays') resume?.save({lookback:Number(event.target.value)});
+      clear();
+    }} noValidate>
       {Object.entries(names).map(([source,title])=><details key={source} className="market-dashboard-panel"
         onToggle={event=>{const open=event.currentTarget.open;setOpened(current=>({...current,[source]:open}));}}>
         <summary><strong>{title}</strong><small>{busy===source?'Requesting evidence…':availability?.[source]?'Unavailable':countLine(source,results[source])}</small></summary>
@@ -267,10 +276,10 @@ export default function MarketDashboard({report,reportId,token,today,name,compar
         <div className="market-dashboard-body" style={controls}>
           <MarketIdentityFields review={review} name={name}/>
           {reviewNotice&&<p role="status">{reviewNotice}</p>}
-          {automaticLookback&&<label style={fields}>Recent Sales lookback<select name="lookbackDays" defaultValue="7">
+          {automaticLookback&&<label style={fields}>Recent Sales lookback<select name="lookbackDays" defaultValue={resume?.initial?.lookback??7}>
             {[7,14,30].map(days=><option key={days} value={days}>{days} UTC days</option>)}
           </select></label>}
-          <label style={fields}>Cohort<select name="cohort">{SALES_COHORTS.map(group=><option key={group}>{group}</option>)}</select></label>
+          <label style={fields}>Cohort<select name="cohort" defaultValue={resume?.initial?.cohort??'Raw'}>{SALES_COHORTS.map(group=><option key={group}>{group}</option>)}</select></label>
         </div>
       </details>}
     </form>

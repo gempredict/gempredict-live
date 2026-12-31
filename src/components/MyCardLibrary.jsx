@@ -1,3 +1,4 @@
+import {clearReportResume,readReportResume,reportResumeStorage,startReportResume,updateReportResume} from '../../lib/reportResume.mjs';
 import { openLibraryRecovery, readLibraryRecovery, saveLibraryPassword } from '../../lib/libraryPasswordRecovery.mjs';
 import { useEffect, useRef, useState } from 'react';
 
@@ -32,6 +33,7 @@ export default function MyCardLibrary({ onSession, revision, renderReport, selec
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const activeOwner = useRef(null);
+  const recoveryAttempt = useRef(null);
   const [recovery, setRecovery] = useState(null);
   const recoveryLock = useRef(false);
   const callbackRef = useRef(undefined);
@@ -57,6 +59,7 @@ export default function MyCardLibrary({ onSession, revision, renderReport, selec
       }
     }
     if (callbackRef.current) {
+      clearReportResume(reportResumeStorage());
       recoveryLock.current = true;
       setRecovery(callbackRef.current.failure || 'loading');
       onSession(null);
@@ -83,6 +86,7 @@ export default function MyCardLibrary({ onSession, revision, renderReport, selec
         } });
         subscription = auth.auth.onAuthStateChange((event, next) => {
           if (controller.signal.aborted) return;
+          if (event === 'SIGNED_OUT' || event === 'PASSWORD_RECOVERY') clearReportResume(reportResumeStorage());
           if (event === 'PASSWORD_RECOVERY') {
             recoveryLock.current = true;
             activeOwner.current = null;
@@ -96,6 +100,7 @@ export default function MyCardLibrary({ onSession, revision, renderReport, selec
           const nextOwner = next?.user?.id || null;
           if (activeOwner.current !== nextOwner) {
             activeOwner.current = nextOwner;
+            recoveryAttempt.current = null;
             setReports([]); setOpened(null); setHasMore(false); setPage(0); setError(''); setBusy(false);
           }
           setSession(next);
@@ -193,7 +198,30 @@ export default function MyCardLibrary({ onSession, revision, renderReport, selec
     setRecovery(null);
   }
 
-  async function readOrDelete(id, remove = false) {
+  useEffect(()=>{
+    const owner=session?.user?.id;
+    if (!token || !owner || selectReport || recoveryAttempt.current===owner) return;
+    recoveryAttempt.current=owner;
+    const saved=readReportResume(reportResumeStorage(),owner);
+    if (saved) readOrDelete(saved.id,false,saved);
+  },[token,session?.user?.id,selectReport]);
+
+  useEffect(()=>{
+    const owner=session?.user?.id;
+    const expiresAt=opened?.resume?.expiresAt;
+    if (!owner || !expiresAt) return;
+    const timer=setTimeout(()=>{
+      if (activeOwner.current===owner) readReportResume(reportResumeStorage(),owner);
+    },Math.max(0,expiresAt-Date.now()));
+    return ()=>clearTimeout(timer);
+  },[opened,session?.user?.id]);
+
+  function closeReport() {
+    clearReportResume(reportResumeStorage());
+    setOpened(null);
+  }
+
+  async function readOrDelete(id, remove = false, resumed = null) {
     if (busy || !token || (remove && !window.confirm('Delete this saved report? This cannot be undone.'))) return;
     const owner = activeOwner.current;
     setBusy(true); setError('');
@@ -204,15 +232,30 @@ export default function MyCardLibrary({ onSession, revision, renderReport, selec
         method: remove ? 'DELETE' : 'GET', headers: { Authorization: `Bearer ${token}` },
         redirect: 'error', signal: controller.signal, cache: 'no-store',
       });
-      if (!result.ok) throw Error(result.status === 422 ? 'unsupported_report_version' : 'unavailable');
+      if (!result.ok) {
+        if (resumed && activeOwner.current===owner && [401,403,404,422].includes(result.status)) clearReportResume(reportResumeStorage());
+        throw Error(result.status === 422 ? 'unsupported_report_version' : 'unavailable');
+      }
       const data = await result.json();
       if (activeOwner.current !== owner) return;
       if (remove) {
+        if (readReportResume(reportResumeStorage(),owner)?.id===id) clearReportResume(reportResumeStorage());
         setOpened(previous => previous?.id === id ? null : previous);
         if (reports.length === 1 && page > 0) setPage(page - 1);
         setReload(previous => previous + 1);
       } else if (selectReport) selectReport(data.report);
-      else setOpened(data.report);
+      else {
+        if (data.report?.id!==id) throw Error('unavailable');
+        const initial=resumed?readReportResume(reportResumeStorage(),owner):null;
+        if (resumed && initial?.id!==id) return;
+        if (!resumed) startReportResume(reportResumeStorage(),owner,id);
+        const saved=readReportResume(reportResumeStorage(),owner);
+        setOpened({...data.report,resume:{
+          expiresAt:saved?.expiresAt,
+          initial:initial?.id===id?initial:null,
+          save:patch=>{if(activeOwner.current===owner) updateReportResume(reportResumeStorage(),owner,id,patch);},
+        }});
+      }
     } catch (failure) {
       if (activeOwner.current === owner) setError(failure.message === 'unsupported_report_version'
         ? 'This saved report uses a version this app cannot display.'
@@ -228,6 +271,7 @@ export default function MyCardLibrary({ onSession, revision, renderReport, selec
     try {
       const { error } = await client.auth.signOut({ scope: 'local' });
       if (error) throw Error();
+      clearReportResume(reportResumeStorage());
       setSession(null); onSession(null);
     } catch { setError('Sign-out failed. Try again.'); }
     finally { setBusy(false); }
@@ -283,8 +327,8 @@ export default function MyCardLibrary({ onSession, revision, renderReport, selec
       </div>}
       {opened&&<div style={{marginTop:16}}>
         <p>Saved report · {opened.model} · Version {opened.schema_version}</p>
-        <button style={button} type="button" onClick={()=>setOpened(null)}>Close saved report</button>
-        {renderReport(opened.payload, opened.id)}
+        <button style={button} type="button" onClick={closeReport}>Close saved report</button>
+        {renderReport(opened.payload, opened.id, opened.resume)}
       </div>}
     </>}
   </section>;

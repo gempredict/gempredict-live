@@ -1,3 +1,4 @@
+import * as reportResume from '../../lib/reportResume.mjs';
 import {captureCenteringFor} from '../../lib/captureCentering.mjs';
 import {collectorGradeMethod} from '../../lib/collectorGrade.mjs';
 import {gemMintCenteringConcern,practicalDamageFindings,preliminaryPsaForReport} from '../../lib/preliminaryPsa.mjs';
@@ -44,7 +45,7 @@ const {default:ReportPhotos}=components('src/components/ReportPhotos.jsx',{captu
 const {default:ReportEconomics}=components('src/components/ReportEconomics.jsx',{
  useEffect:React.useEffect,useId:React.useId,useRef:React.useRef,useState:React.useState,
 });
-const {default:GradingScenarioCalculator}=components('src/components/GradingScenarioCalculator.jsx',{...economics,...feeReference,useState:React.useState});
+const {default:GradingScenarioCalculator}=components('src/components/GradingScenarioCalculator.jsx',{...economics,...feeReference,useState:React.useState,useEffect:React.useEffect});
 const {default:AtlasPanel}=components('src/components/AtlasPanel.jsx');
 const {default:ReportIdentityResult}=components('src/components/IdentityResult.jsx',{...financial,reportTitle,verificationRows,ScanDiagnostics:()=>null});
 const marketPanels=components('src/components/MarketEvidencePanels.jsx',{providerFinalPrice,summarizeRecentSales,scanSalesFields});
@@ -95,7 +96,7 @@ export async function scenarioCalculatorInteraction(bindings={},props={}){
  const feeReference=await import('../../lib/gradingFeeReference.mjs');
  const slots=[];let index=0;
  const useState=initial=>{const i=index++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return [slots[i],v=>{slots[i]=typeof v==='function'?v(slots[i]):v;}];};
- const {default:View}=components('src/components/GradingScenarioCalculator.jsx',{...economics,...feeReference,useState,...bindings});
+ const {default:View}=components('src/components/GradingScenarioCalculator.jsx',{...economics,...feeReference,useState,useEffect(){},...bindings});
  const nodes=(root,predicate)=>{const out=[];const walk=n=>{if(!n||typeof n!=='object')return;if(Array.isArray(n)){n.forEach(walk);return;}if(predicate(n))out.push(n);walk(n.props?.children);};walk(root);return out;};
  return {render(){index=0;return View(props);},nodes,html(tree){return renderToStaticMarkup(tree);}};
 }
@@ -143,7 +144,7 @@ export function mountLibrary({ href, auth, fetch, onSession, renderReport=()=>nu
  let stateIndex,refIndex,effects;
  const navigations=[];
  const {default:Library}=components('src/components/MyCardLibrary.jsx',{
-  openLibraryRecovery,readLibraryRecovery,saveLibraryPassword,fetch,AbortController,AbortSignal,URLSearchParams,setTimeout,clearTimeout,
+  ...reportResume,openLibraryRecovery,readLibraryRecovery,saveLibraryPassword,fetch,AbortController,AbortSignal,URLSearchParams,setTimeout,clearTimeout,
   window:{location:{href},history:{state:{},replaceState(_state,_title,url){navigations.push(url);}}},
   require:name=>name==='@supabase/supabase-js'?{createClient:()=>({auth})}:require(name),
   FormData:class{constructor(form){this.form=form;}get(name){return this.form.fields[name];}},

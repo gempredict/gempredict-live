@@ -178,3 +178,7 @@ Vercel reports successful non-Production Preview deployment `8975586717` of exac
 ### MI4.3 refresh recovery review
 
 Implementation paused under the owner's stop condition. The reviewed Card API Free terms permit session-memory display and exclude client storage and durable caching of provider responses. The pilot clears market rows on page exit and expiry. Library authentication is currently memory-only. The existing MI4.3 same-page workflow remains available for CTO review, with refresh recovery and mobile refresh acceptance outstanding. [Recovery boundary](MASTER_HANDOFF.md#mi43-refresh-recovery-boundary)
+
+### MI4.3 scoped refresh recovery
+
+CTO approved first-party report and worksheet recovery. In the same browser tab, sign in to reopen the saved report through the existing owner-checked Library endpoint. The 30-minute draft restores cohort, lookback, manual figures and worksheet position. Market rows remain in memory and must be explicitly refreshed after page exit or expiry. The consolidated candidate awaits CTO review before deployment. [Acceptance](MASTER_HANDOFF.md#mi43-scoped-refresh-acceptance)

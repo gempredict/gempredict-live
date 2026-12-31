@@ -1,4 +1,4 @@
-import React,{useState} from 'react';
+import React,{useEffect,useState} from 'react';
 import {SCENARIO_CURRENCIES,EXTRA_COSTS,calculateGradingScenario,displayScenarioInput,syntheticScenarioExample} from '../../lib/gradingScenarios.mjs';
 import {FEE_REFERENCE,feeTier,feeEligibility,publishedFeeInput,feeComparison} from '../../lib/gradingFeeReference.mjs';
 
@@ -11,10 +11,17 @@ const css=`
 @media(max-width:620px){.economics{padding:0 16px 24px}.econ-header{padding:18px 0}.econ-brand{font-size:22px}.econ-back{font-size:12px}.econ-hero{padding:30px 0 24px}.econ-progress{gap:8px;margin-bottom:22px}.econ-progress button{font-size:11px;gap:6px}.econ-number{width:23px;height:23px}.econ-panel{padding:22px 18px;border-radius:16px}.econ-grid,.econ-outcomes,.econ-lower{grid-template-columns:1fr}.econ-price-grid{grid-template-columns:1fr}.econ-summary{padding:22px 18px;gap:15px}.econ-summary strong{font-size:26px}.econ-outcome{padding:22px}.econ-difference{font-size:36px}.econ-footer{display:block}.econ-navigation .econ-button{flex:1;padding:11px 12px}}
 `;
 
-export default function GradingScenarioCalculator({embedded=false,cardDescription='',cardCategory,marketAssumptions=null,syntheticMarket=false}={}){
+export default function GradingScenarioCalculator({embedded=false,cardDescription='',cardCategory,marketAssumptions=null,syntheticMarket=false,resume=null}={}){
  const Container=embedded?'section':'main';
  const [sampleLoaded,setSampleLoaded]=useState(false);
- const [step,setStep]=useState(0),[common,setCommon]=useState({currency:'USD'}),[submission,setSubmission]=useState(()=>({...initialSubmission,feeEligibility:{category:cardCategory}})),[prices,setPrices]=useState({}),[description,setDescription]=useState(cardDescription),[lower,setLower]=useState(false),[example,setExample]=useState(false),[advanced,setAdvanced]=useState({raw:false,psa:false,financial:false});
+ const draft=resume?.initial?.worksheet;
+ const [step,setStep]=useState(draft?.step??0);
+ const [common,setCommon]=useState(draft?.common??{currency:'USD'});
+ const [submission,setSubmission]=useState(()=>({...initialSubmission,...draft?.submission,feeEligibility:{category:cardCategory}}));
+ const [prices,setPrices]=useState(draft?.prices??{});
+ const [description,setDescription]=useState(cardDescription),[lower,setLower]=useState(draft?.lower??false);
+ const [example,setExample]=useState(false),[advanced,setAdvanced]=useState({raw:false,psa:false,financial:false});
+ useEffect(()=>{resume?.save({worksheet:{step,common,submission,prices,lower}});},[resume,step,common,submission,prices,lower]);
  const money=c=>c==null?'Unavailable':new Intl.NumberFormat('en-US',{style:'currency',currency:common.currency}).format(c/100);
  const resultFor=grade=>calculateGradingScenario(common,{...submission,grade:grade+' (hypothetical)',gradedSalePrice:prices[grade]??''});
  const results=primaryGrades.map(resultFor),baseline=results[0];
