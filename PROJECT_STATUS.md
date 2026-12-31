@@ -174,3 +174,7 @@ CTO accepted MI4.1 at `312b943678fee6fd2f9767583b9bccc6e0b81b2e`. MI4.2 adds fil
 ### Consolidated MI4 protected Preview release
 
 Vercel reports successful non-Production Preview deployment `8975586717` of exact commit `3398e952d7f4f3f2e5c194e385831353a24ac376`. The workspace proxy rejected the signed-out probe before reaching Vercel, so the authentication challenge is pending independent confirmation. All 833 offline tests, build and packaging checks passed for this commit. Owner acceptance remains open. [Immutable Preview](https://gempredict-live-3t7vj9xsl-gempredicts-projects.vercel.app) · [Owner checklist](MASTER_HANDOFF.md#consolidated-mi4-owner-acceptance)
+
+### MI4.3 refresh recovery review
+
+Implementation paused under the owner's stop condition. The reviewed Card API Free terms permit session-memory display and exclude client storage and durable caching of provider responses. The pilot clears market rows on page exit and expiry. Library authentication is currently memory-only. The existing MI4.3 same-page workflow remains available for CTO review, with refresh recovery and mobile refresh acceptance outstanding. [Recovery boundary](MASTER_HANDOFF.md#mi43-refresh-recovery-boundary)

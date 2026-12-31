@@ -76,3 +76,7 @@ Seller title and grade evidence can organize research but cannot qualify a compa
 Retain Browse for active eBay listings and The Card API for owner-only recent sales research. Marketplace Insights requires restricted access and is outside the approved plan. Share the strict post-retrieval identity matcher across the saved-card routes. Search filters narrow discovery and carry no independent evidence weight. Keep asking prices separate from completed-sale prices and require independently qualified, properly licensed evidence before importing live market prices.
 
 The CTO approved one isolated MI4–MI4.2 Preview release at `3398e952d7f4f3f2e5c194e385831353a24ac376`. Deployment approval leaves live marketplace calls subject to separate authorization and keeps the zero-new-recurring-expense policy in effect. Accept the workflow only after protection and the saved-report checks are confirmed. [Owner checklist](MASTER_HANDOFF.md#consolidated-mi4-owner-acceptance)
+
+### MI4.3 refresh boundary
+
+Keep Free Sales responses in page-session memory under the reviewed Free terms. An expiry on a browser cache would still retain provider responses in client storage. Preserve the current Library authentication model pending review of any cross-refresh sign-in proposal. Recovery of owner-entered worksheet assumptions and report preferences can be considered separately from market data retention.
