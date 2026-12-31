@@ -167,3 +167,5 @@ MI4.3 deployed to isolated Preview at `60e74a3585d5962511a304a40d2fbf4491e31f7c`
 ### UX1 unified saved-report experience
 
 Owner live feedback accepted MI4.3. UX1 replaces the guided economics steps with an editable single-screen worksheet, a PSA 8–10 comparison, and an Advanced Options disclosure. Report links jump to condition, market evidence and economics. The first-party draft continues to recover the worksheet after sign-in. Persistent authentication and licensed marketplace caching remain deferred. [CTO acceptance](MASTER_HANDOFF.md#ux1-compact-grading-economics)
+
+UX1 deployed to isolated Preview at `fa0f474977d06a5f38f91ce9f1bcd9f1247f4331` after reconciliation of the 834-to-828 transition. Owner acceptance of the compact worksheet and same-tab recovery is pending. The workspace proxy prevented independent signed-out confirmation. [Immutable Preview](https://gempredict-live-kluzgfhsn-gempredicts-projects.vercel.app) · [Coverage reconciliation](MASTER_HANDOFF.md#ux1-regression-reconciliation)

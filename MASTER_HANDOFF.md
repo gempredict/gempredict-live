@@ -183,3 +183,18 @@ Owner live feedback accepted MI4.3. The saved-report journey now offers section 
 The $25 grading and 10% selling fees are opt-in USD examples. They fill blanks only. Blank optional expenses count as zero in the worksheet, as explained on screen. Core prices and fees still require valid inputs. Existing engine calculations, qualified-sales gates and Free Sales restrictions apply. Recovery preserves manual inputs, opted-in starters, and Advanced Options position within the existing tab draft. On older drafts, the removed step number is no longer needed because the inputs and comparison appear together.
 
 Mobile Chromium at 390 px verified $90 raw net and $127.78 graded break-even for $100 raw resale, $25 grading and 10% selling fees. With only PSA 9 resale entered at $130, the comparison showed $2 more than selling raw. The replay also covered in-report navigation, same-tab refresh after authentication, Advanced Options restoration, account isolation and expiry using mocked responses. No automatic provider requests occurred. CTO acceptance should repeat the worksheet comparison on a saved report before any deployment decision.
+
+### UX1 regression reconciliation
+
+The suite count moved from 834 to 828 because ten guided-worksheet UI tests became four single-screen tests. The calculation engine, account and retention checks, scanner suites and marketplace qualification suites remain in the regression run. No corrective runtime code was needed for the conditional approval.
+
+| Guided worksheet coverage | UX1 verification |
+| --- | --- |
+| Step navigation, retained inputs and collapsed detail views | The default view contains the inputs and outcomes together. Tests cover collapsed Advanced Options, edited expense retention and draft restoration. Mobile Chromium covers report navigation and authenticated refresh. |
+| Synthetic PSA outcomes, optional lower grades and acquisition basis | Tests cover the shared engine, three primary comparison rows, an isolated PSA 9 input, advanced expenses and a lower-grade outcome. Exact-SHA UI replay checked all three synthetic differences and a blank PSA 1 price. |
+| Fee freshness, eligibility, declared value and currency | Existing fee-reference and arithmetic tests remain. Exact-SHA UI replay checked a stale fee, a currency mismatch and a value-cap warning. |
+| Explicit zero buttons and incomplete-result prompts | Those wizard controls were removed. The new tests cover opt-in starters that fill blanks only, visible zero assumptions for optional expenses, independent raw net and break-even, and withheld outcomes for blank resale prices. |
+
+Verify the new deployment in a signed-out tab first. Then reopen a saved report and repeat the compact calculation and same-tab refresh. The owner test is no-spend. Live marketplace testing remains separately authorized.
+
+Vercel reported success for non-Production Preview deployment `8987882113` of exact UX1 commit `fa0f474977d06a5f38f91ce9f1bcd9f1247f4331`. The signed-out probe was blocked by the workspace proxy before reaching Vercel. Verify the authentication challenge before opening a saved report. The documentation update stays local to preserve the published release SHA. [Immutable Preview](https://gempredict-live-kluzgfhsn-gempredicts-projects.vercel.app) · [Vercel deployment](https://vercel.com/gempredicts-projects/gempredict-live/61SzYZxKL9eKrcR4HbJxy5KC9xnk)
