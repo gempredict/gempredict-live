@@ -41,7 +41,6 @@ test('published fee is bound to provider, tier, eligibility, revision and amount
 test('actual PSA workflow preserves published fee eligibility, fee provenance and manual overrides',async(t)=>{
  t.mock.timers.enable({apis:['Date'],now});
  const ui=await scenarioCalculatorInteraction();let tree=ui.render();
- ui.nodes(tree,n=>n.type==='button'&&n.props.children?.includes?.('Continue to PSA Grading'))[0].props.onClick();tree=ui.render();
  const input=(name,value,checked)=>{ui.nodes(tree,n=>n.props?.['aria-label']===name)[0].props.onChange({target:{value,checked}});tree=ui.render();};
  input('PSA service tier','psa-standard');assert.ok(ui.html(tree).includes('Review and confirm submission requirements'));
  input('Submission category','pokemon');input('Cards in this service submission','1');input('Declared card value (USD assumption)','1001');input('Submission requirements confirmed',undefined,true);

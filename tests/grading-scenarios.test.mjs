@@ -53,14 +53,14 @@ test('actual PSA workflow loads explicit synthetic inputs and recalculates edita
  const {scenarioCalculatorInteraction}=await import('./helpers/renderReports.mjs');
  const ui=await scenarioCalculatorInteraction();let tree=ui.render();
  const button=text=>ui.nodes(tree,n=>n.type==='button'&&(typeof n.props.children==='string'?n.props.children:n.props.children?.join?.('')).includes(text))[0];
- assert.match(ui.html(tree),/Scenario Calculator/);assert.equal(ui.nodes(tree,n=>n.type==='input'&&n.props.value==='250').length,0);
- button('Load synthetic example').props.onClick();tree=ui.render();button('Continue to PSA Grading').props.onClick();tree=ui.render();
+ assert.match(ui.html(tree),/Grading scenario calculator/);assert.equal(ui.nodes(tree,n=>n.type==='input'&&n.props.value==='250').length,0);
+ button('Load synthetic example').props.onClick();tree=ui.render();
  const price=ui.nodes(tree,n=>n.type==='input'&&n.props['aria-label']==='PSA 10 hypothetical resale price')[0];price.props.onChange({target:{value:'50'}});
- tree=ui.render();button('See Your Economics').props.onClick();tree=ui.render();let html=ui.html(tree);
+ tree=ui.render();let html=ui.html(tree);
  for(const label of ['Synthetic example loaded','-$95.00','$155.56','$158.89','PSA 8','PSA 9','PSA 10'])assert.ok(html.includes(label),label);
  assert.ok(!/Beckett|BGS|CGC|SGC|TAG/.test(html));
- button('Adjust assumptions').props.onClick();tree=ui.render();ui.nodes(tree,n=>n.type==='input'&&n.props['aria-label']==='PSA 10 hypothetical resale price')[0].props.onChange({target:{value:''}});
- tree=ui.render();button('See Your Economics').props.onClick();tree=ui.render();assert.ok(ui.html(tree).includes('Unavailable'));
+ ui.nodes(tree,n=>n.type==='input'&&n.props['aria-label']==='PSA 10 hypothetical resale price')[0].props.onChange({target:{value:''}});
+ tree=ui.render();assert.equal(ui.nodes(tree,n=>n.type==='input'&&n.props['aria-label']==='PSA 10 hypothetical resale price')[0].props.value,'');
 });
 
 test('embedded calculator carries card and category and shows break-even without a graded resale assumption',async()=>{
@@ -68,13 +68,11 @@ test('embedded calculator carries card and category and shows break-even without
  const ui=await scenarioCalculatorInteraction({}, {embedded:true,cardDescription:'Shohei Ohtani #700',cardCategory:'sports'});
  let tree=ui.render();
  const control=(type,test)=>ui.nodes(tree,node=>node.type===type&&test(node.props))[0];
- const button=text=>control('button',p=>[p.children].flat().join('').includes(text));
  const set=(label,value)=>control('input',p=>p['aria-label']===label).props.onChange({target:{value}});
  assert.match(ui.html(tree),/Shohei Ohtani #700/);
  assert.doesNotMatch(ui.html(tree),/Card name or description|Load synthetic example/);
  set('Estimated raw resale price','50');
- button('Confirm blank raw selling expenses are zero').props.onClick();
- button('Continue to PSA Grading').props.onClick();
+ set('Raw selling fee (%)','0');
  tree=ui.render();
  const tier=control('select',p=>p['aria-label']==='PSA service tier');
  tier.props.onChange({target:{value:tier.props.children[1][0].props.value}});
@@ -82,11 +80,10 @@ test('embedded calculator carries card and category and shows break-even without
  assert.equal(control('select',p=>p['aria-label']==='Submission category').props.value,'sports');
  set('Submission fee per card','20');
  set('Graded selling fee (%)','10');
- button('Mark blank extra costs as zero').props.onClick();
- button('See Your Economics').props.onClick();
+
  tree=ui.render();
- assert.match(ui.html(tree),/\$77\.78 gross resale needed after grading, using your assumptions/);
- assert.match(ui.html(tree),/Add a resale assumption/);
+ assert.match(ui.html(tree),/\$77\.78/);
+ assert.match(ui.html(tree),/Hypothetical resale by grade/);
 });
 
 test('MI4 clears imported medians on currency change without deleting manual acquisition costs',async()=>{

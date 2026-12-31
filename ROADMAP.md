@@ -163,3 +163,7 @@ MI4.3 refresh recovery is paused for a scope decision. A permitted next slice co
 The pilot restores the current report and manual worksheet in the same tab after sign-in and ownership verification. Keep persistent authentication and commercially permitted marketplace caching as separate future commercial-readiness work. Persistent authentication needs a session lifecycle and revocation review. Marketplace caching requires written provider rights and approved account isolation, retention and deletion rules. The Preview Free tier remains session-memory only. [Acceptance](MASTER_HANDOFF.md#mi43-scoped-refresh-acceptance)
 
 MI4.3 deployed to isolated Preview at `60e74a3585d5962511a304a40d2fbf4491e31f7c`. Owner acceptance now covers the integrated worksheet, in-report navigation, and authenticated same-tab refresh recovery. Persistent authentication and licensed marketplace caching remain deferred until commercial readiness. [Owner checklist](MASTER_HANDOFF.md#consolidated-mi43-owner-acceptance)
+
+### UX1 unified saved-report experience
+
+Owner live feedback accepted MI4.3. UX1 replaces the guided economics steps with an editable single-screen worksheet, a PSA 8–10 comparison, and an Advanced Options disclosure. Report links jump to condition, market evidence and economics. The first-party draft continues to recover the worksheet after sign-in. Persistent authentication and licensed marketplace caching remain deferred. [CTO acceptance](MASTER_HANDOFF.md#ux1-compact-grading-economics)

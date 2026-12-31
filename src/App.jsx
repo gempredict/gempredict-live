@@ -471,6 +471,11 @@ export function ResultCard({ data, index, onSave, isSaved,photos=null,completedS
        ['inconsistent','material_damage_conflict','insufficient_precision','malformed_grading'].includes(estimate?.reason)?'The proposed grade range could not be supported by the photo findings.':
        gradingPreview?(historical?'This saved analysis has no numerical interpretation. A new Full Analysis is optional.':'No supported numerical interpretation was returned. Use the visible condition findings below.'):psa.explanation}</p>}
      </section>
+     <nav aria-label="Report sections" style={{display:'flex',flexWrap:'wrap',gap:'0 14px'}}>
+       <a style={{padding:'12px 0'}} href={'#'+prefix+'-condition'}>Condition</a>
+       <a style={{padding:'12px 0'}} href={'#'+prefix+'-market-intelligence'}>Market</a>
+       <a style={{padding:'12px 0'}} href={'#'+prefix+'-psa'}>Grading economics</a>
+     </nav>
      <div className="gp-u-actions">{demo?<><button type="button" disabled>Copy Summary</button><button type="button" disabled>Save Report</button><button type="button" disabled>Share</button></>:<><button type="button" onClick={handleCopy}>{copied?'✓ Copied':'Copy Summary'}</button>{!historical&&<button type="button" onClick={()=>onSave?.(data)}>{isSaved?'✓ Saved':'Save Report'}</button>}<button type="button" onClick={handleShare}>{shared?'✓ Copied':'Share'}</button></>}</div>
      {demo?<p className="gp-source-footer">Synthetic demo — copy, saving and sharing disabled.</p>:<><div className="gp-u-feedback"><p>Was this card identification useful?</p><button type="button" onClick={()=>setFeedback('yes')}>👍 Yes</button><button type="button" onClick={()=>setFeedback('review')}>👎 Needs review</button>{feedback&&<p>{feedback==='yes'?'Thanks. Feedback recorded for this view.':'Review the identification before using it.'}</p>}</div><p className="gp-source-footer">Review the evidence and limitations before any grading, selling or submission decision.</p></>}
     </div>
@@ -541,7 +546,7 @@ export function ResultCard({ data, index, onSave, isSaved,photos=null,completedS
     </details>}
     <details><summary>Submitted front / back photographs</summary><ReportPhotos photos={photos} hybridCentering={data.imageAnalysis?.hybridCentering}/></details>
 
-    <details><summary>Market Intelligence</summary><div className="gp-detail-body">
+    <details id={prefix+'-market-intelligence'}><summary>Market Intelligence</summary><div className="gp-detail-body">
      {!demo&&marketContext&&(!categoryNeedsReview||marketContext.availability)?<MarketDashboard key={marketContext.reportId||'unsaved'} report={data}
        name={hero.title} resume={resume} {...marketContext} {...(categoryNeedsReview?{catalogStatus:null,availability:{
         active:'category_confirmation_required',sales:'category_confirmation_required'}}:{})}/>:null}
@@ -553,15 +558,15 @@ export function ResultCard({ data, index, onSave, isSaved,photos=null,completedS
 
     <div className="gp-report-evidence"><details><summary>Listing evidence and limitations</summary><div className="gp-detail-body"><p>{view.discovery.status}. Exact-printing matches: {listings.qualified.length}. Unverified candidates: {listings.candidates.length}. {listings.rejectedCount} rejected or unsafe records are excluded.</p>{!!listings.rejectionSummary?.length&&<><p>A listing can fail more than one check.</p><ul>{listings.rejectionSummary.map(({label,count})=><li key={label}>{label} · {count}</li>)}</ul></>}<p>{view.printingStatus} Only the first six screened candidates are shown; not exhaustive market coverage.</p>{(Array.isArray(data.scanNotices)?data.scanNotices:[]).map(safeScanFailure).filter(n=>['MARKETPLACE_UNAVAILABLE','VERIFICATION_UNRESOLVED'].includes(n?.code)).map(n=><p key={n.code} role="status">{n.error}</p>)}</div></details>
       <details><summary>Completed-sales comparisons</summary><CompletedSalesSection evidence={completedSalesEvidence} demo={demo} sectionId={prefix+'-market'}/></details></div></div></details>
-    <ReportEconomics id={prefix+'-psa'} resume={resume}>
-       <p>Market summaries require verified printing and qualified sales. Grading recommendations are withheld pending applicable costs and validated grade probabilities. Photo observations do not establish a PSA grade.</p>
-       {estimate?.range&&!partial&&estimate.scope!=='front'&&estimate.scope!=='back'&&<p>
-        Existing photo screening: PSA {estimate.range.join('–')}, preliminary. Each resale scenario remains conditional on the grade actually received.
-       </p>}
-       <p>Compare against selling raw using your own costs and an eligible sale median or manual resale assumption. Graded resale prices are optional for break-even. Unverified market evidence never fills prices.</p>
+
+     <ReportEconomics id={prefix+'-psa'} resume={resume}>
+       <GradingScenarioCalculator key={data.scanId||hero.title+'|'+hero.subtitle}
+         embedded resume={resume} marketAssumptions={completedSalesScenarioInputs(completedSalesEvidence,{requireIndependentSettlement:!demo})}
+         syntheticMarket={demo} cardDescription={[hero.title,hero.subtitle,hero.printing&&'Proposed '+hero.printing].filter(Boolean).join(' · ')}
+         gradingContext={estimate?.range?(`Preliminary photo assessment: PSA ${estimate.range.join('–')}${['front','back'].includes(estimate.scope)?' ('+estimate.scope+' only)':''}.`):undefined}
+         cardCategory={['pokemon','sports'].includes(data.identityV2?.category)?data.identityV2.category:undefined}/>
        {!demo&&<p><a href="/grading-economics" target="_blank" rel="noopener noreferrer">Try the calculator with synthetic values in a new tab</a></p>}
-       <div className="gp-legacy-details"><GradingScenarioCalculator key={data.scanId||hero.title+'|'+hero.subtitle} embedded resume={resume} marketAssumptions={completedSalesScenarioInputs(completedSalesEvidence,{requireIndependentSettlement:!demo})} syntheticMarket={demo} cardDescription={[hero.title,hero.subtitle,hero.printing&&'Proposed '+hero.printing].filter(Boolean).join(' · ')} cardCategory={['pokemon','sports'].includes(data.identityV2?.category)?data.identityV2.category:undefined}/></div>
-    </ReportEconomics>
+     </ReportEconomics>
    </div></section>
   </article>;
 }
@@ -1330,7 +1335,7 @@ if (data.imageAnalysis) setImageAnalysis(protectFinancialReport(data).imageAnaly
             renderReport={(payload,reportId,resume)=><ResultCard key={reportId} resume={resume} data={payload} index="library" historical gradingPreview={gradingPreview}
               marketContext={marketDashboard?{...marketDashboard,token:libraryToken,reportId}:null}/>}/>
           {libraryMessage&&<p role="status">{libraryMessage}</p>}
-          <p><a href="/grading-economics">Standalone practice calculator — no report context</a></p>
+          <p><a href="/grading-economics" target="_blank" rel="noopener noreferrer">Standalone practice calculator — no report context</a></p>
           <ControlledValidation cardType={cardType} onCategoryChange={setCardType} front={imageFile} back={backImageFile} busy={loading||processingImages>0||!!photoErrors.front||!!photoErrors.back} getSelectionEpoch={()=>selectionVersions.current.front+':'+selectionVersions.current.back} onSubmit={prepared=>handleSubmit('condition-validation',prepared)}/>
           {identityResult&&!loading&&<ResultCard data={identityResult} photos={reportPhotos(identityResult)} index={0} onSave={saveReport} isSaved={isSavedReport(identityResult)}/>}
 

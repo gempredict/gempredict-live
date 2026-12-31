@@ -36,10 +36,11 @@ export default function ReportEconomics({id,children,resume}) {
   }
 
   return <section id={id} aria-label="Grading economics">
-    <button ref={trigger} type="button" aria-expanded={opened} aria-controls={id+'-worksheet'}
+    <style>{'.gp-economics-action{min-height:44px;margin:8px 0;border:1px solid #aeb5a8;border-radius:7px;padding:6px 12px;background:white;color:#20271f;font-weight:650;cursor:pointer}'}</style>
+    <button className="gp-economics-action" ref={trigger} type="button" aria-expanded={opened} aria-controls={id+'-worksheet'}
       hidden={opened} onClick={open}>Open grading economics for this card</button>
     <div id={id+'-worksheet'} hidden={!opened} className="gp-detail-body">
-      <button type="button" onClick={returnToReport}>Return to Report</button>
+      <button className="gp-economics-action" type="button" onClick={returnToReport}>Return to Report</button>
       <h3 tabIndex={-1} ref={heading}>Grading break-even</h3>
       {children}
     </div>
