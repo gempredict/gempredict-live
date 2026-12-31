@@ -619,6 +619,8 @@ test('MI4 separates strong research matches from uncertain Reptilian titles and 
  assert.equal(strong.strongTitle,true);
  assert.equal(strong.status,'plausible_unverified');
  assert.equal(check('Refractor').strongTitle,undefined);
+ assert.deepEqual(check('Refractor').missingTitleEvidence,['parallel']);
+ assert.equal(strong.missingTitleEvidence,undefined);
  assert.equal(check('Refractor').status,'plausible_unverified');
  for(const parallel of ['Base Chrome','Blue Geo /150','X-Fractor','Reptilian Refractor X-Fractor']){
   const mismatch=check(parallel);

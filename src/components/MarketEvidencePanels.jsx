@@ -71,6 +71,7 @@ function IdentityEvidence({evidence,cohort}) {
     {conflicts.length>0&&<p className="market-conflicts">{conflicts.join(' · ')}</p>}
     {evidence.unknown.includes('exact_printing')&&<p className="market-muted">Exact printing unconfirmed</p>}
     <details><summary>Identity evidence</summary>
+      {!!evidence.missingTitleEvidence?.length&&<p>Missing or unresolved for a strong title match: {evidence.missingTitleEvidence.map(field=>evidenceLabels[field]||field.replace(/_/g,' ')).join(', ')}.</p>}
       {Object.entries({matched:'Supports',unknown:'Unconfirmed',mismatches:'Conflicts'}).map(([key,label])=>evidence[key].length>0&&
         <p key={key}>{label}: {evidence[key].map(field=>evidenceLabels[field]||field.replace(/_/g,' ')).join(', ')}</p>)}
     </details>

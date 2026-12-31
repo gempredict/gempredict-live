@@ -15,6 +15,9 @@ test('complete Pokémon handler feeds a single report with canonical core, quali
  assert.match(body,/Unified Minds.*Fraxure/);assert.match(body,/Collector number 155\/236/);assert.match(body,/Possible defect or limitation/);assert.match(body,/Back photo/);assert.match(body,/resolution/);
  for(const section of ['Card identification','Condition evidence','Completed sales evidence','eBay discovery','Grading economics'])assert.ok(html.includes(`aria-label="${section}"`));
  assert.match(html,/<a href="\/grading-economics" target="_blank" rel="noopener noreferrer">Try the calculator with synthetic values in a new tab<\/a>/);
+ assert.match(body,/Open grading economics for this card/);
+ assert.match(body,/Return to Report/);
+ assert.match(body,/No eligible sale medians are available/);
  assert.ok(html.includes('econ-embedded'));assert.ok(!html.includes('<main'));assert.doesNotMatch(body,/GemPredict Score|Grade It|Consider It/);
  assert.match(body,/Visible condition concerns|Further inspection needed|Insufficient photographic evidence/);assert.match(body,/No qualified feed connected/);assert.match(body,/Grading break-even/);assert.equal(safe.financialDecision.allowed,false);for(const f of FINANCIAL_FIELDS)assert.equal(safe[f],null);
 });
@@ -109,7 +112,8 @@ test('synthetic Latias replay preserves a favorable front and requests back insp
  assert.match(html,/Back · Not assessable: lower surface/);
  assert.equal((html.match(/lower surface: Sleeve reflection hides marks/g)||[]).length,1);
  assert.equal(report.imageAnalysis.compactPhotoObservations.length,20);
- for(const label of ['Detailed Condition Findings','Identity &amp; provenance details','Market Intelligence','Grading economics · break-even','Inspection coverage &amp; original evidence']){
+ assert.match(html,/<div id="gp-report-0-psa-worksheet" hidden=""/);
+ for(const label of ['Detailed Condition Findings','Identity &amp; provenance details','Market Intelligence','Inspection coverage &amp; original evidence']){
   assert.match(html,new RegExp('<details(?: [^>]*)?><summary>'+label+'</summary>'));
  }
 });
