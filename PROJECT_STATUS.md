@@ -182,3 +182,7 @@ Implementation paused under the owner's stop condition. The reviewed Card API Fr
 ### MI4.3 scoped refresh recovery
 
 CTO approved first-party report and worksheet recovery. In the same browser tab, sign in to reopen the saved report through the existing owner-checked Library endpoint. The 30-minute draft restores cohort, lookback, manual figures and worksheet position. Market rows remain in memory and must be explicitly refreshed after page exit or expiry. The consolidated candidate awaits CTO review before deployment. [Acceptance](MASTER_HANDOFF.md#mi43-scoped-refresh-acceptance)
+
+### MI4.3 Preview deployed
+
+Vercel reported success for non-Production deployment `8985520049` at exact commit `60e74a3585d5962511a304a40d2fbf4491e31f7c`. The workspace proxy blocked the signed-out check before it reached Vercel. Authentication protection and owner acceptance remain to be confirmed on the immutable URL. All 834 offline tests, build and packaging passed for this revision. [Immutable Preview](https://gempredict-live-8cvz31zjv-gempredicts-projects.vercel.app) · [Owner checklist](MASTER_HANDOFF.md#consolidated-mi43-owner-acceptance)

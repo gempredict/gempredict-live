@@ -84,3 +84,5 @@ Keep Free Sales responses in page-session memory under the reviewed Free terms. 
 ### MI4.3 approved first-party draft
 
 Store one owner-bound, 30-minute draft in tab session storage. It can contain an opaque saved-report ID, cohort, lookback, worksheet step and manual numeric assumptions. Restore a report only through an authenticated Library read. Sign-out, password recovery, explicit report close and owner mismatch clear the draft. Tokens, report payloads, market rows, provider-derived prices and continuation tokens stay out of storage. Draft recovery never triggers Gemini or a marketplace request.
+
+The CTO approved isolated Preview deployment of MI4.3 at `60e74a3585d5962511a304a40d2fbf4491e31f7c`. Keep the approved tab-only draft and current marketplace expiry. Defer persistent authentication and licensed marketplace caching until commercial readiness. Live marketplace checks remain subject to separate authorization.
