@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "npm run test:card-api && npm run test:library && npm run test:gemini && npm run test:sold && npm run test:mobile && npm run test:reconciliation && npm run test:pokemon && npm run test:benchmark && npm run test:economics && next build && node scripts/check-tcgdex-packaging.mjs && node scripts/check-demo-packaging.mjs",
+    "build": "node docs/ux2/build.mjs docs/ux2/review.generated.html && next build",
     "start": "next start",
     "lint": "next lint",
     "test:card-api": "node --test tests/card-api-sales-pilot.test.mjs tests/unified-market-evidence.test.mjs tests/market-dashboard.test.mjs tests/catalog-evidence-foundation.test.mjs tests/comparable-sales-evidence.test.mjs tests/catalog-sales-crosswalk.test.mjs tests/catalog-preview.test.mjs tests/card-api-catalog-rest.test.mjs tests/card-api-catalog-search.test.mjs tests/sales-intelligence.test.mjs",

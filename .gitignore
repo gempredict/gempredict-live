@@ -18,3 +18,6 @@ yarn-debug.log*
 yarn-error.log*
 # Private benchmark photos, diagnostic captures and measured run outputs
 /benchmarks/identity/private/
+
+# Design Preview build output
+/docs/ux2/review.generated.html

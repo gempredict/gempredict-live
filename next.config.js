@@ -1,10 +1,5 @@
-/** @type {import('next').NextConfig} */
-const nextConfig = {
- reactStrictMode: true,
- webpack(config,{isServer}) {
-  if(!isServer) config.resolve.fallback={...config.resolve.fallback,fs:false,path:false,crypto:false};
-  return config;
- },
- outputFileTracingIncludes:{'/api/predict':['./data/tcgdex/reviewed-sets.json','./data/tcgdex/reviewed-source.json','./data/tcgdex/upstream-snapshot.json','./data/tcgdex/LICENSE']}
+// The design review branch builds only the synthetic prototype entry point.
+module.exports = {
+  pageExtensions: ['ux2.jsx'],
+  outputFileTracingIncludes: {'/': ['./docs/ux2/review.generated.html']},
 };
-module.exports = nextConfig;
