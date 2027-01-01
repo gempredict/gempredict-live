@@ -194,3 +194,5 @@ The 2027 strategy is ready for CTO review. The owner-accepted UX1 web pilot rema
 ### CP2 integrated experience
 
 The CTO supplied the dated competitive research and authorized CP2 web work. The isolated CP2 branch groups navigation around Home, Scan and Collection and keeps report tools tied to the selected card. Professional-grade holdout results remain unavailable. The competitive claims are vendor/storefront snapshots and have no head-to-head validation. [Reconciliation](docs/cp1-2027-commercial-plan.md#cto-research-reconciliation)
+
+CP2 Vercel deployment `9008397680` completed successfully as Preview at `5a8ced31f57fb5c775b8b152e5f7e9678a47bba1`. The workspace proxy blocked the signed-out protection probe before it reached Vercel. Existing branch gates keep guided capture and Preview grading, diagnostics and marketplace features disabled on this branch. Effective Library bindings remain unverified. [Immutable Preview](https://gempredict-live-a7983smmw-gempredicts-projects.vercel.app)

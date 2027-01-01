@@ -218,3 +218,14 @@ Review the seven-product feature map, evidence limits and proposed roadmap. The 
 The isolated CP2 branch adds mounted same-page destinations, clearer report and economics language, and Preview-eligible owner disclosures. Existing Preview allowlists are unchanged. A future authorized Preview must use an eligible configuration for owner tools. Verify a signed-out and expired session, Library recovery, and zero unintended scan or marketplace requests during navigation. The invited-user acceptance and GR6 development and holdout evidence collection require separate execution. [CTO research reconciliation](docs/cp1-2027-commercial-plan.md#cto-research-reconciliation)
 
 CP2 offline verification passed across 828 regression checks, the production build, and packaging. Chromium verified mounted Home, Scan and Collection navigation at 320 and 390 px, enlarged navigation text, Back and Forward, and zero analysis or marketplace requests. Protected Preview acceptance with a real Library session and the invited-user benchmark remain open.
+
+### CP2 mobile acceptance and GR6 intake
+
+1. In a signed-out private tab, confirm the immutable Preview asks for Vercel authentication before opening it on a phone.
+2. On iPhone Safari and Android Chrome, move between Home, Scan and Collection. Check narrow layout, larger text, Back and Forward, and whether a selected photo stays selected. Stop before submitting an analysis.
+3. If My Card Library is available, sign into the Preview account and reopen a historical report. Verify identity, grade or withholding reason, expandable evidence, and in-report economics. With $100 raw resale, $25 grading, and 10% selling fees on both routes, verify $90 raw net and $127.78 graded break-even. Refresh within 30 minutes and sign back in to check recovery.
+4. Opening, navigating and reopening should trigger no Gemini or marketplace requests. The exact CP2 SHA does not allow this branch to inherit guided capture, Preview grading, owner diagnostics or market pilot capabilities. Record those checks as blocked on this revision, and report missing Library bindings if the sign-in interface is unavailable.
+
+GR6 intake is ready for offline preparation. Start with 30–50 authorized development cards, keep professional outcomes separate from blind front/back photo inputs, and reserve a larger independent holdout. The current scorer found zero eligible professional holdout cards. [Offline intake checklist](docs/gr6-psa-intake.md)
+
+Vercel reported success for non-Production deployment `9008397680` of exact commit `5a8ced31f57fb5c775b8b152e5f7e9678a47bba1`. The workspace proxy blocked the signed-out verification. Existing protection settings and branch bindings were left in place. This documentation commit stays local to preserve the deployed SHA. [Immutable Preview](https://gempredict-live-a7983smmw-gempredicts-projects.vercel.app)
