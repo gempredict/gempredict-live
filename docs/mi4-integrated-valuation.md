@@ -91,3 +91,33 @@ The workspace proxy blocked the public documentation checks. The provider assess
 ### Verification
 
 All 832 regression checks, five focused GR6 checks, the production build and both packaging checks passed offline. A Chromium run at 320 and 390 CSS pixels used mocked Library accounts to exercise navigation, worksheet refresh, all four cohorts, saving and reusing costs, account isolation and removal. It observed zero analysis or marketplace requests. The immutable GR6 pilot remains at `63552817197e0ae59c9ca2faadc3287422cc89ce`. This candidate remains local.
+
+### Proposed standard for licensed market estimates
+
+A provider-reported sale price is an amount the source identifies as the final recorded price for a completed transaction. Independent settlement verification requires separate, independently reviewed evidence of payment or settlement for that specific transaction. A provider confirmation flag, a sold marker or an auction result cannot establish payment, delivery, or whether the sale was later cancelled or returned.
+
+| Evidence class | Proposed consumer use |
+| --- | --- |
+| Active asking price | Show under current listings. Exclude it from all completed-sales samples. |
+| Commercially authorized provider-reported final price | Eligible for a separately labeled descriptive market estimate after the checks below. Keep these records out of the independently qualified pool and automatic economics. |
+| Independently verified comparable | Continue using the current Phase 3G and Phase 5K qualification path, including physical-card verification, independent final-price and settlement evidence, commercial rights and compatible price bases. |
+| Manual or synthetic price | Keep its source visible. Use only as an editable hypothetical scenario. |
+
+For CTO review, start the estimate pilot with a minimum of five distinct transactions within 30 UTC calendar days for each exact printing, grading cohort, currency and price basis. Treat these numbers as proposed publication thresholds and measure coverage before changing them. Enforce all of the following:
+
+- Obtain written rights for consumer display, derived estimates and the required retention and attribution. Confirm the licensed feed's scope, permitted markets, freshness, quota and transaction-ID semantics. Free owner research remains excluded.
+- Require a reviewed provider-to-catalog mapping for the exact variant and a documented link from each sale to that variant. Separate every incompatible parallel, serial print run, card number, finish and grade. Exclude uncertain or contradictory matches. A catalog estimate can describe a specific variant while the photographed card's printing remains unresolved. Clearly scope the estimate to that variant until the physical printing is independently verified.
+- Require a dated completed-sale record, a stable transaction identifier, a documented final price and quantity-one evidence. Exclude listings, lots, suspected duplicates lacking resolution, cancellations where known, unknown Best Offers, and amounts whose currency or shipping, tax or buyer-premium basis is uncertain. Do not infer settlement or mix incompatible price bases.
+- Present the median, observed range, sample size, date window, currency and dated source attribution. Label it **Market estimate from provider-reported completed sales. Settlement unverified.** Disclose partial coverage and any meaningful sample limitations. Withhold the estimate when the rights, sample or matching checks fail.
+
+This would introduce a consumer research display only. It requires separate CTO approval and authorized data before implementation. Existing calculator import, independently qualified comparisons, grade predictions and financial recommendation gates continue to require their current evidence.
+
+### Parallel commercial opportunities
+
+| Path | Opportunity | Gate before use |
+| --- | --- | --- |
+| Direct eBay Marketplace Insights access | Explore an approved direct sold-data relationship using eBay's restricted API. Preserve the existing Browse path for current asks. | Confirm access availability with eBay, approval and contract terms, supported markets and history, sold and Best Offer semantics, quotas, costs and permitted display, calculation and retention. Access to Browse provides no Marketplace Insights entitlement. [Official Marketplace Insights overview](https://developer.ebay.com/api-docs/buy/marketplace-insights/overview.html) |
+| eBay Partner Network (EPN) | Evaluate approved affiliate monetization for outbound marketplace links as a separate business path. | Verify enrollment eligibility, applicable link placement, tracking, attribution, disclosures and program terms. EPN is an affiliate program. It does not grant sold-data access, settlement evidence or data-reuse rights. [eBay Partner Network](https://partnernetwork.ebay.com/) |
+| Authorized data licensing | Prefer evaluating The Card API's commercial Sales and separate Catalog terms first. Compare other licensed sources only if they can fill an evidenced coverage or rights gap. | Obtain explicit rights for the intended display, aggregation, caching, exports and client use. Review exact variant linkage, final amount quality, recency and evidence needed for qualified financial use. Verify price and minimum commitments before submitting any approval request. [The Card API documentation](https://www.thecardapi.com/docs) |
+
+The workspace proxy blocked retrieval of these public source pages. Product distinctions are based on the previously reviewed contracts and program roles. Current access, terms and pricing remain unverified. No enrollment, negotiations, purchases, new tracking or provider calls were initiated.

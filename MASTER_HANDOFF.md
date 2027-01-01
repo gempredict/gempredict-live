@@ -271,3 +271,14 @@ Consolidated market/economics preparation reused the established adapters, exact
 ### MI5 and MI6 consolidated offline review
 
 Review the four-cohort completed-sales comparison, synthetic and manual scenarios, and reusable grading and selling costs in the embedded worksheet. Check that reopening and refresh keep manual entries while provider data stays ephemeral. Future automatic market assumptions require an independent qualifying batch bound to the active report, compatible price bases and current written rights. Keep all provider flags and Production unchanged pending CTO approval. GR6 remains open independently. [Provider feasibility and activation gates](docs/mi4-integrated-valuation.md#commercial-options-and-activation-evidence)
+
+### MI5 and MI6 owner acceptance
+
+1. Open the pilot in a signed-out browser and verify that Vercel requires authentication. Sign in to the protected Preview and Library.
+2. Reopen an existing report and check that the saved identity, condition and grading details carry into the worksheet. Expand Market Intelligence and confirm that the Raw, PSA 8, PSA 9 and PSA 10 comparison uses unavailable states when qualified prices are absent.
+3. Enter manual resale and costs. Save and reuse your grading and selling costs, then refresh to check that report and worksheet context return. Leave marketplace and Gemini request controls untouched for this acceptance.
+4. In Owner Tools, verify that GR6 intake is still available under the existing Preview diagnostics authorization. Use private prospective raw photos and record professional outcomes separately after a blind assessment has been locked. No paid analysis is part of this check.
+
+The local rollback branch `rollback/pilot-before-mi5-mi6` preserves pre-integration GR6 commit `63552817197e0ae59c9ca2faadc3287422cc89ce`. The existing GR6 Preview remains the rollback reference. [Prior immutable Preview](https://gempredict-live-r7eppu2d1-gempredicts-projects.vercel.app) · [Commercial evidence proposal](docs/mi4-integrated-valuation.md#proposed-standard-for-licensed-market-estimates)
+
+Vercel completed non-Production deployment `9011939185` for `a6ca0a55e7d2198efb215c5f6e7500ccae1512c8`. The workspace proxy blocked signed-out HTTPS probes before contacting Vercel. Confirm hosted protection in step 1. The four project documents and the proposed estimate standard are recorded in a local docs-only follow-up so the deployed revision remains the exact approved implementation. [Immutable testing URL](https://gempredict-live-ke4bc09ox-gempredicts-projects.vercel.app)

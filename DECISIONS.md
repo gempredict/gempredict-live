@@ -114,3 +114,7 @@ Serve intake only through the existing pilot Preview owner session. Imports copy
 ### MI5 and MI6 evidence and cost preferences
 
 Keep asking prices, provider-reported sales, independent comparables and manual prices distinct. Automatically use medians only as editable scenario assumptions from an independently verified, compatible, commercially permitted batch bound to the current report. Preserve manual inputs and existing recommendation gates. Store only explicitly saved grading and selling costs under the signed-in Library account and currency on the current browser. Live activation requires separate approval of source rights and evidence, with no new recurring expenses authorized.
+
+### Proposed licensed market-estimate evidence
+
+A commercially licensed provider-reported final amount may be suitable for a separately labeled descriptive consumer estimate after CTO approval and documented sample, identity and transaction controls. It carries an explicit settlement-unverified label. Keep it outside the independently verified comparable pool, automated grading economics and recommendations. Consider direct eBay Marketplace Insights, EPN affiliate participation and authorized data licensing on separate tracks. No activation or expense was approved in this release. [Evidence and commercial paths](docs/mi4-integrated-valuation.md#proposed-standard-for-licensed-market-estimates)

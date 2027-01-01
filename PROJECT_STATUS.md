@@ -220,3 +220,9 @@ Vercel reported a successful non-Production Preview for exact commit `6355281719
 ### MI5 and MI6 offline release candidate
 
 The report shows all four sales cohorts and the calculator uses eligible compatible medians when a trusted review is supplied. User-confirmed cost preferences are browser-only and account/currency scoped. Existing sources supply research results or manual/synthetic inputs. Commercial activation remains blocked on documented rights, qualified transaction evidence and the live adapter. GR6 continues in parallel. [Implementation and provider review](docs/mi4-integrated-valuation.md#mi5-and-mi6-release-candidate)
+
+### MI5 and MI6 integrated pilot verification
+
+The existing pilot branch fast-forwarded to the reviewed MI5 and MI6 implementation at `a6ca0a55e7d2198efb215c5f6e7500ccae1512c8`. The local rollback branch `rollback/pilot-before-mi5-mi6` points to the previously deployed GR6 commit `63552817197e0ae59c9ca2faadc3287422cc89ce`. All 832 offline regression checks, five focused GR6 checks, the production build and both packaging checks passed. Mobile Chromium at 320 and 390 CSS pixels verified report and worksheet restoration, account isolation and zero provider requests. The built GR6 route denied unsigned and wrong-origin access and served the authorized session with no-store headers. Existing provider configuration and safeguards were preserved. [Owner acceptance](MASTER_HANDOFF.md#mi5-and-mi6-owner-acceptance)
+
+Vercel reported success for Preview deployment `9011939185` of the exact MI5 and MI6 revision on the existing pilot. The workspace proxy denied the signed-out probes before they reached Vercel. Hosted authentication remains to be confirmed during owner acceptance. No settings or Production resources changed. [Immutable Preview](https://gempredict-live-ke4bc09ox-gempredicts-projects.vercel.app) · [Deployment record](https://vercel.com/gempredicts-projects/gempredict-live/9cXS2sBcQGzBGcv3ubrbEZoGGuv6)
