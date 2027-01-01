@@ -1,5 +1,6 @@
 import React,{useEffect,useState} from 'react';
 import {SCENARIO_CURRENCIES,EXTRA_COSTS,calculateGradingScenario,displayScenarioInput,syntheticScenarioExample} from '../../lib/gradingScenarios.mjs';
+import {clearGradingCosts,gradingCostPreferences,readGradingCosts,saveGradingCosts} from '../../lib/gradingCostPreferences.mjs';
 import {FEE_REFERENCE,feeTier,feeEligibility,publishedFeeInput,feeComparison} from '../../lib/gradingFeeReference.mjs';
 
 const labels={acquisitionCost:'Original purchase price (optional)',rawSalePrice:'Estimated raw resale price',rawSellingPercent:'Raw selling fee (%)',rawSellingFixedFee:'Raw fixed selling fee',rawOtherSellingExpenses:'Other raw sale expenses',gradingFee:'Submission fee per card',declaredValueSurcharge:'Value surcharge / additional grading charges',outboundShipping:'Shipping to PSA — batch total',returnShipping:'Return shipping — batch total',insurance:'Insurance — batch total',handling:'Handling — batch total',sellingPercent:'Graded selling fee (%)',sellingFixedFee:'Graded fixed selling fee',otherSellingExpenses:'Other graded sale expenses',gradedSalePrice:'Hypothetical resale price'};
@@ -33,21 +34,36 @@ const css=`
 `;
 
 export default function GradingScenarioCalculator({
- embedded=false,cardDescription='',cardCategory,gradingContext,marketAssumptions=null,syntheticMarket=false,resume=null,
+ embedded=false,cardDescription='',cardCategory,gradingContext,marketAssumptions=null,syntheticMarket=false,resume=null,costOwner=null,
 }={}) {
  const draft=resume?.initial?.worksheet;
- const [common,setCommon]=useState(draft?.common??{currency:'USD'});
+ const [common,setCommon]=useState(draft?.common??{currency:marketAssumptions?.currency??'USD'});
  const [submission,setSubmission]=useState(()=>({...initialSubmission,...draft?.submission,feeEligibility:{category:cardCategory}}));
  const [prices,setPrices]=useState(draft?.prices??{});
  const [description,setDescription]=useState(cardDescription);
  const [lower,setLower]=useState(draft?.lower??false);
  const [advanced,setAdvanced]=useState(draft?.advanced??false);
  const [example,setExample]=useState(false);
+ const [savedCosts,setSavedCosts]=useState(null);
+ const [costMessage,setCostMessage]=useState('');
+ useEffect(()=>{
+  let prefs=null;
+  try { prefs=readGradingCosts(window.localStorage,costOwner,common.currency); } catch {}
+  setSavedCosts(prefs?{owner:costOwner,currency:common.currency,prefs}:null);
+  setCostMessage('');
+ },[costOwner,common.currency]);
+ const preferred=savedCosts?.owner===costOwner&&savedCosts?.currency===common.currency?savedCosts.prefs:null;
  useEffect(()=>{resume?.save({worksheet:{common,submission,prices,lower,advanced}});},[resume,common,submission,prices,lower,advanced]);
 
- const assumedCommon=modelOptionalCosts(common,optionalRaw);
+ const market=common.currency===marketAssumptions?.currency?marketAssumptions:null;
+ const marketPrice=value=>({value,basis:'assumed',source:'completed_sales_median'});
+ const shownCommon=market&&common.rawSalePrice===undefined?{...common,rawSalePrice:marketPrice(market.rawSalePrice)}:common;
+ const shownPrices={...Object.fromEntries(Object.entries(market?.prices??{}).map(([grade,value])=>[grade,marketPrice(value)])),...prices};
+ const autoFilled=shownCommon.rawSalePrice?.source==='completed_sales_median'||
+  Object.values(shownPrices).some(value=>value?.source==='completed_sales_median');
+ const assumedCommon=modelOptionalCosts(shownCommon,optionalRaw);
  const assumedSubmission={...submission,costs:modelOptionalCosts(submission.costs,EXTRA_COSTS)};
- const resultFor=grade=>calculateGradingScenario(assumedCommon,{...assumedSubmission,grade,gradedSalePrice:prices[grade]??''});
+ const resultFor=grade=>calculateGradingScenario(assumedCommon,{...assumedSubmission,grade,gradedSalePrice:shownPrices[grade]??''});
  const visibleGrades=lower?[...primaryGrades,...lowerGrades]:primaryGrades;
  const results=visibleGrades.map(grade=>({grade,result:resultFor(grade)}));
  const baseline=results[0].result;
@@ -66,6 +82,7 @@ export default function GradingScenarioCalculator({
  const amount=(key,data,onChange,label=labels[key])=><input aria-label={label} type="number" min="0" step="0.01"
    inputMode="decimal" placeholder="—" value={displayScenarioInput(data[key])} onChange={e=>onChange(key,e.target.value)}/>;
  const field=(key,data,onChange)=><label className="econ-field" key={key}>{labels[key]}{amount(key,data,onChange)}
+  {data[key]?.source==='completed_sales_median'&&<small>{syntheticMarket?'Synthetic median':'Qualified sales median'}</small>}
   {data[key]?.basis==='published_reference'&&<small>Published fee reference</small>}
   {data[key]?.source==='illustrative_starter'&&<small>Illustrative starter</small>}</label>;
  const starter=value=>({value,basis:'assumed',source:'illustrative_starter'});
@@ -80,10 +97,22 @@ export default function GradingScenarioCalculator({
   setCommon(e.common);setSubmission(e.scenarios[0]);setPrices({'8':'100','9':'140','10':'250'});
   setDescription('Synthetic collector card');setExample(true);
  }
- function importMedians() {
-  setCommon(c=>({...c,rawSalePrice:{value:marketAssumptions.rawSalePrice,basis:'assumed',source:'completed_sales_median'}}));
-  setPrices(p=>({...p,...Object.fromEntries(Object.entries(marketAssumptions.prices).map(([grade,value])=>
-   [grade,{value,basis:'assumed',source:'completed_sales_median'}]))}));
+ function useSavedCosts() {
+  setCommon(c=>({...c,...preferred.raw}));
+  setSubmission(s=>({...s,costs:{...s.costs,...preferred.graded}}));
+  setCostMessage('Saved costs applied to this card.');
+ }
+ function storeCosts() {
+  let stored=false;
+  try { stored=saveGradingCosts(window.localStorage,costOwner,common,submission.costs); } catch {}
+  if(stored) setSavedCosts({owner:costOwner,currency:common.currency,prefs:gradingCostPreferences(common,submission.costs)});
+  setCostMessage(stored?'Your entered costs were saved for this currency.':'Costs could not be saved on this browser.');
+ }
+ function forgetCosts() {
+  let cleared=false;
+  try { cleared=clearGradingCosts(window.localStorage,costOwner,common.currency); } catch {}
+  if(cleared) setSavedCosts(null);
+  setCostMessage(cleared?'Saved costs removed. The current worksheet still has its values.':'Costs could not be removed on this browser.');
  }
  const capExceeded=common.currency===tier?.currency&&tier?.maxDeclaredValue!=null&&
   results.some(({result})=>result.inputs.gradedSalePrice.amount>tier.maxDeclaredValue*100);
@@ -101,15 +130,13 @@ export default function GradingScenarioCalculator({
    <div className="econ-actions">
     <button type="button" onClick={loadStarters} disabled={common.currency!=='USD'}>Fill blank costs with illustrative USD starters</button>
     {!embedded&&<button type="button" onClick={loadExample}>Load synthetic example</button>}
-    {marketAssumptions&&<button type="button" disabled={common.currency!==marketAssumptions.currency} onClick={importMedians}>
-     Use {syntheticMarket?'synthetic':'qualified'} sale medians
-    </button>}
+
    </div>
    <p className="econ-note">Starter costs are $25 grading and 10% selling fees. These are editable examples, not current rates.</p>
-   {marketAssumptions&&<p className="econ-note">{marketAssumptions.currency} sale medians; raw condition {marketAssumptions.condition.replaceAll('_',' ')}. Shipping {marketAssumptions.shipping}; tax {marketAssumptions.tax}.</p>}
-   {common.rawSalePrice?.source==='completed_sales_median'&&<p className="econ-note" role="status">Sale medians copied as assumptions.</p>}
+   {marketAssumptions&&!market&&<p className="econ-note">Switch to {marketAssumptions.currency} to use the sale medians. Review any amounts you entered when changing currency.</p>}
+   {autoFilled&&<p className="econ-note" role="status">{syntheticMarket?'Synthetic':'Qualified historical'} medians fill prices you haven’t entered. Edit any price to use your own assumption. Raw condition: {market.condition.replaceAll('_',' ')}. Shipping {market.shipping}, tax {market.tax}{market.buyerPremium&&`, buyer premium ${market.buyerPremium}`}.</p>}
    <div className="econ-grid">
-    {field('rawSalePrice',common,changeCommon)}
+    {field('rawSalePrice',shownCommon,changeCommon)}
     {field('gradingFee',submission.costs,changeCost)}
     {field('rawSellingPercent',common,changeCommon)}
     {field('sellingPercent',submission.costs,changeCost)}
@@ -122,7 +149,7 @@ export default function GradingScenarioCalculator({
     <thead><tr><th scope="col">Grade</th><th scope="col">Resale</th><th scope="col">Versus selling raw</th></tr></thead>
     <tbody>{results.map(({grade,result})=><tr key={grade} aria-label={`PSA ${grade} scenario`}>
       <th scope="row">PSA {grade}</th>
-      <td>{amount(grade,prices,(key,value)=>setPrices(p=>({...p,[key]:value})),`PSA ${grade} hypothetical resale price`)}</td>
+      <td>{amount(grade,shownPrices,(key,value)=>setPrices(p=>({...p,[key]:value})),`PSA ${grade} hypothetical resale price`)}{shownPrices[grade]?.source==='completed_sales_median'&&<small>{syntheticMarket?'Synthetic median':'Qualified median'}</small>}</td>
       <td style={{color:result.incrementalBenefitCents>0?'#20583e':result.incrementalBenefitCents<0?'#95362d':undefined}}>{result.incrementalBenefitCents>0?'+':''}{money(result.incrementalBenefitCents)}{result.incrementalBenefitCents!==null&&<small> {result.incrementalBenefitCents>0?'More':result.incrementalBenefitCents<0?'Less':'Same'}</small>}</td>
     </tr>)}</tbody>
    </table>
@@ -130,6 +157,16 @@ export default function GradingScenarioCalculator({
    {capExceeded&&<p role="status">An assumed resale price exceeds this tier’s value cap. Check potential upcharges.</p>}
    <details aria-label="Advanced options" open={advanced} onToggle={e=>setAdvanced(e.currentTarget.open)}>
     <summary>Advanced options</summary>
+    {costOwner&&embedded&&<section aria-label="Reusable cost preferences">
+      <h3>My grading and selling costs</h3>
+      <p className="econ-note">Save your entered submission fee and selling fees for {common.currency} on this browser. Saved costs apply when you choose to use them.</p>
+      <div className="econ-actions">
+        <button type="button" disabled={!gradingCostPreferences(common,submission.costs)} onClick={storeCosts}>Save my costs</button>
+        {preferred&&<><button type="button" onClick={useSavedCosts}>Use saved costs</button>
+        <button type="button" onClick={forgetCosts}>Forget saved costs</button></>}
+      </div>
+      {costMessage&&<p role="status">{costMessage}</p>}
+    </section>}
     <div className="econ-grid">
       <label className="econ-field">Currency<select aria-label="Currency" value={common.currency} onChange={e=>changeCurrency(e.target.value)}>
        {SCENARIO_CURRENCIES.map(c=><option key={c}>{c}</option>)}</select></label>

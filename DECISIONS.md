@@ -110,3 +110,7 @@ Keep raw-to-graded and slab-image evaluation separate. Require image-hash linkag
 ### GR6 activation boundaries
 
 Serve intake only through the existing pilot Preview owner session. Imports copy prepared hashes and scan reference only. Distinguish raw, slab and unresolved provenance before scoring. Keep the current per-scan admission ceiling and $0.06 analysis target. The previous $0.80 proposal is withdrawn. No scanner threshold, grading eligibility, database or entitlement changes are approved by activation preparation.
+
+### MI5 and MI6 evidence and cost preferences
+
+Keep asking prices, provider-reported sales, independent comparables and manual prices distinct. Automatically use medians only as editable scenario assumptions from an independently verified, compatible, commercially permitted batch bound to the current report. Preserve manual inputs and existing recommendation gates. Store only explicitly saved grading and selling costs under the signed-in Library account and currency on the current browser. Live activation requires separate approval of source rights and evidence, with no new recurring expenses authorized.

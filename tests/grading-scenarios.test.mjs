@@ -94,12 +94,53 @@ test('MI4 clears imported medians on currency change without deleting manual acq
  let tree=ui.render();
  const input=label=>ui.nodes(tree,node=>node.type==='input'&&node.props['aria-label']===label)[0];
  input('Original purchase price (optional)').props.onChange({target:{value:'20'}});
- ui.nodes(tree,node=>node.type==='button').find(node=>node.props.children.join?.('')==='Use qualified sale medians').props.onClick();
  tree=ui.render();
  assert.equal(input('Estimated raw resale price').props.value,'40');
  ui.nodes(tree,node=>node.type==='select'&&node.props['aria-label']==='Currency')[0].props.onChange({target:{value:'EUR'}});
  tree=ui.render();
  assert.equal(input('Estimated raw resale price').props.value,'');
  assert.equal(input('Original purchase price (optional)').props.value,'20');
- assert.doesNotMatch(ui.html(tree),/Sale medians copied/);
+ assert.doesNotMatch(ui.html(tree),/Qualified historical medians fill prices/);
+});
+
+test('MI6 automatic medians fill untouched fields without entering the report draft',async()=>{
+ const {scenarioCalculatorInteraction}=await import('./helpers/renderReports.mjs');
+ const {manualWorksheet}=await import('../lib/reportResume.mjs');
+ const draft=manualWorksheet({common:{rawSalePrice:{value:'57',basis:'user_supplied'}}});
+ const marketAssumptions={currency:'USD',condition:'near_mint',rawSalePrice:'40',prices:{9:'91',10:'120'}};
+ const ui=await scenarioCalculatorInteraction({}, {embedded:true,marketAssumptions,resume:{initial:{worksheet:draft}}});
+ let tree=ui.render();
+ const input=label=>ui.nodes(tree,node=>node.type==='input'&&node.props['aria-label']===label)[0];
+ assert.equal(input('Estimated raw resale price').props.value,'57');
+ assert.equal(input('PSA 9 hypothetical resale price').props.value,'91');
+ assert.equal(input('PSA 8 hypothetical resale price').props.value,'');
+ input('PSA 9 hypothetical resale price').props.onChange({target:{value:''}});
+ tree=ui.render();
+ assert.equal(input('PSA 9 hypothetical resale price').props.value,'');
+ assert.equal(input('PSA 10 hypothetical resale price').props.value,'120');
+ const worksheet=manualWorksheet({common:{rawSalePrice:{value:'40',basis:'assumed',source:'completed_sales_median'}},prices:{10:{value:'120',basis:'assumed',source:'completed_sales_median'},9:''}});
+ assert.equal(worksheet.common.rawSalePrice,undefined);
+ assert.deepEqual(worksheet.prices,{9:''});
+});
+
+test('MI6 confirmed costs are isolated by account and currency and exclude individual card and market data',async()=>{
+ const {saveGradingCosts,readGradingCosts,clearGradingCosts}=await import('../lib/gradingCostPreferences.mjs');
+ const owner='10000000-0000-4000-8000-000000000001',other='10000000-0000-4000-8000-000000000002';
+ const data=new Map();
+ const storage={setItem:(key,value)=>data.set(key,value),getItem:key=>data.get(key),removeItem:key=>data.delete(key)};
+ const manual=value=>({value,basis:'user_supplied'});
+ assert.equal(saveGradingCosts(storage,owner,{currency:'USD',rawSellingPercent:manual('5'),rawSalePrice:manual('123')},{
+  gradingFee:manual('22.50'),sellingFixedFee:manual('0'),sellingPercent:manual('101'),
+  outboundShipping:manual('6'),otherSellingExpenses:manual('8'),
+ }),true);
+ assert.deepEqual(readGradingCosts(storage,owner,'USD'),{
+  raw:{rawSellingPercent:manual('5')},graded:{gradingFee:manual('22.50'),sellingFixedFee:manual('0')},
+ });
+ for(const [account,currency] of [[other,'USD'],[owner,'CAD'],[null,'USD']])assert.equal(readGradingCosts(storage,account,currency),null);
+ assert.equal(saveGradingCosts(storage,owner,{currency:'USD'},{
+  gradingFee:{value:'25',basis:'assumed',source:'illustrative_starter'},
+  sellingPercent:{value:'10',basis:'published_reference'},
+ }),false);
+ assert.equal(clearGradingCosts(storage,owner,'USD'),true);
+ assert.equal(readGradingCosts(storage,owner,'USD'),null);
 });

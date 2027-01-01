@@ -664,3 +664,19 @@ test('MI4.2 both saved-card searches screen unmarked collector IDs and keep Free
   assert.match(html,/Provider-reported final price/);
  }
 });
+
+test('MI5 standard PSA discovery excludes qualifier variants and flags unresolved numbered title evidence',async()=>{
+ const {compareScanSale}=await import('../lib/scanToSalesIdentity.mjs');
+ const target={category:'sports',year:'2025',set:'Bowman Chrome Prospects',number:'BCP-79',
+  subjects:['Kevin McGonigle'],parallel:'Reptilian Refractor'};
+ const prefix='2025 Bowman Chrome Prospects Kevin McGonigle BCP-79 Reptilian Refractor ';
+ const match=(suffix,cohort='PSA 9',row={})=>compareScanSale(target,{title:prefix+suffix,...row},cohort,{strictTitle:true});
+ assert.equal(match('PSA 9').strongTitle,true);
+ for(const grade of ['PSA 9 (OC)','PSA 9 ST','PSA 9+','PSA 10','SGC 9']){
+  assert.ok(match(grade,'PSA 9',{grader:'PSA',grade:'9'}).mismatches.includes('grade'),grade);
+ }
+ assert.equal(match('PSA 9/10').gradeEvidence.status,'unknown');
+ assert.equal(match('PSA 9 12/150').status,'plausible_unverified');
+ assert.ok(match('PSA 9 12/150').missingTitleEvidence.includes('print_run'));
+ assert.equal(match('PSA 9 12/150').strongTitle,undefined);
+});

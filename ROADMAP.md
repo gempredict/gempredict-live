@@ -205,3 +205,9 @@ With CP2 usability accepted, prepare 30–50 development cards and a separate ho
 ### GR6, GR7 and GR8 consolidated offline package
 
 Review the protected intake candidate, qualify retained PSA outcomes, and use centering axis comparisons and withholding classifications to guide evidence-led refinements. Keep live work deferred until the existing price and token admissions and a bounded tranche receive approval. [Intake and follow-up](docs/gr6-psa-intake.md#protected-preview-intake-and-eligibility)
+
+### Parallel calibration and collector economics
+
+GR6 is deployed on the existing pilot at `63552817197e0ae59c9ca2faadc3287422cc89ce`. Collect prospective raw front/back photos ahead of PSA submissions and lock blind assessments before recording verified outcomes. Keep this workstream open while advancing exact-card matching, compatible qualified-sale cohorts and eligible economics imports offline. Keep manual inputs and labeled synthetic scenarios available while commercial data rights are unresolved. [Preview](https://gempredict-live-r7eppu2d1-gempredicts-projects.vercel.app) · [Market and economics acceptance gates](docs/mi4-integrated-valuation.md#consolidated-market-intelligence-and-grading-economics-preparation)
+
+MI5 and MI6 provide the offline report comparison and worksheet integration. Commercial activation requires written rights, exact variant and transaction proof, and authenticated delivery of eligible samples. Run GR6 independently while those gates are resolved. [MI5 and MI6 release candidate](docs/mi4-integrated-valuation.md#mi5-and-mi6-release-candidate)

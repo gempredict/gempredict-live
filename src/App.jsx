@@ -3,6 +3,7 @@ import SurfaceInspection from './components/SurfaceInspection';
 import {rememberCaptureCentering} from '../lib/captureCentering.mjs';
 import GuidedCardCapture from './components/GuidedCardCapture';
 import {completedSalesScenarioInputs} from '../lib/completedSales.mjs';
+import {reviewedCompletedSalesEvidence} from '../lib/comparableSalesEvidence.mjs';
 import {collectorGradeMethod} from '../lib/collectorGrade.mjs';
 import {practicalDamageFindings, preliminaryPsaForReport} from '../lib/preliminaryPsa.mjs';
 import {psaEstimateEligibility} from '../lib/photoCentering.mjs';
@@ -406,7 +407,9 @@ function EmptyState() {
   );
 }
 
-export function ResultCard({ data, index, onSave, isSaved,photos=null,completedSalesEvidence=null,demo=false,historical=false,marketContext=null,gradingPreview=false,resume=null }) {
+export function ResultCard({ data, index, onSave, isSaved,photos=null,completedSalesEvidence=null,comparableSalesEvidence=null,costOwner=null,demo=false,historical=false,marketContext=null,gradingPreview=false,resume=null }) {
+ const reviewedSales=reviewedCompletedSalesEvidence(comparableSalesEvidence,data);
+ const salesEvidence=reviewedSales??completedSalesEvidence;
   const reportInput=data;
   if(!historical) data = protectFinancialReport(data);
   const view=unifiedReportPresentation(data),listings=historical?data.savedListingView:reportListings(data),hero=reportHero(data),observation=data.originalIdentityObservation||data.imageAnalysis,prefix=`gp-report-${index}`;
@@ -556,11 +559,11 @@ export function ResultCard({ data, index, onSave, isSaved,photos=null,completedS
      {!demo&&marketContext?.catalogEvidence&&!categoryNeedsReview&&<CatalogIdentityEvidence report={data}/>}
 
     <div className="gp-report-evidence"><details><summary>Listing evidence and limitations</summary><div className="gp-detail-body"><p>{view.discovery.status}. Exact-printing matches: {listings.qualified.length}. Unverified candidates: {listings.candidates.length}. {listings.rejectedCount} rejected or unsafe records are excluded.</p>{!!listings.rejectionSummary?.length&&<><p>A listing can fail more than one check.</p><ul>{listings.rejectionSummary.map(({label,count})=><li key={label}>{label} · {count}</li>)}</ul></>}<p>{view.printingStatus} Only the first six screened candidates are shown; not exhaustive market coverage.</p>{(Array.isArray(data.scanNotices)?data.scanNotices:[]).map(safeScanFailure).filter(n=>['MARKETPLACE_UNAVAILABLE','VERIFICATION_UNRESOLVED'].includes(n?.code)).map(n=><p key={n.code} role="status">{n.error}</p>)}</div></details>
-      <details><summary>Completed-sales comparisons</summary><CompletedSalesSection evidence={completedSalesEvidence} demo={demo} sectionId={prefix+'-market'}/></details></div></div></details>
+      <CompletedSalesSection evidence={salesEvidence} demo={demo} sectionId={prefix+'-market'}/></div></div></details>
 
      <ReportEconomics id={prefix+'-psa'} resume={resume}>
        <GradingScenarioCalculator key={data.scanId||hero.title+'|'+hero.subtitle}
-         embedded resume={resume} marketAssumptions={completedSalesScenarioInputs(completedSalesEvidence,{requireIndependentSettlement:!demo})}
+         embedded resume={resume} costOwner={costOwner} marketAssumptions={completedSalesScenarioInputs(demo?salesEvidence:reviewedSales,{requireIndependentSettlement:!demo})}
          syntheticMarket={demo} cardDescription={[hero.title,hero.subtitle,hero.printing&&'Proposed '+hero.printing].filter(Boolean).join(' · ')}
          gradingContext={estimate?.range?(`Preliminary photo assessment: PSA ${estimate.range.join('–')}${['front','back'].includes(estimate.scope)?' ('+estimate.scope+' only)':''}.`):undefined}
          cardCategory={['pokemon','sports'].includes(data.identityV2?.category)?data.identityV2.category:undefined}/>
@@ -1340,7 +1343,7 @@ if (data.imageAnalysis) setImageAnalysis(protectFinancialReport(data).imageAnaly
           </details>}
           <section id="collection" aria-label="Collection">
           <MyCardLibrary onSession={onLibrarySession} revision={libraryRevision}
-            renderReport={(payload,reportId,resume)=><ResultCard key={reportId} resume={resume} data={payload} index="library" historical gradingPreview={gradingPreview}
+            renderReport={(payload,reportId,resume)=><ResultCard key={reportId} costOwner={librarySession?.owner} resume={resume} data={payload} index="library" historical gradingPreview={gradingPreview}
               marketContext={marketDashboard?{...marketDashboard,token:libraryToken,reportId}:null}/>}/>
           {libraryMessage&&<p role="status">{libraryMessage}</p>}
           </section>
@@ -1388,6 +1391,7 @@ if (data.imageAnalysis) setImageAnalysis(protectFinancialReport(data).imageAnaly
     <div key={i}>
       <ResultCard
         data={r}
+        costOwner={librarySession?.owner}
         gradingPreview={gradingPreview}
         photos={reportPhotos(saved)}
         marketContext={liveMarketContext(saved)}

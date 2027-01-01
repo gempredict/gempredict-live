@@ -40,7 +40,7 @@ test('server page checks authorization before serializing either example and mar
 test('both actual report categories visibly label synthetic evidence and withhold all money/recommendations',()=>{
  for(const id of ['pokemon','sports']){
   const d=demoExample(id),e=qualifyCompletedSales([],{now:d.asOf,policies:[],mappings:[]}),html=renderReports(d.report,e,{demo:true}).upper;
-  assert.equal((html.match(/class="gp-report-demo"/g)||[]).length,1);assert.match(html,/Synthetic observations/);assert.match(html,/Synthetic listings/);assert.match(html,/Grading Decision Report/);assert.match(html,/Photo Condition Analysis/);assert.match(html,/Listings used/);assert.match(html,/Market snapshot/);assert.match(html,/Grading break-even/);assert.match(html,/Verified sales data isn&#x27;t available yet/);assert.match(html,/Scenarios do not predict a grade/);assert.match(html,/not retained in saved or restored reports/);
+  assert.equal((html.match(/class="gp-report-demo"/g)||[]).length,1);assert.match(html,/Synthetic observations/);assert.match(html,/Synthetic listings/);assert.match(html,/Grading Decision Report/);assert.match(html,/Photo Condition Analysis/);assert.match(html,/Listings used/);assert.match(html,/Completed-sales comparison/);assert.match(html,/Grading break-even/);assert.match(html,/No qualified completed-sales prices are available/);assert.match(html,/Scenarios do not predict a grade/);assert.match(html,/not retained in saved or restored reports/);
   assert.doesNotMatch(html,/Review or correct identification|href="https:\/\/www.ebay.com|<img /);assert.match(html,id==='pokemon'?/Fraxure #155\/236/:/Konnor Griffin #BCP-86/);assert.match(html,id==='pokemon'?/Unified Minds/:/Bowman Chrome Prospects/);
   for(const f of FINANCIAL_FIELDS)assert.equal(d.report[f],null);assert.equal(d.report.financialDecision.allowed,false);assert.equal(d.report.identityReviewToken,undefined);assert.equal(e.qualified.length,0);assert.equal(e.automaticEconomicsAllowed,false);
   const ui=unifiedReportInteraction(d.report);const tree=ui.render({demo:true,completedSalesEvidence:e});const controls=ui.nodes(tree,n=>n.type==='button'&&['Save Report','Copy Summary','Share'].includes(n.props.children));assert.equal(controls.length,3);assert.ok(controls.every(b=>b.props.disabled===true&&!b.props.onClick));
@@ -79,8 +79,8 @@ test('owner-only Phase 7A demo qualifies synthetic cohorts for Pokémon and spor
   assert.ok(evidence.summaries.every(row=>row.samples[0].count===3));
   const html=renderReports(props.report,evidence,{demo:true}).upper;
   assert.match(html,/DEMO — SYNTHETIC DATA/);
-  assert.match(html,/Qualified sample median/);
-  assert.match(html,/Use synthetic sale medians/);
+  assert.match(html,/Qualified median/);
+  assert.match(html,/Synthetic median/);
   assert.match(html,/Active asking prices/);
   assert.doesNotMatch(html,/href="https:\/\/example.invalid/);
   const reference=completedSalesScenarioInputs(evidence);
@@ -89,9 +89,7 @@ test('owner-only Phase 7A demo qualifies synthetic cohorts for Pokémon and spor
   assert.equal(completedSalesScenarioInputs(JSON.parse(JSON.stringify(evidence))),null);
   const ui=await scenarioCalculatorInteraction({}, {embedded:true,marketAssumptions:reference,syntheticMarket:true});
   let tree=ui.render();
-  ui.nodes(tree,node=>node.type==='button').find(node=>node.props.children.join?.('')==='Use synthetic sale medians').props.onClick();
-  tree=ui.render();
   assert.equal(ui.nodes(tree,node=>node.type==='input'&&node.props['aria-label']==='Estimated raw resale price')[0].props.value,raw);
-  assert.match(ui.html(tree),/Sale medians copied as assumptions/);
+  assert.match(ui.html(tree),/Synthetic medians fill prices/);
  }
 });

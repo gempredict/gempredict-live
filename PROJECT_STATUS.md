@@ -212,3 +212,11 @@ Owner usability acceptance of integrated CP2 is complete. GR6 is isolated on `fe
 ### GR6 activation candidate
 
 Protected intake is implemented locally for the existing pilot authorization, with automatic diagnostic hash reuse and no provider calls. All three owner-reported PSA 10 cards remain unqualified pending photo provenance and independent outcome linkage. GR7 and GR8 offline measurement and withholding review are included while capture and grading safeguards stay intact. [Eligibility and revised budget](docs/gr6-psa-intake.md#protected-preview-intake-and-eligibility)
+
+### GR6 pilot deployment and readiness
+
+Vercel reported a successful non-Production Preview for exact commit `63552817197e0ae59c9ca2faadc3287422cc89ce` on `feature/gemini-capture-pilot-cp2` (GitHub deployment `9011483013`). The workspace proxy denied signed-out probes before reaching Vercel. The built intake passed local owner authorization checks. Hosted protection, owner access and effective Gemini pricing and ceiling still require authenticated verification. No provider request was made. All three owner-reported historical PSA 10 candidates remain unqualified pending photo provenance, physical-copy linkage and an independently verified professional outcome. [Immutable Preview](https://gempredict-live-r7eppu2d1-gempredicts-projects.vercel.app) · [Intake and spending](docs/gr6-psa-intake.md)
+
+### MI5 and MI6 offline release candidate
+
+The report shows all four sales cohorts and the calculator uses eligible compatible medians when a trusted review is supplied. User-confirmed cost preferences are browser-only and account/currency scoped. Existing sources supply research results or manual/synthetic inputs. Commercial activation remains blocked on documented rights, qualified transaction evidence and the live adapter. GR6 continues in parallel. [Implementation and provider review](docs/mi4-integrated-valuation.md#mi5-and-mi6-release-candidate)

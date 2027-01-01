@@ -104,3 +104,35 @@ test('readiness requires comparable cohort samples on the same currency and incl
  assert.equal(split.counts.qualified,12);
  assert.ok(split.readiness.blockers.includes('insufficient_compatible_cohort_samples'));
 });
+
+test('MI6 prices require the branded independent review and compatible buyer premium',async()=>{
+ const {reviewedCompletedSalesEvidence}=await import('../lib/comparableSalesEvidence.mjs');
+ const {completedSalesScenarioInputs}=await import('../lib/completedSales.mjs');
+ const {renderReports}=await import('./helpers/renderReports.mjs');
+ const records=['Raw','PSA 8','PSA 9','PSA 10'].flatMap((group,index)=>
+  [1,2,3].map(id=>receipt(`mi6-${index}-${id}`,{
+   ...(index?{grading:grade('PSA',7+index)}:{}),
+   buyerPremium:index===1?'included':'excluded',
+  })));
+ const report={cardTitle:'Synthetic collector card'};
+ const review={...context(),report};
+ const reviewed=evaluateComparableSales(records,review);
+ const evidence=reviewedCompletedSalesEvidence(reviewed,report);
+ const inputs=completedSalesScenarioInputs(evidence,{requireIndependentSettlement:true});
+ assert.equal(reviewed.counts.qualified,12);
+ assert.equal(inputs.buyerPremium,'excluded');
+ assert.deepEqual(Object.keys(inputs.prices),['9','10']);
+ assert.equal(reviewedCompletedSalesEvidence(JSON.parse(JSON.stringify(reviewed)),report),null);
+ assert.equal(reviewedCompletedSalesEvidence(reviewed,{...report}),null);
+ assert.equal(reviewedCompletedSalesEvidence(evaluateComparableSales(records,{...review,scope:'free_research'}),report),null);
+ assert.equal(reviewedCompletedSalesEvidence(evaluateComparableSales(records.map(row=>({...row,finalAmountEvidence:null})),review),report),null);
+ const html=renderReports(report,null,{comparableSalesEvidence:reviewed}).upper;
+ assert.match(html,/Qualified historical medians fill prices/);
+ assert.match(html,/buyer premium included/);
+ assert.doesNotMatch(renderReports(report,evidence).upper,/Qualified historical medians fill prices/);
+ assert.doesNotMatch(renderReports(report,null,{comparableSalesEvidence:{...reviewed}}).upper,/Qualified historical medians fill prices/);
+
+ const mixedRaw=records.map((row,index)=>index===0?{...row,buyerPremium:'included'}:row);
+ const split=reviewedCompletedSalesEvidence(evaluateComparableSales(mixedRaw,review),report);
+ assert.equal(completedSalesScenarioInputs(split,{requireIndependentSettlement:true}),null);
+});

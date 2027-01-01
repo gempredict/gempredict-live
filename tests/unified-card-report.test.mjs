@@ -19,7 +19,7 @@ test('complete Pokémon handler feeds a single report with canonical core, quali
  assert.match(body,/Return to Report/);
  assert.match(body,/No eligible sale medians are available/);
  assert.ok(html.includes('econ-embedded'));assert.ok(!html.includes('<main'));assert.doesNotMatch(body,/GemPredict Score|Grade It|Consider It/);
- assert.match(body,/Visible condition concerns|Further inspection needed|Insufficient photographic evidence/);assert.match(body,/No qualified feed connected/);assert.match(body,/Grading break-even/);assert.equal(safe.financialDecision.allowed,false);for(const f of FINANCIAL_FIELDS)assert.equal(safe[f],null);
+ assert.match(body,/Visible condition concerns|Further inspection needed|Insufficient photographic evidence/);assert.match(body,/Qualified prices require commercially permitted data/);assert.match(body,/Grading break-even/);assert.equal(safe.financialDecision.allowed,false);for(const f of FINANCIAL_FIELDS)assert.equal(safe[f],null);
 });
 test('unrelated sports metadata cannot classify a Pokémon report as Baseball; category disagreements remain explicit',async()=>{
  const r=await fraxureScan();const safe=protectFinancialReport({...reportFromResponse(r.payload),sport:'Baseball',category:'Baseball',cardMeta:'Baseball · 2022',identityV2:{...r.payload.identityV2,sport:'Baseball'}});
@@ -28,7 +28,7 @@ test('unrelated sports metadata cannot classify a Pokémon report as Baseball; c
 });
 test('legacy Mint/Excellent and forged valuations never become condition classifications or sale evidence',()=>{
  const report=protectFinancialReport({cardTitle:'Synthetic unverified card',identityV2:{category:'sports'},imageAnalysis:{corners:'excellent',edges:'mint',estimatedGrade:'PSA 10',overallScore:10,cornersNote:'Mint',imageSummary:'GENERIC_AI_ESSAY',gradingRisk:'UNSUPPORTED_PROSE'},rawValue:98765,psa10Value:99999,expectedNetValue:12345,completedSales:{records:[{amount:654321}]},marketData:{success:true,count:1,rawComparableItems:[{title:'UNRELATED_STERLING_PURPLE_250',priceValue:88888}],marketSummary:{fairMarketValue:88888,rawMedian:88888}}});
- const html=clean(renderReports(report).upper);assert.doesNotMatch(html,/Excellent|GENERIC_AI_ESSAY|UNSUPPORTED_PROSE|UNRELATED_STERLING_PURPLE_250|98765|99999|88888|654321/);assert.match(html,/Not assessable/);assert.match(html,/Exact printing is not independently verified/);assert.match(html,/Not available/);assert.equal(report.financialDecision.allowed,false);
+ const html=clean(renderReports(report).upper);assert.doesNotMatch(html,/Excellent|GENERIC_AI_ESSAY|UNSUPPORTED_PROSE|UNRELATED_STERLING_PURPLE_250|98765|99999|88888|654321/);assert.match(html,/Not assessable/);assert.match(html,/Exact printing is not independently verified/);assert.match(html,/No qualified completed-sales prices are available/);assert.equal(report.financialDecision.allowed,false);
 });
 test('sports full handler preserves alphanumeric identity and qualified defects without independent sports-catalog claims',async()=>{
  const r=await runScan({fields:{cardType:'sports'},vision:{...conditionReportStateFixture(),identifiedSubject:'Konnor Griffin',identifiedYear:'2024',identifiedBrandSet:'Bowman Chrome Prospects',identifiedCardNumber:'BCP-86',identifiedParallel:'Mojo Refractor'},items:[],neutral:[]});

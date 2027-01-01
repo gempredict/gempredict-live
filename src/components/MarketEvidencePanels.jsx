@@ -61,7 +61,7 @@ function IdentityEvidence({evidence,cohort}) {
   const conflicts=evidence.mismatches.map(field=>{
     if(field!=='grade') return conflictLabels[field]||evidenceLabels[field]||field.replace(/_/g,' ');
     const label=evidence.gradeEvidence?.label;
-    if (!label||label==='Conflicting grading evidence') return label||'Grade differs';
+    if (!label||['Conflicting grading evidence','Qualified or nonstandard grade','Exact grade ambiguous'].includes(label)) return label||'Grade differs';
     if (/^[A-Z]+ \d/.test(label)) return `Graded ${label}, not ${cohort}`;
     return label==='Listed as Raw'?`Listed as Raw, not ${cohort}`:`Graded, not ${cohort}`;
   });
