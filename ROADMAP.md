@@ -191,3 +191,7 @@ CP2 is on isolated Vercel Preview at `5a8ced31f57fb5c775b8b152e5f7e9678a47bba1`,
 ### CP2 Preview alignment
 
 Full pilot parity is blocked by the exact CP2 revision's branch checks and unverified Vercel bindings. Preserve the existing pilot and database. Verify owner-side protection and bindings before reviewing a narrow eligibility revision. No paid acceptance is authorized. [Consolidated checklist](docs/cp2-preview-alignment.md)
+
+### CP2 on the accepted pilot branch
+
+The previous CP2 configuration-alignment proposal is superseded by local integration into the existing pilot branch. The CTO reviews that candidate before any push. Follow with mobile acceptance on the approved protected deployment and continue GR6 offline intake. [Integration handoff](MASTER_HANDOFF.md#cp2-integrated-pilot-review)

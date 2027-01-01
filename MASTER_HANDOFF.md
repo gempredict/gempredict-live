@@ -233,3 +233,9 @@ Vercel reported success for non-Production deployment `9008397680` of exact comm
 ### CP2 configuration alignment handoff
 
 The exact CP2 Preview remains deployed with existing access controls. The repository audit distinguishes hard branch checks from Preview bindings. The workspace cannot read the Vercel settings or independently verify its sign-in challenge. Targeted offline tests passed for owner-only reopening, expiry and explicit marketplace request boundaries. Effective configuration and authenticated recovery remain open. [Single Vercel checklist](docs/cp2-preview-alignment.md)
+
+### CP2 integrated pilot review
+
+The local pilot tip was an ancestor of CP2, so the integration fast-forwarded without conflict. Keep the original UX1 Preview at `fa0f474977d06a5f38f91ce9f1bcd9f1247f4331` as rollback and retain the separate CP2 branch and all UX2.1 concepts. The diff against UX1 leaves the scanner, shared runtime libraries, API routes and database migrations intact. Existing branch authorization applies on the configured pilot. No Vercel bindings, Preview database records or published refs were changed. [UX1 rollback Preview](https://gempredict-live-kluzgfhsn-gempredicts-projects.vercel.app)
+
+Verification passed on the integrated candidate with 828 offline regression checks, the production build and packaging. Synthetic settings confirmed pilot eligibility, the owner-session gate and denial on the separate branch and Production. Chromium verified 320 and 390 px navigation, enlarged text, Back and Forward, the guided capture entry, and authenticated Library refresh with a restored worksheet value using synthetic responses. Navigation and recovery made zero Gemini or marketplace requests. Effective hosted settings and live acceptance remain for the later approved deployment.
