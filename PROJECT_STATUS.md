@@ -190,3 +190,7 @@ Vercel reported success for non-Production deployment `8985520049` at exact comm
 ### CP1 competitive product review
 
 The 2027 strategy is ready for CTO review. The owner-accepted UX1 web pilot remains at `fa0f474977d06a5f38f91ce9f1bcd9f1247f4331`. The UX2.1 design branch retains all three concepts at `5bd9d485e8ac27c92f0eab4ff4f583c3ea63e206`. The GR5.1 scorer reported three historical entries and zero eligible professional holdout cards. The December 31 research packet was unavailable and direct competitor-source retrieval was blocked. Competitive observations are directional until claims can be verified. [Competitive feature map and review gates](docs/cp1-2027-commercial-plan.md)
+
+### CP2 integrated experience
+
+The CTO supplied the dated competitive research and authorized CP2 web work. The isolated CP2 branch groups navigation around Home, Scan and Collection and keeps report tools tied to the selected card. Professional-grade holdout results remain unavailable. The competitive claims are vendor/storefront snapshots and have no head-to-head validation. [Reconciliation](docs/cp1-2027-commercial-plan.md#cto-research-reconciliation)

@@ -212,3 +212,9 @@ Vercel reported success for design-only Preview `8991188884` from `preview/ux2-d
 ### CP1 CTO handoff
 
 Review the seven-product feature map, evidence limits and proposed roadmap. The December 31 competitive packet is the remaining source gap. Confirm the UX2.1 direction and authorize the initial web shell review and offline professional evidence intake before starting implementation. Preserve UX1, the accepted scanner, MI4.3 recovery, state separation and financial safeguards. Subsequent market commercial activation, subscription infrastructure, native builds and provider spending need separate approval. [Standalone approval plan](docs/cp1-2027-commercial-plan.md)
+
+### CP2 web review
+
+The isolated CP2 branch adds mounted same-page destinations, clearer report and economics language, and Preview-eligible owner disclosures. Existing Preview allowlists are unchanged. A future authorized Preview must use an eligible configuration for owner tools. Verify a signed-out and expired session, Library recovery, and zero unintended scan or marketplace requests during navigation. The invited-user acceptance and GR6 development and holdout evidence collection require separate execution. [CTO research reconciliation](docs/cp1-2027-commercial-plan.md#cto-research-reconciliation)
+
+CP2 offline verification passed across 828 regression checks, the production build, and packaging. Chromium verified mounted Home, Scan and Collection navigation at 320 and 390 px, enlarged navigation text, Back and Forward, and zero analysis or marketplace requests. Protected Preview acceptance with a real Library session and the invited-user benchmark remain open.

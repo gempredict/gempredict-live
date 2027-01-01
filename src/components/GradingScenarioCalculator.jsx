@@ -115,15 +115,15 @@ export default function GradingScenarioCalculator({
     {field('sellingPercent',submission.costs,changeCost)}
    </div>
    <dl className="econ-summary" aria-live="polite">
-    <div><dt>Raw net proceeds</dt><dd>{money(baseline.rawAlternativeNetCents)}</dd></div>
-    <div><dt>Graded break-even resale</dt><dd>{money(baseline.incrementalBreakEvenSalePriceCents)}</dd></div>
+    <div><dt>Keep after raw sale</dt><dd>{money(baseline.rawAlternativeNetCents)}</dd></div>
+    <div><dt>Graded price to break even</dt><dd>{money(baseline.incrementalBreakEvenSalePriceCents)}</dd></div>
    </dl>
    <table className="econ-table"><caption>Hypothetical resale by grade</caption>
     <thead><tr><th scope="col">Grade</th><th scope="col">Resale</th><th scope="col">Versus selling raw</th></tr></thead>
     <tbody>{results.map(({grade,result})=><tr key={grade} aria-label={`PSA ${grade} scenario`}>
       <th scope="row">PSA {grade}</th>
       <td>{amount(grade,prices,(key,value)=>setPrices(p=>({...p,[key]:value})),`PSA ${grade} hypothetical resale price`)}</td>
-      <td>{result.incrementalBenefitCents>0?'+':''}{money(result.incrementalBenefitCents)}</td>
+      <td style={{color:result.incrementalBenefitCents>0?'#20583e':result.incrementalBenefitCents<0?'#95362d':undefined}}>{result.incrementalBenefitCents>0?'+':''}{money(result.incrementalBenefitCents)}{result.incrementalBenefitCents!==null&&<small> {result.incrementalBenefitCents>0?'More':result.incrementalBenefitCents<0?'Less':'Same'}</small>}</td>
     </tr>)}</tbody>
    </table>
    <p className="econ-note">Blank optional expenses count as zero. A dash means more inputs are needed or the outcome cannot be calculated. Scenarios do not predict a grade.</p>

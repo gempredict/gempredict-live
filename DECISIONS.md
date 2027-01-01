@@ -94,3 +94,7 @@ Design GemPredict for eventual iOS and Android distribution as a subscription ap
 ### CP1 commercial strategy for CTO approval
 
 Lead with evidence-backed PSA pre-grading and an understandable collector decision. Preserve accepted capture, grade withholding, report history, spending limits and marketplace separation. Run web refinement and eventual downloadable iOS and Android development as separate tracks with shared account, report, evidence and entitlement services. Keep all three UX2.1 concepts through owner selection. Treat paid rights, native technology, persistent authentication, commercial caching and automatic submission integrations as separate decisions requiring approval. [Proposed strategy and acceptance targets](docs/cp1-2027-commercial-plan.md)
+
+### CP2 and commercial sequence
+
+Keep cream, black and gold on web and preserve all UX2.1 design concepts for mobile. Use the existing server Preview eligibility and authorization for owner diagnostics. Keep web and native clients separate with shared backend services. Run GR6 preparation in parallel, with 30–50 development cards and a separate blind holdout. Require written marketplace rights, qualified evidence and separate approval before commercial activation. [Research reconciliation](docs/cp1-2027-commercial-plan.md#cto-research-reconciliation)

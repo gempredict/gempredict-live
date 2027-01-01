@@ -181,3 +181,7 @@ GemPredict is intended to become a downloadable iOS and Android subscription app
 ### CP1 2027 commercial product plan
 
 Proposed approval sequence is customer UX and professional grading evidence intake in parallel, followed by qualified market evidence and economics, first-party collection management and submission tracking, then commercial readiness. Keep the working website and all three UX2.1 designs. The web track should reuse accepted runtime components. The native iOS and Android track shares backend services and remains a design and contract effort until separately authorized. Validation targets and spend boundaries are defined per milestone. [Consolidated plan](docs/cp1-2027-commercial-plan.md)
+
+### CTO-approved 2027 sequence
+
+CP2 web experience and GR6 calibration preparation run in parallel. Follow with exact identity and qualified markets, eligible economics, collection and submission tracking, beta demand validation, native development and commercial subscription readiness. Use CP1 acceptance gates, updated GR6 sample stages and the dated research as inputs for later reviews. [Research and milestones](docs/cp1-2027-commercial-plan.md#cto-research-reconciliation)

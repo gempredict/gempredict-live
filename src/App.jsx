@@ -141,7 +141,6 @@ const GLOBAL_CSS = `
   .gp-search-row     { display: grid; grid-template-columns: 1fr auto; gap: 0.9rem; align-items: end; }
   .gp-value-grid     { display: grid; grid-template-columns: repeat(3,1fr); gap: 0.85rem; }
   .gp-vision-grid    { display: grid; grid-template-columns: repeat(2,1fr); gap: 0.75rem; }
-  .gp-nav-links      { display: flex; gap: 1.5rem; align-items: center; }
   .gp-trust-grid     { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
   .gp-collector-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: start; margin-bottom: 3.5rem; }
   .gp-plan-grid      { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
@@ -157,7 +156,6 @@ const GLOBAL_CSS = `
     .gp-search-row button { width: 100% !important; }
     .gp-value-grid     { grid-template-columns: 1fr !important; }
     .gp-vision-grid    { grid-template-columns: 1fr !important; }
-    .gp-nav-links      { display: none !important; }
     .gp-collector-grid { grid-template-columns: 1fr !important; gap: 1.5rem !important; }
     .gp-trust-grid     { grid-template-columns: 1fr 1fr !important; }
     .gp-plan-grid      { grid-template-columns: 1fr !important; }
@@ -450,6 +448,7 @@ export function ResultCard({ data, index, onSave, isSaved,photos=null,completedS
         partial?(partial==='front'?'Front-only':'Back-only')+' condition assessment':'Visible condition assessment'}</h3>
        {collector.range&&<p>{partial?'PSA-scale screen for the photographed side only. No overall card grade.':'Preliminary AI-assisted estimate · Uncalibrated. Professional grading may differ.'}</p>}
        {collector.summary&&<p>{collector.summary}</p>}
+       {collector.next&&<p><strong>Inspect next</strong> · {collector.next}</p>}
        {collector.conditionalGemMint&&<p>Gem Mint potential is conditional. Check the affected areas in hand for defects that lighting or angle could conceal.</p>}
        {collector.presentationUncertainty&&<p>The analysis reported uncertainty. Review the regional photo findings.</p>}
        {collector.reason==='authenticity'?<p>Have the card checked in hand for possible alteration or authenticity concerns.</p>:
@@ -484,7 +483,7 @@ export function ResultCard({ data, index, onSave, isSaved,photos=null,completedS
     {data.imageAnalysis?.observationEvidenceIncomplete&&<p role="status">Some condition observations could not be validated. The usable observations are shown below. A numerical range was withheld.</p>}
     {collector?.traits.length===4&&collector.traits.every(trait=>trait.text)?<><div className="gp-condition-grid">{collector.traits.map(trait=><div className="gp-condition" key={trait.area}><h4>{trait.area[0].toUpperCase()+trait.area.slice(1)}</h4>
      <p>{trait.text}{trait.area==='centering'&&/\d\s*[:/]\s*\d/.test(trait.text)?' · Approximate visual estimate.':''}</p></div>)}</div>
-     <p><strong>Inspect next</strong> · {collector.next||assessment.next}</p>
+     {!collector.next&&<p><strong>Inspect next</strong> · {assessment.next}</p>}
      {!!data.imageAnalysis.imageLimitations?.length&&<p>Photo limitations · {data.imageAnalysis.imageLimitations.map(code=>code.replace(/_/g,' ')).join(', ')}.</p>}
      <details><summary>Regional photo evidence</summary><ConditionSnapshot data={data.imageAnalysis} demo={demo} assessment={assessment}/></details>
     </>:
@@ -574,7 +573,7 @@ export function ResultCard({ data, index, onSave, isSaved,photos=null,completedS
 // ─── Main App ─────────────────────────────────────────────────────────────────
 const liveMarketReports=new WeakMap();
 
-export default function App({marketDashboard=null,gradingPreview=false,collectorPreview=false,guidedCapture=false,capturePilot=false,surfacePilot=false}={}) {
+export default function App({marketDashboard=null,gradingPreview=false,collectorPreview=false,guidedCapture=false,capturePilot=false,surfacePilot=false,ownerToolsAvailable=false}={}) {
   const [cardName,        setCardName]        = useState("");
   const [cardType,        setCardType]        = useState("pokemon");
   const cardTypeCurrent=useRef(cardType);cardTypeCurrent.current=cardType;
@@ -877,25 +876,28 @@ if (data.imageAnalysis) setImageAnalysis(protectFinancialReport(data).imageAnaly
     <div style={{ fontFamily: "'Outfit', system-ui, sans-serif", background: C.cream, minHeight: "100vh", color: C.ink, overflowX: "hidden" }}>
       <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet" />
       <style>{GLOBAL_CSS}</style>
+      <style>{`
+        .gp-cp2-nav{display:flex;flex-wrap:wrap;gap:clamp(2px,1vw,12px);align-items:center}
+        .gp-cp2-nav a{display:grid;place-items:center;min-height:44px;padding:0 5px;font-size:.875rem;color:#33291c;text-decoration:none}
+        #home,#tool,#collection{scroll-margin-top:76px}
+        @media(max-width:360px){nav[aria-label="Main navigation"]{padding-inline:9px!important;gap:4px!important}#home,#tool,#collection{scroll-margin-top:110px}}
+      `}</style>
 
       {/* ── NAV ─────────────────────────────────────────────────────────────── */}
-      <nav style={{ position: "sticky", top: 0, zIndex: 200, background: "rgba(245,243,238,0.95)", backdropFilter: "blur(16px)", borderBottom: "1px solid " + C.border, height: 62, display: "flex", alignItems: "center", padding: "0 1.5rem", gap: "1rem" }}>
+      <nav aria-label="Main navigation" style={{ position: "sticky", top: 0, zIndex: 200, background: "rgba(245,243,238,0.95)", backdropFilter: "blur(16px)", borderBottom: "1px solid " + C.border, minHeight: 62, display: "flex", flexWrap: "wrap", alignItems: "center", padding: "0 1.5rem", gap: "1rem" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", flexShrink: 0 }}>
           <img src="/gempredict-logo.png" alt="GemPredict logo" style={{ height: 32, width: 32, borderRadius: 6, objectFit: "cover" }} />
           <span style={{ fontFamily: "'Playfair Display', serif", fontSize: "1.35rem", fontWeight: 900, letterSpacing: "-0.01em" }}>
             Gem<span style={{ color: C.gold }}>Predict</span>
           </span>
         </div>
-        <div className="gp-nav-links" style={{ marginLeft: "auto" }}>
-          <a href="#tool" style={{ fontSize: "0.875rem", fontWeight: 500, color: C.inkMid, textDecoration: "none" }}>Analyze</a>
-          <a href="#how"  style={{ fontSize: "0.875rem", fontWeight: 500, color: C.inkMid, textDecoration: "none" }}>How It Works</a>
-          <a href="#faq"  style={{ fontSize: "0.875rem", fontWeight: 500, color: C.inkMid, textDecoration: "none" }}>FAQ</a>
-          <span style={{ background: C.ink, color: C.gold, fontSize: "0.68rem", fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", padding: "0.3rem 0.75rem", borderRadius: 100 }}>Beta — Free</span>
+        <div className="gp-cp2-nav" style={{marginLeft:'auto'}}>
+          <a href="#home">Home</a><a href="#tool">Scan</a><a href="#collection">Collection</a>
         </div>
       </nav>
 
             {/* ── HERO ────────────────────────────────────────────────────────────── */}
-      <div
+      <div id="home"
         style={{
           background:
             "linear-gradient(160deg, #0d1117 0%, #111827 50%, #0a0f1e 100%)",
@@ -1035,17 +1037,17 @@ if (data.imageAnalysis) setImageAnalysis(protectFinancialReport(data).imageAnaly
       <div style={{ background: "#0d1117", borderBottom: "1px solid rgba(201,168,76,0.12)", padding: "2.5rem 1.5rem" }}>
         <div style={{ maxWidth: 680, margin: "0 auto", textAlign: "center" }}>
           <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: "clamp(1.3rem, 2.5vw, 1.75rem)", fontWeight: 900, letterSpacing: "-0.02em", color: "#fff", marginBottom: "0.65rem" }}>
-            Not Another Pricing Tool
+            Compare your options
           </h2>
           <p style={{ fontSize: "0.95rem", color: "rgba(255,255,255,0.5)", fontWeight: 300, lineHeight: 1.8, maxWidth: 500, margin: "0 auto" }}>
-            Platforms like Card Ladder show what a card sold for. GemPredict tells you if grading it actually makes sense.
+            Review the card’s condition and compare grading costs with the proceeds from selling raw.
           </p>
         </div>
       </div>
       <div style={{ background: C.cream, borderBottom: "1px solid " + C.border, padding: "2.5rem 1.5rem" }}>
         <div style={{ maxWidth: 860, margin: "0 auto", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "1rem" }}>
           {[
-            { icon: "✅", title: "Clear Verdict", body: "Grade, Skip, or Maybe — one unambiguous answer per card." },
+            { icon: "✅", title: "Condition summary", body: "See the visible findings and what to inspect next." },
             { icon: "📊", title: "Realistic Values", body: "Completed-sale values stay unavailable until qualified evidence is connected." },
             { icon: "🎯", title: "Risk Analysis", body: "See photo limitations before considering a grading submission." },
           ].map(function(item) {
@@ -1097,9 +1099,6 @@ if (data.imageAnalysis) setImageAnalysis(protectFinancialReport(data).imageAnaly
                 {loading ? (<><span style={{ width: 18, height: 18, border: "2px solid rgba(255,255,255,0.4)", borderTopColor: "#fff", borderRadius: "50%", animation: "spin 0.7s linear infinite", flexShrink: 0 }} />Analyzing...</>) : "Analyze My Card"}
               </button>
             </div>
-            <ScanDiagnostics validationRequired={ownerValidation} onValidationChange={setOwnerValidation} busy={loading||processingImages>0}/>
-            <DemoReportAction />
-            {failedScanDiagnostic && <><ScanDiagnostics report={failedScanDiagnostic} prominent scrollToCapture/><ScanDiagnostics report={failedScanDiagnostic}/></>}
             {/* Condition */}
             <div style={{ marginBottom: "0.9rem" }}>
               <label style={labelSt}>
@@ -1331,12 +1330,21 @@ if (data.imageAnalysis) setImageAnalysis(protectFinancialReport(data).imageAnaly
             <button type="button" onClick={()=>handleSubmit('identity')} disabled={loading||processingImages>0||!!photoErrors.front||!!photoErrors.back||!imageFile} style={{padding:'0.85rem 1.75rem',borderRadius:12,border:'1px solid #d2b48c',background:C.ink,color:'#fff',fontWeight:700}}>Identify Card</button>
             <span style={{fontSize:'0.8rem',color:C.inkSoft}}>Front photo required; back optional. Identification only. Analyze My Card remains the separate full scan.</span>
           </div>
+          {ownerToolsAvailable&&<details>
+            <summary>Owner tools</summary>
+            <ScanDiagnostics validationRequired={ownerValidation} onValidationChange={setOwnerValidation} busy={loading||processingImages>0}/>
+            <DemoReportAction />
+            {failedScanDiagnostic && <><ScanDiagnostics report={failedScanDiagnostic} prominent scrollToCapture/><ScanDiagnostics report={failedScanDiagnostic}/></>}
+          <ControlledValidation cardType={cardType} onCategoryChange={setCardType} front={imageFile} back={backImageFile} busy={loading||processingImages>0||!!photoErrors.front||!!photoErrors.back} getSelectionEpoch={()=>selectionVersions.current.front+':'+selectionVersions.current.back} onSubmit={prepared=>handleSubmit('condition-validation',prepared)}/>
+          </details>}
+          <section id="collection" aria-label="Collection">
           <MyCardLibrary onSession={onLibrarySession} revision={libraryRevision}
             renderReport={(payload,reportId,resume)=><ResultCard key={reportId} resume={resume} data={payload} index="library" historical gradingPreview={gradingPreview}
               marketContext={marketDashboard?{...marketDashboard,token:libraryToken,reportId}:null}/>}/>
           {libraryMessage&&<p role="status">{libraryMessage}</p>}
+          </section>
           <p><a href="/grading-economics" target="_blank" rel="noopener noreferrer">Standalone practice calculator — no report context</a></p>
-          <ControlledValidation cardType={cardType} onCategoryChange={setCardType} front={imageFile} back={backImageFile} busy={loading||processingImages>0||!!photoErrors.front||!!photoErrors.back} getSelectionEpoch={()=>selectionVersions.current.front+':'+selectionVersions.current.back} onSubmit={prepared=>handleSubmit('condition-validation',prepared)}/>
+
           {identityResult&&!loading&&<ResultCard data={identityResult} photos={reportPhotos(identityResult)} index={0} onSave={saveReport} isSaved={isSavedReport(identityResult)}/>}
 
           {/* Remaining */}
@@ -1377,7 +1385,6 @@ if (data.imageAnalysis) setImageAnalysis(protectFinancialReport(data).imageAnaly
   const r = protectFinancialReport(saved);
   return (
     <div key={i}>
-      <ScanDiagnostics report={saved} prominent scrollToCapture={i===0} />
       <ResultCard
         data={r}
         gradingPreview={gradingPreview}
@@ -1388,7 +1395,10 @@ if (data.imageAnalysis) setImageAnalysis(protectFinancialReport(data).imageAnaly
         isSaved={isSavedReport(r)}
       />
 
-      <ScanDiagnostics report={saved} />
+      {ownerToolsAvailable&&<details><summary>Report diagnostics</summary>
+        <ScanDiagnostics report={saved} prominent scrollToCapture={i===0} />
+        <ScanDiagnostics report={saved} />
+      </details>}
       {/* Identification review and <ImageAnalysisCard> now live inside ResultCard. */}
     </div>
   );
@@ -1704,7 +1714,7 @@ if (data.imageAnalysis) setImageAnalysis(protectFinancialReport(data).imageAnaly
           <div className="gp-trust-grid">
             {[
               { icon: "💰", title: "Save grading fees",     body: "Avoid wasting money on cards with weak grading upside." },
-              { icon: "📈", title: "See ROI instantly",     body: "Compare raw, PSA 9, and PSA 10 value before submitting." },
+              { icon: "📈", title: "Compare grading costs",     body: "Compare hypothetical graded resale with selling raw." },
               { icon: "🏆", title: "Built for collectors",  body: "Designed for flippers, submitters, and hobby investors." },
               { icon: "🎯", title: "Fewer bad submissions", body: "Focus only on cards with real grading potential." },
             ].map(function(t) {
@@ -1763,8 +1773,8 @@ if (data.imageAnalysis) setImageAnalysis(protectFinancialReport(data).imageAnaly
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "2rem" }}>
           {[
             { n: "01", title: "Search Your Card",    body: "Enter card name, type, set, and condition estimate. Optionally upload a photo for AI image analysis." },
-            { n: "02", title: "See the Full Picture", body: "Compare raw, PSA 9, and PSA 10 prices with net profit after fees — no spreadsheet needed." },
-            { n: "03", title: "Get Your Verdict",     body: "Grade It, Skip It, or Consider It — with a breakdown of why and a clear recommended action." },
+            { n: "02", title: "See the Full Picture", body: "Compare your resale and fee assumptions, including the graded break-even price." },
+            { n: "03", title: "Review Your Next Step",     body: "See what the photos support and which areas deserve a closer look." },
           ].map(function(s) {
             return (
               <div key={s.n} style={{ borderTop: "3px solid " + C.border, paddingTop: "1.5rem" }}>
@@ -1865,7 +1875,7 @@ if (data.imageAnalysis) setImageAnalysis(protectFinancialReport(data).imageAnaly
             {[
               {
                 label: "Free Beta", badge: "Available Now", badgeBg: C.greenLight, badgeColor: C.green, border: C.border,
-                items: ["Card value lookup", "AI grading ROI verdict", "Raw / PSA 9 / PSA 10 estimates", "Condition-aware analysis", "AI photo analysis (Beta)", "Search history (local)", "Save up to 10 reports (local)"],
+                items: ["Card value lookup", "Manual grading economics", "Raw and graded resale scenarios", "Condition-aware analysis", "AI photo analysis (Beta)", "Search history (local)", "Save up to 10 reports (local)"],
               },
               {
                 label: "GemPredict Pro", badge: "Coming Soon", badgeBg: C.goldLight, badgeColor: C.amber, border: C.gold,
@@ -1902,7 +1912,7 @@ if (data.imageAnalysis) setImageAnalysis(protectFinancialReport(data).imageAnaly
             Get early access to AI Photo Grading
           </h2>
           <p style={{ fontSize: "0.95rem", color: "rgba(255,255,255,0.5)", fontWeight: 300, lineHeight: 1.8, marginBottom: "2rem" }}>
-            Be first when GemPredict launches full image-based grading analysis — centering, corners, edges, surface, and PSA 10 probability from front and back photos.
+            Follow updates to photo-based centering, corner, edge and surface assessments.
           </p>
           {waitlistConfirm ? (
             <div style={{ background: C.greenLight, border: "1px solid #86efac", borderRadius: 12, padding: "1rem 1.5rem", color: C.green, fontSize: "0.95rem", fontWeight: 600, display: "inline-block" }}>

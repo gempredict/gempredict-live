@@ -164,9 +164,9 @@ test('controlled capture distinguishes expiry, owner expiry and persistent expor
  const owner=await captureUi({ownerExpires:100100});owner.advance(101);owner.events['document.visibilitychange']();owner.render();assert.match(owner.text(),/Owner authorization expired/);assert.equal(owner.button().props.disabled,true);owner.h.unmount();
  const bad=await captureUi({prepare:async()=>{throw Error('Synthetic export request failed; retry export only.');}});bad.button().props.onClick();await bad.settle();bad.render();bad.events['window.focus']();bad.render();assert.match(bad.text(),/Synthetic export request failed/);assert.equal(bad.counts().downloads,0);assert.equal(bad.button().props.disabled,false);bad.h.unmount();
 });
-test('actual App places controlled diagnostic capture above its report without attaching evidence to saved reports',async()=>{
+test('actual App places controlled diagnostic capture in the eligible owner disclosure without attaching evidence to saved reports',async()=>{
  const source=fs.readFileSync('src/App.jsx','utf8');const reportBlock=source.slice(source.indexOf('{results.map(function(saved'));
- assert.ok(reportBlock.indexOf('<ScanDiagnostics report={saved} prominent scrollToCapture={i===0} />')<reportBlock.indexOf('<ResultCard'));
+ assert.match(reportBlock,/<ResultCard[\s\S]*?ownerToolsAvailable&&<details><summary>Report diagnostics<\/summary>[\s\S]*?<ScanDiagnostics report={saved} prominent/);
  const {renderDiagnosticControl}=await import('./helpers/renderReports.mjs');const normal={};assert.match(await renderDiagnosticControl({enabled:true,authorized:true},normal),/Unavailable — no usable export handle/);
  // Existing actual App callback and report privacy/financial tests also run in the complete suite.
 });
