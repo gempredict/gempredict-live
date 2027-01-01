@@ -201,3 +201,7 @@ The integrated CP2 pilot deployed at `354b97799ed77a672eb041715e8a9dae97e144b6`.
 ### GR6 calibration review
 
 With CP2 usability accepted, prepare 30–50 development cards and a separate holdout. Start with offline intake and reuse eligible historical predictions. Review a bounded six-request activation proposal after verified intake, pricing and spend admission. Preserve the integrated pilot, scanner and existing grading rules. Native mobile remains a separate track. [Intake and acceptance](docs/gr6-psa-intake.md)
+
+### GR6, GR7 and GR8 consolidated offline package
+
+Review the protected intake candidate, qualify retained PSA outcomes, and use centering axis comparisons and withholding classifications to guide evidence-led refinements. Keep live work deferred until the existing price and token admissions and a bounded tranche receive approval. [Intake and follow-up](docs/gr6-psa-intake.md#protected-preview-intake-and-eligibility)

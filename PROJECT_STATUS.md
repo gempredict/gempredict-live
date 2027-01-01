@@ -208,3 +208,7 @@ Vercel reported success for non-Production Preview `9009068082` at exact pilot c
 ### GR6 offline calibration preparation
 
 Owner usability acceptance of integrated CP2 is complete. GR6 is isolated on `feature/gr6-psa-calibration` and adds private offline intake and descriptive scoring. The three retained historical records have no linked professional outcomes, so numerical accuracy remains unmeasured. The accepted pilot and website are preserved. [Owner intake and proposed live budget](docs/gr6-psa-intake.md)
+
+### GR6 activation candidate
+
+Protected intake is implemented locally for the existing pilot authorization, with automatic diagnostic hash reuse and no provider calls. All three owner-reported PSA 10 cards remain unqualified pending photo provenance and independent outcome linkage. GR7 and GR8 offline measurement and withholding review are included while capture and grading safeguards stay intact. [Eligibility and revised budget](docs/gr6-psa-intake.md#protected-preview-intake-and-eligibility)

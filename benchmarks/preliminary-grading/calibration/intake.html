@@ -7,19 +7,20 @@
 <style>
 body{margin:0;background:#f8f5ee;color:#24241b;font:16px/1.5 system-ui}main{max-width:670px;margin:auto;padding:20px}h1{font:2rem Georgia}form,section{border:1px solid #c7bb9d;background:#fffefa;border-radius:12px;padding:16px;margin:16px 0}fieldset{padding:12px;margin:12px 0;border:1px solid #c7bb9d}label{display:block;margin:8px 0}input:not([type=checkbox]),select,button{font:inherit;min-height:44px;box-sizing:border-box;max-width:100%}input:not([type=checkbox]),select{display:block;width:100%}button{background:#243c32;color:white;border:0;border-radius:7px;padding:8px 14px;cursor:pointer;margin:4px 4px 4px 0}button:disabled{opacity:.55;cursor:default}summary{cursor:pointer;min-height:44px}code{overflow-wrap:anywhere}
 </style>
-<main>
+<main data-expires-at="GR6_SESSION_EXPIRY">
 <h1>GR6 private card intake</h1>
 <p>Prepare one private batch. Files stay on this device. Keep the blind export and prepared images separate from the outcome ledger.</p>
 <form id="intake">
  <label>Private physical-card code <input name="physical" pattern="[A-Za-z0-9_-]{1,64}" required placeholder="e.g. B01"></label>
  <label>Category <select name="category"><option value="pokemon">Pokémon</option><option value="baseball">Baseball</option></select></label>
- <label>Evidence type <select name="kind"><option value="raw">Raw photos taken before professional grading</option><option value="slab">Slab photos with label hidden</option></select></label>
+ <label>Evidence type <select name="kind"><option value="unverified">Photo provenance unresolved</option><option value="raw">Raw photos taken before professional grading</option><option value="slab">Slab photos with label hidden</option></select></label>
  <label>Split <select name="split"><option value="development">Development</option><option value="holdout">Independent holdout</option></select></label>
  <fieldset>
  <legend>Link the exact prepared front and back</legend>
  <label>Prepared front JPEG <input name="front" type="file" accept="image/jpeg"></label>
  <label>Prepared back JPEG <input name="back" type="file" accept="image/jpeg"></label>
- <details><summary>Reuse hashes from an existing authorized scan</summary>
+ <details><summary>Reuse an existing authorized scan</summary>
+ <label>Import a redacted scan diagnostic JSON <input id="diagnostic" type="file" accept=".json,application/json"></label>
  <p>Copy both SHA-256 values from the reviewed evidence record. Use the exact bytes employed for evaluation.</p>
  <label>Front SHA-256 <input name="frontHash" maxlength="64"></label>
  <label>Back SHA-256 <input name="backHash" maxlength="64"></label>
@@ -34,6 +35,7 @@ body{margin:0;background:#f8f5ee;color:#24241b;font:16px/1.5 system-ui}main{max-
  </details>
  <button id="add" type="submit">Add card to private batch</button>
  <p id="status" role="status"></p>
+ <p id="source" role="status"></p>
 </form>
 <section>
  <h2>Export records</h2>
@@ -49,6 +51,43 @@ const form=document.getElementById('intake');
 const status=document.getElementById('status');
 const add=document.getElementById('add');
 const sha=/^[a-f0-9]{64}$/;
+const scanRefPattern=/^[a-f0-9-]{36}$/i;
+const expiry=Number(document.querySelector('main').dataset.expiresAt);
+let scanRef=null;
+function active(){
+ if (!Number.isFinite(expiry)||Date.now()<expiry)return true;
+ blind.length=0;truth.length=0;scanRef=null;
+ document.querySelector('main').textContent='Owner authorization expired. Authorize Preview diagnostics and reopen intake.';
+ return false;
+}
+if(Number.isFinite(expiry))setTimeout(active,Math.max(0,expiry-Date.now()));
+document.addEventListener('visibilitychange',active);
+const diagnostic=document.getElementById('diagnostic');
+diagnostic.onchange=async()=>{
+ const source=document.getElementById('source');
+ scanRef=null;
+ try {
+  const file=diagnostic.files[0];
+  if(!file||file.size>1024*1024)throw Error();
+  const record=JSON.parse(await file.text());
+  const pair=['front','back'].map(side=>record.images?.[side]?.preparedSha256);
+  if(!active())return;
+  if(!scanRefPattern.test(record.scanId)||!pair.every(value=>sha.test(value))||pair[0]===pair[1])throw Error();
+  for(const [i,side] of ['front','back'].entries()){
+   form.elements[side].value='';form.elements[side+'Hash'].value=pair[i];
+  }
+  scanRef=record.scanId;
+  source.textContent='Prepared photo hashes linked. Review photo provenance before adding the card.';
+ } catch {
+  for(const side of ['front','back'])form.elements[side+'Hash'].value='';
+  source.textContent='This export has no usable distinct prepared front/back hashes.';
+ } finally {diagnostic.value='';}
+};
+for(const side of ['front','back']) {
+ for(const name of [side,side+'Hash'])form.elements[name].addEventListener('input',()=>{
+  scanRef=null;document.getElementById('source').textContent='';
+ });
+}
 async function hash(file){
  if(file.size>20000000)throw Error('Use a prepared JPEG of 20 MB or less.');
  const bytes=await file.arrayBuffer();
@@ -58,6 +97,7 @@ async function hash(file){
 }
 form.addEventListener('submit',async event=>{
  event.preventDefault();
+ if(!active())return;
  add.disabled=true;status.textContent='';
  try {
  const values=new FormData(form);
@@ -65,23 +105,26 @@ form.addEventListener('submit',async event=>{
  const manual=['frontHash','backHash'].map(key=>values.get(key).trim().toLowerCase());
  const pair=files.every(file=>file.size>0)&&manual.every(value=>!value)?await Promise.all(files.map(hash)):
  files.every(file=>!file.size)&&manual.every(value=>sha.test(value))?manual:null;
+ if(!active())return;
  if(!pair||pair[0]===pair[1])throw Error('Choose two distinct prepared photos or supply both distinct SHA-256 hashes.');
  const physicalCardId=values.get('physical');
  if(blind.some(card=>card.physicalCardId===physicalCardId||pair.includes(card.primarySha256.front)||pair.includes(card.primarySha256.back)))throw Error('This physical card or photo is already in the batch.');
  const grade=values.get('grade'),ref=values.get('ref');
  if((grade||ref||values.has('verified'))&&(!/^(?:[1-9]|10)$/.test(grade)||!ref))throw Error('Enter both the PSA grade and its private evidence code, or leave the outcome blank.');
  const cardId=crypto.randomUUID(),primarySha256={front:pair[0],back:pair[1]};
- blind.push({cardId,physicalCardId,category:values.get('category'),photoKind:values.get('kind'),split:values.get('split'),primarySha256});
+ blind.push({cardId,physicalCardId,category:values.get('category'),photoKind:values.get('kind'),split:values.get('split'),primarySha256,...(scanRef?{scanRef}:{})});
  if(grade)truth.push({cardId,grader:'PSA',grade:Number(grade),outcomeEvidenceRef:ref,verifiedOutcome:values.has('verified'),primarySha256});
  document.getElementById('count').textContent=blind.length+' cards · '+truth.length+' outcome records';
  document.getElementById('blind').disabled=false;
  document.getElementById('truth').disabled=!truth.length;
  for(const name of ['physical','front','back','frontHash','backHash','grade','ref'])form.elements[name].value='';
  form.elements.verified.checked=false;
+ scanRef=null;document.getElementById('source').textContent='';
  status.textContent='Card added.';
  }catch(error){status.textContent=error.message;}finally{add.disabled=false;}
 });
 function save(records,name){
+ if(!active())return;
  const url=URL.createObjectURL(new Blob([JSON.stringify(records,null,2)],{type:'application/json'}));
  const link=document.createElement('a');link.href=url;link.download=name;link.click();
  setTimeout(()=>URL.revokeObjectURL(url),1000);

@@ -1332,6 +1332,7 @@ if (data.imageAnalysis) setImageAnalysis(protectFinancialReport(data).imageAnaly
           </div>
           {ownerToolsAvailable&&<details>
             <summary>Owner tools</summary>
+            {capturePilot&&<p><a href="/gr6-intake" target="_blank" rel="noopener noreferrer">Open GR6 intake after authorizing Preview diagnostics</a></p>}
             <ScanDiagnostics validationRequired={ownerValidation} onValidationChange={setOwnerValidation} busy={loading||processingImages>0}/>
             <DemoReportAction />
             {failedScanDiagnostic && <><ScanDiagnostics report={failedScanDiagnostic} prominent scrollToCapture/><ScanDiagnostics report={failedScanDiagnostic}/></>}

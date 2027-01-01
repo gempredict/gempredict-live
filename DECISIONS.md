@@ -106,3 +106,7 @@ Use the existing pilot branch for the approved integrated CP2 candidate. Its est
 ### GR6 eligibility and trial boundaries
 
 Keep raw-to-graded and slab-image evaluation separate. Require image-hash linkage, independently verified PSA outcome and a confirmed blind, locked trial before scoring. Preserve historical scans as context until eligible. Report point and interval evidence separately and withhold numerical accuracy claims pending adequate independent evidence. Paid trials require separate authorization and verified admission. [GR6 workflow](docs/gr6-psa-intake.md)
+
+### GR6 activation boundaries
+
+Serve intake only through the existing pilot Preview owner session. Imports copy prepared hashes and scan reference only. Distinguish raw, slab and unresolved provenance before scoring. Keep the current per-scan admission ceiling and $0.06 analysis target. The previous $0.80 proposal is withdrawn. No scanner threshold, grading eligibility, database or entitlement changes are approved by activation preparation.

@@ -34,8 +34,28 @@ The three retained historical records cover one displayed preliminary range and 
 - Unresolved printed borders. Compare HC1 geometry only where the reviewer can locate a meaningful border, and group failures by bordered versus unconventional design.
 - Inconsistent grading evidence. Compare false-high and false-low intervals by region and flaw type before changing any threshold. Keep raw and slab effects separate.
 
-## Proposed first live tranche for CTO approval
+## Protected Preview intake and eligibility
 
-Try no more than six **new** Full Analysis requests across Pokémon and baseball, aiming for one known PSA 8, 9 and 10 per category with genuinely linked raw photos. Reuse eligible blind historical trials first and reduce paid requests accordingly. Do not substitute slab imagery into the raw cohort. A separately tracked slab tranche requires separate authorization. Start with one authorized request, inspect usage and evidence, and stop if linkage or cost admission fails. No retries, fallback, Flash localization or marketplace requests.
+The candidate adds `/gr6-intake` to the working pilot branch. Open **Owner Tools**, authorize Preview diagnostics, and follow the GR6 link. The route checks the existing branch, project, origin and owner session before serving the intake. The form expires with that session and offers local-only exports. It can import a redacted owner diagnostic to copy both prepared photo hashes and the scan reference, or hash selected JPEGs automatically. The diagnostic import ignores grade fields. It provides linkage only. Keep photo type marked unresolved until the owner verifies provenance, and keep the truth ledger out of the evaluator's workspace. The page has no save-to-server or provider action.
 
-Proposed hard aggregate envelope is **$4.80**, bounded by six requests at **at most $0.80 each** and the lower effective branch ceiling if one applies. The $0.06 analysis engineering target implies an illustrative $0.36 for six; it is neither a quote nor an admission limit. Before any spend, verify current model-specific rates and expiry, actual prepared photo roles and image count, and the existing conservative output/thinking reserve. Admit each request against both the existing per-scan guard and remaining authorized envelope. If the approved configuration cannot establish these bounds, stop. No live testing is authorized by this document.
+| Owner-reported candidate | Available evidence | Intake status |
+| --- | --- | --- |
+| Kevin McGonigle BCP-79 Reptilian Refractor | Owner-reported PSA 10 and saved identity used for market evaluation. No authorized photo pair or prepared-hash export linked to that outcome was found. | Pending physical-copy and scan linkage. Photo type unresolved. |
+| Owner-reported PSA 10 card 2 | No card ID, certificate reference, matching scan export or photos supplied in the retained workspace. | Pending identification and photo provenance. |
+| Owner-reported PSA 10 card 3 | No card ID, certificate reference, matching scan export or photos supplied in the retained workspace. | Pending identification and photo provenance. |
+
+The three older manifest entries are historical scan diagnostics without linked professional outcomes. Keep them separate from the three owner-reported PSA 10 candidates. A raw input must predate the professional result and link to the same physical card. A label-free slab photo belongs in the slab stratum. An unresolved photo cannot enter either. Bring any retained owner diagnostic, the prepared photos if the diagnostic lacks hashes, and a privately verified outcome reference. No remote Library rows or private certificates were inspected during this phase.
+
+## GR7 and GR8 offline preparation
+
+GR7 adds side/axis centering agreement and signed error, with missing predictions tracked on each axis. Use that to separate consistent border bias from cases where the model correctly withholds a measurement. Existing back-side auto-capture failures lack a linked trace and frozen frames, so the shared cause with boundary rejection remains unconfirmed. Preserve the accepted scanner and its thresholds. When authorized evidence arrives, compare front/back stable-frame traces, verified outer edges, and independent printed references before changing capture behavior.
+
+GR8 adds bounded withholding counts beside over/undergrading, false PSA 10, point and interval coverage, and regional defect outcomes. Use the existing GR3 response-contract regressions to protect useful reports while preserving abstention. Test visible-region support and surface-photo limitations before proposing changes to eligibility. There is still no paired evidence establishing a systematic grading error.
+
+## Revised live planning budget
+
+Reuse eligible evidence first. Propose at most **three new requests** for the first tranche, one initially and up to two more after reviewing the actual usage and evidence. If all three owner-confirmed candidates resolve as PSA 10, treat this as development focused on withholding and undergrading only. Request matched PSA 8 and 9 evidence before a grade-balanced evaluation. Run raw and slab separately. No retries, fallback, Flash localization or marketplace calls.
+
+Six retained estimates for CQ4, staged/GR3 and other pilot scans were $0.058088, $0.054700, $0.079000, $0.058380, $0.074044 and $0.047292. They total **$0.371504**, with a mean of **$0.061917** and two above the $0.06 engineering target. They include provider successes and failures with different payloads. Three new scans at target would cost **$0.18**; historical mean projects **$0.185752**, and three at the observed maximum project **$0.237**. These are usage estimates. They do not set admission limits.
+
+The prior $0.80-per-scan proposal is withdrawn. Keep the currently approved Preview ceiling and configured reasoning/output reserve. Before requesting authorization, verify the effective existing ceiling, current model rates and expiry, and image/output bounds. Present the sum of admitted per-request bounds, never above three times the existing verified ceiling, as the hard aggregate exposure for CTO approval. The effective hosted ceiling and current rates are unverified here. No live request is authorized or admissible today.

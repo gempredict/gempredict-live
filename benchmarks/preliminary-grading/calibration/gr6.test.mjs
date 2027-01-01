@@ -58,3 +58,35 @@ test('rejects leakage, wrong photo linkage, unverified outcomes and cross-split 
  ]);
  assert.equal(scoreGr6({trials:[a.trial]}).unpairedHistoricalTrials,1);
 });
+
+test('quantifies side/axis bias and bins withholding without disclosing arbitrary diagnostic text',()=>{
+ const a=row(1),b=row(2),c=row(3,'unverified');
+ b.trial.grade=undefined;b.trial.withheld=true;b.trial.withholdingReason='photo_coverage';
+ const report=score(a,b,c);
+ const raw=report.groups['raw:holdout'];
+ assert.equal(raw.centeringByAxis.front_lr.meanSignedError,3);
+ assert.equal(raw.centeringByAxis.back_tb.meanAbsoluteError,null);
+ assert.equal(raw.centeringByAxis.back_tb.missingPrediction,2);
+ assert.deepEqual(raw.withholdingReasons,{photo_coverage:1});
+ assert.equal(report.excluded[0].reason,'photo_provenance_unverified');
+ b.trial.withholdingReason='private content';
+ assert.deepEqual(score(b).groups['raw:holdout'].withholdingReasons,{other_or_unspecified:1});
+});
+
+test('GR6 intake requires the existing integrated-pilot owner session and expires with it',async()=>{
+ const {gr6IntakeExpiry}=await import('../../../lib/gr6IntakeAccess.mjs');
+ const {authorizeDiagnosticOwner}=await import('../../../lib/scanDiagnosticsAuth.mjs');
+ const host='gempredict-live-unit123.vercel.app';
+ const env={VERCEL:'1',VERCEL_ENV:'preview',VERCEL_URL:host,VERCEL_GIT_COMMIT_REF:'feature/gemini-capture-pilot-cp2',
+  VERCEL_GIT_REPO_OWNER:'gempredict',VERCEL_GIT_REPO_SLUG:'gempredict-live',VERCEL_PROJECT_ID:'prj_hu0Q2BybH0PskmTxFaEkz1NVtus4',
+  VERCEL_GIT_COMMIT_SHA:'f'.repeat(40),GEMPREDICT_PREVIEW_SCAN_DIAGNOSTICS_ENABLED:'true',
+  GEMPREDICT_SCAN_DIAGNOSTICS_OWNER_KEY:'a'.repeat(64),GEMPREDICT_SCAN_DIAGNOSTICS_SIGNING_KEY:'b'.repeat(64)};
+ const now=Date.now(), headers={host,origin:'https://'+host};
+ assert.equal(gr6IntakeExpiry({method:'GET',headers},env,now),null);
+ headers.cookie=authorizeDiagnosticOwner({method:'POST',headers},env.GEMPREDICT_SCAN_DIAGNOSTICS_OWNER_KEY,env,now).split(';')[0];
+ assert.equal(gr6IntakeExpiry({method:'GET',headers},env,now),now+900000);
+ assert.equal(gr6IntakeExpiry({method:'GET',headers},env,now+900000),null);
+ assert.equal(gr6IntakeExpiry({method:'GET',headers},{...env,VERCEL_ENV:'production'},now),null);
+ assert.equal(gr6IntakeExpiry({method:'GET',headers},{...env,VERCEL_GIT_COMMIT_REF:'feature/gr6-psa-calibration'},now),null);
+ assert.equal(gr6IntakeExpiry({method:'GET',headers:{...headers,origin:'https://wrong.example'}},env,now),null);
+});
