@@ -10,3 +10,32 @@ This checklist prepares private intake while CP2 is reviewed. It authorizes no c
 6. **Report after authorization.** Include all trial denominators, withholding, interval containment, exact/within-one agreement where point grades apply, overgrading, undergrading, false PSA 10 calls, centering and defect agreement, capture reliability, cost and uncertainty. The current scorer is limited to coverage and range eligibility/containment. The remaining metrics are acceptance requirements for future authorized evaluation.
 
 The current repository contains three historical entries and zero eligible professional holdout cards. Numerical accuracy remains unmeasured. [Existing calibration contract](gr51-integrated-grading.md)
+
+## Owner workflow
+
+1. Open [Private GR6 intake](../benchmarks/preliminary-grading/calibration/intake.html) locally in a browser. A localhost preview also works. Cycle through a small batch and download both JSON files before leaving. There is no account, upload, provider call or persistent browser storage.
+2. For each physical card supply a stable private card code, category and data split. Select two distinct **prepared JPEGs** showing the same physical card. For primary raw evidence, provide photos captured before grading with all four edges and corners visible and sufficient detail on both sides. Keep the original images privately. For slab-only evidence, provide label-free views with a physical mask or a separately prepared redaction that preserves the card evidence. Document slab reflections and obscured regions separately. Never mix slab-only results into raw-grade validation.
+3. If the exact prepared bytes and hashes already exist, enter the reviewed front/back hashes instead of selecting photos. Keep the scan ID, model version, and the existing prediction record. Accept replay only when the prediction was blind and locked before grade disclosure, the physical card and both hashes match, and its grade/range or withholding can be recovered. Reuse one accepted prediction per card. Keep unlinked historical scans as context.
+4. The reference reviewer enters the actual PSA grade, a private reference code for the independently verified outcome and a verified-linkage confirmation. Retain the certificate evidence and authorized photos privately. The evaluator receives the blind packet and prepared images only. Keep the truth ledger out of that working area until predictions are locked. The export never includes the original photo filenames or PSA certificate itself.
+5. Record independent defect and centering review in the private truth ledger. For centering, enter the left/top border percentage only where the printed reference is reliable. Use axis keys `front_lr`, `front_tb`, `back_lr`, and `back_tb`. For defects, use keys such as `back/edges/left` and values `present` or `clear`; omit uncertain or unreviewed regions. Add `independentReviewRef` pointing to reviewer attribution, date, measurement method and regional evidence. These same optional fields on a prediction describe what it actually reported.
+6. Convert an authorized saved prediction or future blind result to a trial object with `cardId`, `primarySha256` containing `front` and `back`, `modelVersion`, `scanRef`, `blindReviewConfirmed`, and `lockedBeforeGradeReveal`. Record the actual `range:[low,high]`, actual `grade` if the assessment reported a point grade, or `withheld:true`. Use an array of trial objects. The two exports and trial file can then be scored offline:
+
+   ```sh
+   node benchmarks/preliminary-grading/calibration/gr6.mjs gr6-blind.json gr6-truth-private.json gr6-trials.json
+   ```
+
+The scorer excludes multiple trials per card until an accepted trial is selected, and excludes every record sharing a physical card or prepared photo within a scoring run. For a separate slab experiment on a physical card already used in raw testing, keep a separate run and never pool its result with the raw holdout. Review counts per split and evidence stratum. Point accuracy uses point-grade records only, interval containment uses numerical ranges, and withholding uses all eligible trials. Unassessable predictions and missing centering axes are reported independently.
+
+## Evidence status and improvement hypotheses
+
+The three retained historical records cover one displayed preliminary range and two withholding paths. Zero verified professional outcomes are linked to those records. There is no basis yet for a systematic overgrade, undergrade, false PSA 10 or defect-sensitivity claim. Prior scans suggest three areas to stratify during development:
+
+- Resolution and glare limits. Review independently measurable detail and surface visibility before proposing a prompt or photo change.
+- Unresolved printed borders. Compare HC1 geometry only where the reviewer can locate a meaningful border, and group failures by bordered versus unconventional design.
+- Inconsistent grading evidence. Compare false-high and false-low intervals by region and flaw type before changing any threshold. Keep raw and slab effects separate.
+
+## Proposed first live tranche for CTO approval
+
+Try no more than six **new** Full Analysis requests across Pokémon and baseball, aiming for one known PSA 8, 9 and 10 per category with genuinely linked raw photos. Reuse eligible blind historical trials first and reduce paid requests accordingly. Do not substitute slab imagery into the raw cohort. A separately tracked slab tranche requires separate authorization. Start with one authorized request, inspect usage and evidence, and stop if linkage or cost admission fails. No retries, fallback, Flash localization or marketplace requests.
+
+Proposed hard aggregate envelope is **$4.80**, bounded by six requests at **at most $0.80 each** and the lower effective branch ceiling if one applies. The $0.06 analysis engineering target implies an illustrative $0.36 for six; it is neither a quote nor an admission limit. Before any spend, verify current model-specific rates and expiry, actual prepared photo roles and image count, and the existing conservative output/thinking reserve. Admit each request against both the existing per-scan guard and remaining authorized envelope. If the approved configuration cannot establish these bounds, stop. No live testing is authorized by this document.

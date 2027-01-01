@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>GemPredict GR6 · Private intake</title>
+<style>
+body{margin:0;background:#f8f5ee;color:#24241b;font:16px/1.5 system-ui}main{max-width:670px;margin:auto;padding:20px}h1{font:2rem Georgia}form,section{border:1px solid #c7bb9d;background:#fffefa;border-radius:12px;padding:16px;margin:16px 0}fieldset{padding:12px;margin:12px 0;border:1px solid #c7bb9d}label{display:block;margin:8px 0}input:not([type=checkbox]),select,button{font:inherit;min-height:44px;box-sizing:border-box;max-width:100%}input:not([type=checkbox]),select{display:block;width:100%}button{background:#243c32;color:white;border:0;border-radius:7px;padding:8px 14px;cursor:pointer;margin:4px 4px 4px 0}button:disabled{opacity:.55;cursor:default}summary{cursor:pointer;min-height:44px}code{overflow-wrap:anywhere}
+</style>
+<main>
+<h1>GR6 private card intake</h1>
+<p>Prepare one private batch. Files stay on this device. Keep the blind export and prepared images separate from the outcome ledger.</p>
+<form id="intake">
+ <label>Private physical-card code <input name="physical" pattern="[A-Za-z0-9_-]{1,64}" required placeholder="e.g. B01"></label>
+ <label>Category <select name="category"><option value="pokemon">Pokémon</option><option value="baseball">Baseball</option></select></label>
+ <label>Evidence type <select name="kind"><option value="raw">Raw photos taken before professional grading</option><option value="slab">Slab photos with label hidden</option></select></label>
+ <label>Split <select name="split"><option value="development">Development</option><option value="holdout">Independent holdout</option></select></label>
+ <fieldset>
+ <legend>Link the exact prepared front and back</legend>
+ <label>Prepared front JPEG <input name="front" type="file" accept="image/jpeg"></label>
+ <label>Prepared back JPEG <input name="back" type="file" accept="image/jpeg"></label>
+ <details><summary>Reuse hashes from an existing authorized scan</summary>
+ <p>Copy both SHA-256 values from the reviewed evidence record. Use the exact bytes employed for evaluation.</p>
+ <label>Front SHA-256 <input name="frontHash" maxlength="64"></label>
+ <label>Back SHA-256 <input name="backHash" maxlength="64"></label>
+ </details>
+ </fieldset>
+ <p>Before a blind trial, verify the photos exclude grade labels, grade-bearing metadata, and revealing filenames. Keep photos and cert evidence in private storage.</p>
+ <details>
+ <summary>Separate outcome ledger · reference reviewer only</summary>
+ <label>PSA grade <input name="grade" type="number" min="1" max="10" step="1"></label>
+ <label>Private outcome reference code <input name="ref" pattern="[A-Za-z0-9_-]{1,64}"></label>
+ <label><input name="verified" type="checkbox"> I independently verified the PSA outcome and physical-card linkage.</label>
+ </details>
+ <button id="add" type="submit">Add card to private batch</button>
+ <p id="status" role="status"></p>
+</form>
+<section>
+ <h2>Export records</h2>
+ <p id="count">0 cards · 0 outcome records</p>
+ <button id="blind" disabled>Download blind intake</button>
+ <button id="truth" disabled>Download restricted outcome ledger</button>
+ <p>Exports contain hash references. Keep the actual image files separately. Refreshing clears this draft.</p>
+</section>
+</main>
+<script>
+const blind=[], truth=[];
+const form=document.getElementById('intake');
+const status=document.getElementById('status');
+const add=document.getElementById('add');
+const sha=/^[a-f0-9]{64}$/;
+async function hash(file){
+ if(file.size>20000000)throw Error('Use a prepared JPEG of 20 MB or less.');
+ const bytes=await file.arrayBuffer();
+ if(new Uint8Array(bytes,0,Math.min(3,bytes.byteLength)).join(',')!=='255,216,255')throw Error('Expected prepared JPEG bytes.');
+ const digest=await crypto.subtle.digest('SHA-256',bytes);
+ return Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
+}
+form.addEventListener('submit',async event=>{
+ event.preventDefault();
+ add.disabled=true;status.textContent='';
+ try {
+ const values=new FormData(form);
+ const files=['front','back'].map(key=>values.get(key));
+ const manual=['frontHash','backHash'].map(key=>values.get(key).trim().toLowerCase());
+ const pair=files.every(file=>file.size>0)&&manual.every(value=>!value)?await Promise.all(files.map(hash)):
+ files.every(file=>!file.size)&&manual.every(value=>sha.test(value))?manual:null;
+ if(!pair||pair[0]===pair[1])throw Error('Choose two distinct prepared photos or supply both distinct SHA-256 hashes.');
+ const physicalCardId=values.get('physical');
+ if(blind.some(card=>card.physicalCardId===physicalCardId||pair.includes(card.primarySha256.front)||pair.includes(card.primarySha256.back)))throw Error('This physical card or photo is already in the batch.');
+ const grade=values.get('grade'),ref=values.get('ref');
+ if((grade||ref||values.has('verified'))&&(!/^(?:[1-9]|10)$/.test(grade)||!ref))throw Error('Enter both the PSA grade and its private evidence code, or leave the outcome blank.');
+ const cardId=crypto.randomUUID(),primarySha256={front:pair[0],back:pair[1]};
+ blind.push({cardId,physicalCardId,category:values.get('category'),photoKind:values.get('kind'),split:values.get('split'),primarySha256});
+ if(grade)truth.push({cardId,grader:'PSA',grade:Number(grade),outcomeEvidenceRef:ref,verifiedOutcome:values.has('verified'),primarySha256});
+ document.getElementById('count').textContent=blind.length+' cards · '+truth.length+' outcome records';
+ document.getElementById('blind').disabled=false;
+ document.getElementById('truth').disabled=!truth.length;
+ for(const name of ['physical','front','back','frontHash','backHash','grade','ref'])form.elements[name].value='';
+ form.elements.verified.checked=false;
+ status.textContent='Card added.';
+ }catch(error){status.textContent=error.message;}finally{add.disabled=false;}
+});
+function save(records,name){
+ const url=URL.createObjectURL(new Blob([JSON.stringify(records,null,2)],{type:'application/json'}));
+ const link=document.createElement('a');link.href=url;link.download=name;link.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+document.getElementById('blind').onclick=()=>save(blind,'gr6-blind.json');
+document.getElementById('truth').onclick=()=>save(truth,'gr6-truth-private.json');
+</script>
+</html>

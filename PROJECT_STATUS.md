@@ -204,3 +204,7 @@ CP2 was fast-forwarded locally onto the configured pilot branch without conflict
 ### Integrated CP2 Preview deployed
 
 Vercel reported success for non-Production Preview `9009068082` at exact pilot commit `354b97799ed77a672eb041715e8a9dae97e144b6`. Existing branch bindings and access controls were preserved. The workspace proxy blocked the signed-out probe before it reached Vercel. Effective hosted feature readiness and authentication protection remain to be confirmed by the owner. [Immutable Preview](https://gempredict-live-hfj9gojl6-gempredicts-projects.vercel.app)
+
+### GR6 offline calibration preparation
+
+Owner usability acceptance of integrated CP2 is complete. GR6 is isolated on `feature/gr6-psa-calibration` and adds private offline intake and descriptive scoring. The three retained historical records have no linked professional outcomes, so numerical accuracy remains unmeasured. The accepted pilot and website are preserved. [Owner intake and proposed live budget](docs/gr6-psa-intake.md)

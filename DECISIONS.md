@@ -102,3 +102,7 @@ Keep cream, black and gold on web and preserve all UX2.1 design concepts for mob
 ### CP2 pilot integration
 
 Use the existing pilot branch for the approved integrated CP2 candidate. Its established branch eligibility remains the source of access. Keep the underlying authorization and spending checks and scoped Vercel bindings. Preserve the exact accepted UX1 rollback and separate CP2 and UX2.1 review branches. Deployment requires CTO approval of the local candidate.
+
+### GR6 eligibility and trial boundaries
+
+Keep raw-to-graded and slab-image evaluation separate. Require image-hash linkage, independently verified PSA outcome and a confirmed blind, locked trial before scoring. Preserve historical scans as context until eligible. Report point and interval evidence separately and withhold numerical accuracy claims pending adequate independent evidence. Paid trials require separate authorization and verified admission. [GR6 workflow](docs/gr6-psa-intake.md)
