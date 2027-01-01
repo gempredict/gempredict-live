@@ -177,3 +177,7 @@ The CTO accepted UX1 after owner testing. UX2 proposes a shared Home, Scan and C
 ### Downloadable mobile app direction
 
 GemPredict is intended to become a downloadable iOS and Android subscription app. UX2 should validate a phone-first navigation shell and card-specific report flow that can carry into both platforms. Keep camera acquisition behind a replaceable capture boundary and retain the shared backend for accounts, reports, analysis, marketplace eligibility and entitlements. Native implementation and subscription activation are deferred. Persistent authentication and licensed marketplace caching remain future commercial-readiness work.
+
+### CP1 2027 commercial product plan
+
+Proposed approval sequence is customer UX and professional grading evidence intake in parallel, followed by qualified market evidence and economics, first-party collection management and submission tracking, then commercial readiness. Keep the working website and all three UX2.1 designs. The web track should reuse accepted runtime components. The native iOS and Android track shares backend services and remains a design and contract effort until separately authorized. Validation targets and spend boundaries are defined per milestone. [Consolidated plan](docs/cp1-2027-commercial-plan.md)

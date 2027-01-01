@@ -186,3 +186,7 @@ CTO approved first-party report and worksheet recovery. In the same browser tab,
 ### MI4.3 Preview deployed
 
 Vercel reported success for non-Production deployment `8985520049` at exact commit `60e74a3585d5962511a304a40d2fbf4491e31f7c`. The workspace proxy blocked the signed-out check before it reached Vercel. Authentication protection and owner acceptance remain to be confirmed on the immutable URL. All 834 offline tests, build and packaging passed for this revision. [Immutable Preview](https://gempredict-live-8cvz31zjv-gempredicts-projects.vercel.app) · [Owner checklist](MASTER_HANDOFF.md#consolidated-mi43-owner-acceptance)
+
+### CP1 competitive product review
+
+The 2027 strategy is ready for CTO review. The owner-accepted UX1 web pilot remains at `fa0f474977d06a5f38f91ce9f1bcd9f1247f4331`. The UX2.1 design branch retains all three concepts at `5bd9d485e8ac27c92f0eab4ff4f583c3ea63e206`. The GR5.1 scorer reported three historical entries and zero eligible professional holdout cards. The December 31 research packet was unavailable and direct competitor-source retrieval was blocked. Competitive observations are directional until claims can be verified. [Competitive feature map and review gates](docs/cp1-2027-commercial-plan.md)
