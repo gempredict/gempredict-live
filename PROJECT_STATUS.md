@@ -200,3 +200,7 @@ CP2 Vercel deployment `9008397680` completed successfully as Preview at `5a8ced3
 ### CP2 integrated pilot candidate
 
 CP2 was fast-forwarded locally onto the configured pilot branch without conflicts. The owner-accepted UX1 deployment remains at `fa0f474977d06a5f38f91ce9f1bcd9f1247f4331`, preserved locally as `rollback/ux1-accepted`. The separate CP2 deployment is retained as a layout review. [UX1 rollback Preview](https://gempredict-live-kluzgfhsn-gempredicts-projects.vercel.app)
+
+### Integrated CP2 Preview deployed
+
+Vercel reported success for non-Production Preview `9009068082` at exact pilot commit `354b97799ed77a672eb041715e8a9dae97e144b6`. Existing branch bindings and access controls were preserved. The workspace proxy blocked the signed-out probe before it reached Vercel. Effective hosted feature readiness and authentication protection remain to be confirmed by the owner. [Immutable Preview](https://gempredict-live-hfj9gojl6-gempredicts-projects.vercel.app)

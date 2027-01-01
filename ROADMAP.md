@@ -195,3 +195,5 @@ Full pilot parity is blocked by the exact CP2 revision's branch checks and unver
 ### CP2 on the accepted pilot branch
 
 The previous CP2 configuration-alignment proposal is superseded by local integration into the existing pilot branch. The CTO reviews that candidate before any push. Follow with mobile acceptance on the approved protected deployment and continue GR6 offline intake. [Integration handoff](MASTER_HANDOFF.md#cp2-integrated-pilot-review)
+
+The integrated CP2 pilot deployed at `354b97799ed77a672eb041715e8a9dae97e144b6`. Await no-spend owner acceptance before further work. The accepted UX1 rollback and all three UX2.1 design concepts remain available. [Integrated Preview](https://gempredict-live-hfj9gojl6-gempredicts-projects.vercel.app) · [Acceptance checklist](MASTER_HANDOFF.md#integrated-cp2-owner-acceptance)
