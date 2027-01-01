@@ -187,3 +187,7 @@ Proposed approval sequence is customer UX and professional grading evidence inta
 CP2 web experience and GR6 calibration preparation run in parallel. Follow with exact identity and qualified markets, eligible economics, collection and submission tracking, beta demand validation, native development and commercial subscription readiness. Use CP1 acceptance gates, updated GR6 sample stages and the dated research as inputs for later reviews. [Research and milestones](docs/cp1-2027-commercial-plan.md#cto-research-reconciliation)
 
 CP2 is on isolated Vercel Preview at `5a8ced31f57fb5c775b8b152e5f7e9678a47bba1`, pending owner protection confirmation and mobile acceptance. GR6 is at offline intake preparation. [Immutable Preview](https://gempredict-live-a7983smmw-gempredicts-projects.vercel.app) · [GR6 checklist](docs/gr6-psa-intake.md)
+
+### CP2 Preview alignment
+
+Full pilot parity is blocked by the exact CP2 revision's branch checks and unverified Vercel bindings. Preserve the existing pilot and database. Verify owner-side protection and bindings before reviewing a narrow eligibility revision. No paid acceptance is authorized. [Consolidated checklist](docs/cp2-preview-alignment.md)

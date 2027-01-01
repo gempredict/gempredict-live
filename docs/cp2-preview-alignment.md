@@ -1,0 +1,29 @@
+# CP2 Preview alignment and owner checklist
+
+The CP2 Preview serves `5a8ced31f57fb5c775b8b152e5f7e9678a47bba1`. The accepted pilot branch and its immutable release remain unchanged. The workspace has no authenticated Vercel management binding and its proxy rejects the Vercel API and signed-out deployment probe. Effective project configuration, branch overrides and protection remain unverified from this workspace.
+
+## What the repository establishes
+
+| Capability | Current CP2 constraint |
+| --- | --- |
+| Guided capture and Capture-First | The homepage selects guided and pilot capture by exact branch. No Vercel flag can make CP2 pass these checks. |
+| Preliminary grading and owner diagnostics | The homepage grading predicate and server diagnostics eligibility use approved branch sets. The CP2 branch is absent. Diagnostics also require the existing project/origin checks, protected owner secrets and an unexpired owner session. |
+| CQ4/CQ5, HC1 and GR5.1 | The pilot branch checks are in addition to the corresponding environment flags and evidence/owner requirements. GR5.1 also requires HC1. Surface staging reuses Preview Library authorization and storage. |
+| eBay and Card API | The dashboard, request routing and saved-card matching use pilot branch checks. Provider credentials and the Free Sales flag alone cannot enable the CP2 flow. Existing trade, retention, quota and ownership rules remain in force. |
+| Library and recovery | The Library configuration requires Preview and the existing dedicated Preview database bindings. Effective variables on CP2 are unknown. The Library read still checks the authenticated owner. Some market-specific response features have separate branch checks. |
+| Gemini spending | Full Analysis has an independent enable, credential, rate expiry and cost guard. Flash localization has its own branch authorization, expiry and durable reservations. An old Flash authorization never transfers to CP2. |
+
+## Consolidated configuration checklist
+
+1. In the existing Vercel project, open **Settings → Deployment Protection**. Verify the project configuration still protects generated Preview URLs. Check the immutable CP2 URL while signed out. Keep SSO enabled and leave bypass links disabled. Confirm the project targets Preview and **Settings → Git** still identifies the intended Production branch.
+2. In **Settings → Environment Variables**, compare **Preview** and branch-specific entries for the accepted pilot and `feature/cp2-integrated-customer-experience`. Record names, targets, scope and overrides only. Verify whether each listed binding is present and whether any branch override replaces the intended Preview-wide entry. Avoid whole-project or Production edits.
+3. For Library access, verify `GEMPREDICT_LIBRARY_ENABLED`, `GEMPREDICT_LIBRARY_PREVIEW_SUPABASE_URL`, `GEMPREDICT_LIBRARY_PREVIEW_PUBLISHABLE_KEY`, and `GEMPREDICT_LIBRARY_PREVIEW_SERVICE_ROLE_KEY`. The target must be the same dedicated Preview database, distinct from the Production URL. The service-role credential stays server-side. Use the existing verified Library credentials and database; no migration or record copy is needed.
+4. For the approved owner features, inventory `GEMPREDICT_PREVIEW_SCAN_DIAGNOSTICS_ENABLED`, `GEMPREDICT_SCAN_DIAGNOSTICS_OWNER_KEY`, `GEMPREDICT_SCAN_DIAGNOSTICS_SIGNING_KEY`, `GEMPREDICT_GEMINI_SUPPLEMENTAL_CROPS`, `GEMPREDICT_CQ5_SURFACE_PILOT`, `GEMPREDICT_GR2_DEFECT_PILOT`, `GEMPREDICT_HC1_CENTERING_PILOT`, and `GEMPREDICT_GR51_GRADING_PILOT`. Retain the owner's previously approved settings and preserve diagnostic session expiry, origin, ownership and spend guards. Keep rollback and experimental options in their accepted state.
+5. For market research, inventory `GEMPREDICT_CARD_API_FREE_PILOT_ENABLED`, `THE_CARD_API_KEY`, `EBAY_PROD_CLIENT_ID` and `EBAY_PROD_CLIENT_SECRET`. Preserve owner-only scope and existing quota limits; retain temporary Free-tier data and separate asking prices from reported sales. Keep unapproved catalog and commercial entitlements disabled.
+6. For Full Analysis, audit `VISION_BENCH_GEMINI_KEY`, `GEMPREDICT_GEMINI_FULL_ANALYSIS`, `GEMPREDICT_GEMINI_INPUT_USD_PER_MILLION`, `GEMPREDICT_GEMINI_OUTPUT_USD_PER_MILLION`, `GEMPREDICT_GEMINI_PRICING_VERIFIED_THROUGH`, and `GEMPREDICT_GEMINI_MAX_SCAN_USD`. Use only currently verified rates for the configured model and actual service tier, and retain the approved ceiling. An expired rate entry stays expired. Do not extend the date without verification, copy a Flash reservation, transfer an authorization ID, or change a retry or fallback control.
+7. A flag-only redeploy of the exact CP2 commit cannot produce full parity. After owner-side protection and bindings are verified, review a targeted branch eligibility revision that keeps the original pilot branch eligible and retains all current checks. Test absence and expiry of authorization, wrong branch and Production denial, settings unset, and the no-generation readiness path before a separately verified Preview deployment. Do not modify reserved Flash localization eligibility as part of ordinary scanner alignment.
+8. For acceptance, verify sign-in with the existing Preview account, reopen an existing report, navigate between sections, and refresh within the supported recovery window. Observe zero Gemini and marketplace requests. Signed-out and expired owner actions should fail closed. Keep live submissions separately authorized.
+
+## Offline evidence
+
+Five targeted checks passed for saved-report reopening without generation, owner isolation, draft expiry, marketplace requests requiring an explicit action and unconfigured catalog rendering. The CP2 Chromium navigation replay also recorded zero analysis or marketplace requests. Authenticated recovery on the deployed CP2 URL remains unverified.

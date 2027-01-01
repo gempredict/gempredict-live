@@ -229,3 +229,7 @@ CP2 offline verification passed across 828 regression checks, the production bui
 GR6 intake is ready for offline preparation. Start with 30–50 authorized development cards, keep professional outcomes separate from blind front/back photo inputs, and reserve a larger independent holdout. The current scorer found zero eligible professional holdout cards. [Offline intake checklist](docs/gr6-psa-intake.md)
 
 Vercel reported success for non-Production deployment `9008397680` of exact commit `5a8ced31f57fb5c775b8b152e5f7e9678a47bba1`. The workspace proxy blocked the signed-out verification. Existing protection settings and branch bindings were left in place. This documentation commit stays local to preserve the deployed SHA. [Immutable Preview](https://gempredict-live-a7983smmw-gempredicts-projects.vercel.app)
+
+### CP2 configuration alignment handoff
+
+The exact CP2 Preview remains deployed with existing access controls. The repository audit distinguishes hard branch checks from Preview bindings. The workspace cannot read the Vercel settings or independently verify its sign-in challenge. Targeted offline tests passed for owner-only reopening, expiry and explicit marketplace request boundaries. Effective configuration and authenticated recovery remain open. [Single Vercel checklist](docs/cp2-preview-alignment.md)
