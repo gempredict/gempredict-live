@@ -134,3 +134,7 @@ Reuse the web upload constants, Full Analysis request fields, grading normalizat
 ### APP4 subscription and spend authority
 
 Keep subscription authority and scan reservations server-side. Use local SQLite for durable simulation, with the reviewed Supabase reservation approach as the future hosted boundary. Separate actual and simulated entitlements, treat customer prices and allowances as hypotheses, and require verified store events plus independently reviewed deletion and spend handling before live activation. Plan choice, purchase and restore never grant access to restricted marketplace data. [Architecture and activation gates](docs/app4-commercial-foundation.md)
+
+### APP5 release, collection and evidence boundaries
+
+Package the reviewed APP1–APP4 runtime without introducing new app behavior. Keep participant feedback local and pseudonymous, separate private invite contact details, and measure reported price intent without charging. Record simulations, device rehearsals and explicitly authorized live attempts separately. Require verified device, ownership, spend, and privacy gates before live native grading or subscription launch. [Audit and launch gates](docs/app5-private-beta.md)

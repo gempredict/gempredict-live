@@ -233,3 +233,7 @@ APP3 connects the native capture rehearsal and owned Library reports to native r
 ### APP4 commercial foundation
 
 The isolated commercial simulator adds Free, Collector and Pro, server-side allowance and spend reservation, authoritative restoration and sandbox account deletion. Physical acceptance and native submission authorization remain the critical path to closed-loop beta at 22–40 engineering hours. The focused subscription launch estimate is 35–62 hours including approved store verification and account lifecycle work. Keep real billing, financial recommendations and licensed provider activation gated. [Commercial plan and forecast](docs/app4-commercial-foundation.md)
+
+### APP5 private beta gates
+
+Run the owner’s iPhone and Android session with the source kit. With invite/access and privacy checks completed, start a small synthetic cohort before inviting the full 10–20. Gate closed-loop native beta on approved Preview authorization, durable idempotent admission and current cost verification. Defer live billing and licensed market activation. The focused estimates remain 22–40 engineering hours to closed-loop beta and 35–62 through limited subscription readiness. [Acceptance and measurable targets](docs/app5-private-beta.md#proposed-readiness-targets)

@@ -302,3 +302,7 @@ Run one APP2/APP3 session after physical device access returns. First test SDK 5
 ### APP4 commercial simulator
 
 Review the branded membership experience at the loopback simulator. Rehearse plan changes, allowance and spend rejection, restore, sign-out and reauthenticated deletion with a synthetic account. Existing Preview Library, scanner and provider protections remain separate. Continue the combined APP2/APP3 device session when hardware is available. The documented Apple and Google verification work and real account deletion integration require separate authorization and later acceptance. [Runbook, forecast and launch sequence](docs/app4-commercial-foundation.md)
+
+### APP5 owner and private beta handoff
+
+Use the APP5 device kit for the combined APP1–APP4 session and the included workbook for 10–20 invited collectors after owner acceptance. Keep access and consent records separate. Label each attempt by mode, record failures and use the written sample floors. Confirm the two-account Preview and physical camera checks before expanding. Separately review signed distribution, commercial licensing, approved native scan admission and store verification. [Acceptance, audit and cohort](docs/app5-private-beta.md) · [Consolidated financial forecast](docs/app5-financial-forecast.md)

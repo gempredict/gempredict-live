@@ -242,3 +242,7 @@ Native capture checks the shared direct upload limits and opens a no-network fix
 ### APP4 commercial foundation
 
 A loopback simulator and native membership preview support three configurable tiers, authoritative plan restore, account and shared scan-spend controls, and sandbox deletion. Store integrations, live provider access and hosted account management remain disabled. The implementation uses no paid infrastructure and leaves the accepted web pilot and mobile scan flow intact. [Scope and verification](docs/app4-commercial-foundation.md)
+
+### APP5 private beta release candidate
+
+The APP1–APP4 native runtime at `50b8caf42d2d2a7a4d8f2dfb4b17171ec988adec` is frozen in the APP5 source kit. The package includes a combined owner acceptance checklist, a local billing simulator, an empty private feedback workbook and a consolidated financial forecast. Physical devices, effective Preview ownership, live native authorization and store distribution remain open. [Release and security audit](docs/app5-private-beta.md)
