@@ -1,5 +1,6 @@
 import React, {useRef,useState} from 'react';
 import {Platform,TextInput,View} from 'react-native';
+import {createPreviewBilling} from './previewBilling.mjs';
 import {defaultPlans,publicPlans} from '../commercial-sandbox/policy.mjs';
 import {Action,Copy,Page,Panel,Title,useTheme} from './design';
 
@@ -24,10 +25,14 @@ function Field({label,value,onChange,secret=false}) {
   </View>;
 }
 
+const hostedRehearsal = Platform.OS==='web' && process.env.EXPO_PUBLIC_APP51_WEB_PREVIEW==='true';
+const previewBilling = hostedRehearsal ? createPreviewBilling() : null;
+
 const canConnect = () => Platform.OS==='web' && typeof window!=='undefined' &&
   window.location.origin==='http://127.0.0.1:3284';
 
 async function request(action,{method='POST',data={},token}={}) {
+  if (previewBilling) return previewBilling(action,{data,token});
   const headers = method==='GET' ? {} : {'Content-Type':'application/json'};
   if (token) headers.Authorization='Bearer '+token;
   const result = await fetch('/_commercial/'+action,{method,headers,body:method==='GET'?undefined:JSON.stringify(data),
@@ -86,7 +91,7 @@ export default function Membership() {
       const current=await request('session',{data:{code:entered}});
       setPlans(catalog.plans);
       setSession(current);
-      setMessage('Sandbox account connected.');
+      setMessage(hostedRehearsal?'Simulated account opened.':'Sandbox account connected.');
     });
   }
 
@@ -146,7 +151,8 @@ export default function Membership() {
         {account.tier===plan.id?'Current sandbox plan':'Simulate '+plan.name}
       </Action>}
     </Panel>)}
-    {canConnect() && !account && <Panel>
+    {hostedRehearsal && !account && <Action disabled={busy} onPress={signIn}>Start billing rehearsal</Action>}
+    {!hostedRehearsal && canConnect() && !account && <Panel>
       <Copy>Use the access code from your local simulator setup.</Copy>
       <Field label="Sandbox access code" value={code} onChange={setCode} secret/>
       <Action disabled={busy || !code} onPress={signIn}>Enter billing sandbox</Action>
@@ -160,10 +166,10 @@ export default function Membership() {
         clearSession();setMessage('Signed out of the billing sandbox.');
       })}>Sign out</Action>
       {!deleteOpen ? <Action secondary disabled={busy} onPress={()=>setDeleteOpen(true)}>Delete sandbox account</Action> : <>
-        <Copy>This removes the local account, plan history and sessions.</Copy>
-        <Field label="Confirm sandbox access code" value={code} onChange={setCode} secret/>
+        <Copy>This clears the rehearsal account and its simulated history.</Copy>
+        {!hostedRehearsal && <Field label="Confirm sandbox access code" value={code} onChange={setCode} secret/>}
         <Field label="Type DELETE to confirm" value={confirmation} onChange={setConfirmation}/>
-        <Action disabled={busy || !code || confirmation!=='DELETE'} onPress={deleteAccount}>Permanently delete sandbox account</Action>
+        <Action disabled={busy || (!hostedRehearsal && !code) || confirmation!=='DELETE'} onPress={deleteAccount}>Permanently delete sandbox account</Action>
         <Action secondary disabled={busy} onPress={()=>{setDeleteOpen(false);setCode('');setConfirmation('');}}>Cancel deletion</Action>
       </>}
     </Panel>}
