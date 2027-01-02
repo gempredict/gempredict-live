@@ -118,3 +118,7 @@ Keep asking prices, provider-reported sales, independent comparables and manual 
 ### Proposed licensed market-estimate evidence
 
 A commercially licensed provider-reported final amount may be suitable for a separately labeled descriptive consumer estimate after CTO approval and documented sample, identity and transaction controls. It carries an explicit settlement-unverified label. Keep it outside the independently verified comparable pool, automated grading economics and recommendations. Consider direct eBay Marketplace Insights, EPN affiliate participation and authorized data licensing on separate tracks. No activation or expense was approved in this release. [Evidence and commercial paths](docs/mi4-integrated-valuation.md#proposed-standard-for-licensed-market-estimates)
+
+### APP1 native architecture and launch gates
+
+Use an isolated Expo/React Native client with React Navigation. Preserve the accepted web scanner and existing server policies. Reuse the existing calculation engine and add native access to shared Library and analysis services only after scoped authentication and provider boundaries are reviewed. Keep synthetic and live data distinct. Follow five product checkpoints through signed private beta and subscription readiness. The forecast uses illustrative fee and usage assumptions and confers no purchasing or deployment authority. [Architecture and financial assumptions](docs/app1-native-foundation.md)

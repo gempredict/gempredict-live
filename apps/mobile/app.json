@@ -1,0 +1,31 @@
+{
+  "expo": {
+    "name": "GemPredict Development",
+    "slug": "gempredict-development",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "ios": {
+      "bundleIdentifier": "com.gempredict.app.dev"
+    },
+    "android": {
+      "package": "com.gempredict.app.dev",
+      "blockedPermissions": ["android.permission.RECORD_AUDIO"]
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      ["expo-camera", {
+        "cameraPermission": "Allow GemPredict to photograph your cards.",
+        "microphonePermission": false,
+        "recordAudioAndroid": false,
+        "barcodeScannerEnabled": false
+      }],
+      ["expo-image-picker", {
+        "photosPermission": "Allow GemPredict to select photos of your cards.",
+        "microphonePermission": false
+      }]
+    ]
+  }
+}

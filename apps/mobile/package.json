@@ -1,0 +1,28 @@
+{
+  "name": "gempredict-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "main": "index.js",
+  "scripts": {
+    "start": "expo start --offline",
+    "export:native": "expo export --platform ios --platform android",
+    "export:web": "expo export --platform web --output-dir dist-web",
+    "test": "node --test foundation.test.mjs"
+  },
+  "dependencies": {
+    "@expo/metro-runtime": "~58.0.19",
+    "@react-navigation/bottom-tabs": "7.24.0",
+    "@react-navigation/native": "7.5.5",
+    "@react-navigation/native-stack": "7.22.0",
+    "expo": "58.1.5",
+    "expo-camera": "~58.0.15",
+    "expo-file-system": "~58.0.18",
+    "expo-image-picker": "~58.0.10",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.31.0",
+    "react-native-web": "~0.21.4"
+  }
+}

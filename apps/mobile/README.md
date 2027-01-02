@@ -1,0 +1,16 @@
+# GemPredict mobile development client
+
+This isolated Expo client uses sample reports, local photos and manually entered prices. It has no login, uploads, provider connections or billing. See the [architecture and beta plan](../../docs/app1-native-foundation.md).
+
+Use Node 24 and install the pinned packages from this directory:
+
+```sh
+npm ci
+npm test
+EXPO_OFFLINE=1 EXPO_NO_TELEMETRY=1 npm run export:native
+EXPO_OFFLINE=1 EXPO_NO_TELEMETRY=1 npm run export:web
+```
+
+The native export builds the iOS and Android JavaScript bundles. Device installation needs a compatible Expo Go app or an appropriate signed development client. To serve Metro on a trusted development network, run `EXPO_NO_TELEMETRY=1 npm start`. To inspect the web QA export locally, serve `dist-web` over loopback, for example using `python3 -m http.server 8081 --bind 127.0.0.1 --directory dist-web`.
+
+Start in Home and switch between the three design concepts. In Scan, capture or select a front and back photograph, then review, retake or remove each side. In Collection, open a sample report and use the system back controls to return from Market Intelligence or Grading Economics. Enter your own raw resale, grading fee, selling fee and one or more hypothetical PSA resale prices. Missing inputs remain unavailable.
