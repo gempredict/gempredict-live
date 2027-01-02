@@ -5,6 +5,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Scan from './Scan';
+import {ConnectedCollection, LibraryProvider, SavedReport, useLibrary} from './Library';
 import { Action, Copy, Page, Panel, ThemeContext, Title, themes, useTheme } from './design';
 import { demoReports, getDemoReport } from './demoReports.mjs';
 import { cohorts, compareManualScenarios } from './scenarios.mjs';
@@ -33,6 +34,8 @@ function Home({ navigation, themeKey, onThemeChange }) {
 }
 
 function Collection({ navigation }) {
+  const library = useLibrary();
+  if (library) return <ConnectedCollection library={library} navigation={navigation}/>;
   return <Page>
     <Title>Collection</Title>
     <Copy>Sample saved reports for testing the workflow.</Copy>
@@ -158,6 +161,7 @@ export default function App() {
   return <SafeAreaProvider>
     <ThemeContext.Provider value={theme}>
       <StatusBar barStyle={themeKey === 'luxury' ? 'light-content' : 'dark-content'}/>
+      <LibraryProvider>
       <NavigationContainer theme={navigationTheme}>
         <Stack.Navigator screenOptions={{ headerTitleAlign: 'center',
           contentStyle: { backgroundColor: theme.paper } }}>
@@ -165,10 +169,12 @@ export default function App() {
             {() => <Main themeKey={themeKey} onThemeChange={setThemeKey}/>}
           </Stack.Screen>
           <Stack.Screen name="Card report" component={Report}/>
+          <Stack.Screen name="Saved report" component={SavedReport}/>
           <Stack.Screen name="Market Intelligence" component={Market}/>
           <Stack.Screen name="Grading Economics" component={Economics}/>
         </Stack.Navigator>
       </NavigationContainer>
+      </LibraryProvider>
     </ThemeContext.Provider>
   </SafeAreaProvider>;
 }

@@ -230,3 +230,7 @@ Vercel reported success for Preview deployment `9011939185` of the exact MI5 and
 ### APP1 native client after MI5 and MI6 acceptance
 
 The owner accepted the integrated MI5 and MI6 Preview. The isolated APP1 branch adds a native Expo client with all three UX2.1 themes, local front/back photo review, synthetic Collection and reports, separate market evidence states, and the existing manual scenario arithmetic. Signed devices, authorized shared collections, live submission and billing remain separate gates. The five-checkpoint plan estimates 70–108 engineering hours after APP1 through a closed-loop private beta and 96–152 through subscription/launch readiness. Forecast figures are sensitivity cases only. APP1 authorizes $0 incremental spending. [Native foundation, launch milestones and financial forecast](docs/app1-native-foundation.md)
+
+### APP2 device kit and Preview Library
+
+APP1 is owner-approved for device testing. APP2 prepares a trusted-LAN Expo Go kit, an opt-in native read-only connection to the existing Preview Library and an evidence-preserving scanner integration plan. Device execution, signing and live two-account verification remain open. The app starts with synthetic data and has no analysis submission or marketplace traffic. [Device checklist and reconciliation](docs/app2-device-and-library.md)

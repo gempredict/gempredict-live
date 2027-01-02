@@ -122,3 +122,7 @@ A commercially licensed provider-reported final amount may be suitable for a sep
 ### APP1 native architecture and launch gates
 
 Use an isolated Expo/React Native client with React Navigation. Preserve the accepted web scanner and existing server policies. Reuse the existing calculation engine and add native access to shared Library and analysis services only after scoped authentication and provider boundaries are reviewed. Keep synthetic and live data distinct. Follow five product checkpoints through signed private beta and subscription readiness. The forecast uses illustrative fee and usage assumptions and confers no purchasing or deployment authority. [Architecture and financial assumptions](docs/app1-native-foundation.md)
+
+### APP2 no-spend device path
+
+Use matching Expo Go on a trusted LAN or a locally signed personal development build. Prefer the existing Preview Auth and RLS read contract for shared Library access. Pin the dedicated project, accept only its publishable client configuration, and use secure native session storage with explicit owner filtering. Preserve the website's origin, routes, authorization, snapshots and spending rules. Native report writes and graded submission remain gated. Keep pricing hypotheses and measured analysis estimates separate from paid activation and launch authority. [APP2 decision and scope](docs/app2-device-and-library.md)

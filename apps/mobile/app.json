@@ -16,6 +16,7 @@
       "output": "single"
     },
     "plugins": [
+      "expo-secure-store",
       ["expo-camera", {
         "cameraPermission": "Allow GemPredict to photograph your cards.",
         "microphonePermission": false,
