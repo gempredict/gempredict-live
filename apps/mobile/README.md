@@ -18,3 +18,5 @@ Start in Home and switch between the three design concepts. In Scan, capture or 
 For the iPhone and Android owner run, see [APP2 phone setup and acceptance](../../docs/app2-device-and-library.md). The initial run needs no account or key. An explicitly configured native-only Preview Library can display existing accounts' saved reports read-only. The client never connects to Production, saves reports or submits analysis.
 
 APP3 adds a local photo upload-limit check and an offline report rehearsal. Same-account Preview Library reports can open Report, Market and Economics in one view. Follow the [combined APP2 and APP3 device checklist](../../docs/app3-native-integration.md#combined-app2-and-app3-physical-acceptance). Live analysis and marketplace requests remain disabled.
+
+APP4 adds a branded membership preview and a loopback billing simulator, with no payments or live provider calls. Use the [commercial simulator runbook](../../docs/app4-commercial-foundation.md#local-membership-and-account-rehearsal) to test plans, scan allowance, restoration and deletion.

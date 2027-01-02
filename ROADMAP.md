@@ -229,3 +229,7 @@ Run the synthetic native build on an SDK-matched phone first. Then enable the ex
 ### APP3 native report and scan integration
 
 APP3 connects the native capture rehearsal and owned Library reports to native report, market and economics views. The existing grading handler is exercised offline with native-format multipart and mocked responses. Combine APP2 and APP3 owner checks on iPhone and Android before authorizing a live native submission. Remaining focused estimates are 22–40 engineering hours to closed-loop private beta and 38–67 through limited subscription launch readiness. GR6 and commercial data licensing remain parallel. [APP3 estimate and acceptance](docs/app3-native-integration.md)
+
+### APP4 commercial foundation
+
+The isolated commercial simulator adds Free, Collector and Pro, server-side allowance and spend reservation, authoritative restoration and sandbox account deletion. Physical acceptance and native submission authorization remain the critical path to closed-loop beta at 22–40 engineering hours. The focused subscription launch estimate is 35–62 hours including approved store verification and account lifecycle work. Keep real billing, financial recommendations and licensed provider activation gated. [Commercial plan and forecast](docs/app4-commercial-foundation.md)

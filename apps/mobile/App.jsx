@@ -5,6 +5,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Scan from './Scan';
+import Membership from './Membership';
 import {ConnectedCollection, LibraryProvider, SavedReport, useLibrary} from './Library';
 import { Action, Copy, Page, Panel, ThemeContext, Title, themes, useTheme } from './design';
 import { demoReports, getDemoReport } from './demoReports.mjs';
@@ -24,6 +25,7 @@ function Home({ navigation, themeKey, onThemeChange }) {
     </Panel>
     <Action onPress={() => navigation.navigate('Scan')}>Start a scan</Action>
     <Action secondary onPress={() => navigation.navigate('Collection')}>Open collection</Action>
+    <Action secondary onPress={() => navigation.navigate('Membership')}>Explore membership</Action>
     <Panel>
       <Copy>Design themes</Copy>
       {Object.entries(themes).map(([key, value]) =>
@@ -211,6 +213,7 @@ export default function App() {
           <Stack.Screen name="Main" options={{ title: 'GemPredict' }}>
             {() => <Main themeKey={themeKey} onThemeChange={setThemeKey}/>}
           </Stack.Screen>
+          <Stack.Screen name="Membership" component={Membership}/>
           <Stack.Screen name="Card report" component={Report}/>
           <Stack.Screen name="Saved report" component={NativeSavedReport}/>
           <Stack.Screen name="Scan rehearsal" component={Rehearsal}/>

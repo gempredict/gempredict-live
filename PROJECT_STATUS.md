@@ -238,3 +238,7 @@ APP1 is owner-approved for device testing. APP2 prepares a trusted-LAN Expo Go k
 ### APP3 offline native integration
 
 Native capture checks the shared direct upload limits and opens a no-network fixture rehearsal. The existing grading handler, save and native reopening pass with mocked responses. The read-only shared Library now carries owned reports into card-specific Market and manual Economics. The native scanner cannot submit live analyses. [Implementation, assumptions and remaining tests](docs/app3-native-integration.md)
+
+### APP4 commercial foundation
+
+A loopback simulator and native membership preview support three configurable tiers, authoritative plan restore, account and shared scan-spend controls, and sandbox deletion. Store integrations, live provider access and hosted account management remain disabled. The implementation uses no paid infrastructure and leaves the accepted web pilot and mobile scan flow intact. [Scope and verification](docs/app4-commercial-foundation.md)

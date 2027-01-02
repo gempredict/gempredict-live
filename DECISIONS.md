@@ -130,3 +130,7 @@ Use matching Expo Go on a trusted LAN or a locally signed personal development b
 ### APP3 native analysis boundary
 
 Reuse the web upload constants, Full Analysis request fields, grading normalization and Library snapshot schema. Preserve the browser-based owner gate and current spending controls. Limit APP3 to local capture checks, synthetic analysis integration tests and an owned read-only report projection. Enabling live submission requires separately reviewed native authorization and device evidence. Keep saved asking prices outside completed-sale evidence and automated economics. [Boundary and acceptance](docs/app3-native-integration.md)
+
+### APP4 subscription and spend authority
+
+Keep subscription authority and scan reservations server-side. Use local SQLite for durable simulation, with the reviewed Supabase reservation approach as the future hosted boundary. Separate actual and simulated entitlements, treat customer prices and allowances as hypotheses, and require verified store events plus independently reviewed deletion and spend handling before live activation. Plan choice, purchase and restore never grant access to restricted marketplace data. [Architecture and activation gates](docs/app4-commercial-foundation.md)

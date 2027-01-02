@@ -298,3 +298,7 @@ Start with the offline synthetic device kit over trusted local Wi-Fi and the SDK
 ### APP3 handoff
 
 Run one APP2/APP3 session after physical device access returns. First test SDK 58 installation, camera/picker, local upload-limit checks, labeled fixture reports and manual economics. Then test the optional existing Preview Library with two approved accounts. Keep live grading, market requests and purchases out of this session. The remaining backend work is the approved native Preview authorization and idempotent submission channel. [Combined checklist](docs/app3-native-integration.md#combined-app2-and-app3-physical-acceptance)
+
+### APP4 commercial simulator
+
+Review the branded membership experience at the loopback simulator. Rehearse plan changes, allowance and spend rejection, restore, sign-out and reauthenticated deletion with a synthetic account. Existing Preview Library, scanner and provider protections remain separate. Continue the combined APP2/APP3 device session when hardware is available. The documented Apple and Google verification work and real account deletion integration require separate authorization and later acceptance. [Runbook, forecast and launch sequence](docs/app4-commercial-foundation.md)
