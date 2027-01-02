@@ -19,6 +19,8 @@ import { normalizeMobileImage } from '../lib/mobileImages.mjs';
 import { validateAnalysisImage } from '../lib/uploadValidation.mjs';
 import { authorizeDiagnosticOwner, readDiagnosticTicket, SCAN_HEADER, TICKET_HEADER } from '../lib/scanDiagnosticsAuth.mjs';
 import { runScan } from './helpers/reconciliationPipeline.mjs';
+import {nativePredictionForm,prepareNativePair} from '../apps/mobile/nativeScan.mjs';
+import {readLibraryReport} from '../apps/mobile/library.mjs';
 
 const countFetch = async () => Response.json({totalTokens:2621});
 const env = {
@@ -1016,7 +1018,7 @@ test('qualified Gem Mint potential distinguishes lighting from damage and preser
  assert.equal(grade(data).preliminaryPsa.range,null);
 });
 
-test('capture pilot sends ordered prepared photos and restores the auto-saved Gemini report without generation',async()=>{
+test('APP3 native multipart reaches the existing capture pilot, then reopens the saved report without generation',async()=>{
  const {geminiCapturePilotBranch}=await import('../lib/geminiCapturePilot.mjs');
  const {createSavedReportsHandler}=await import('../lib/savedReportsServer.mjs');
  const host='gempredict-live-unit123.vercel.app';
@@ -1030,6 +1032,9 @@ test('capture pilot sends ordered prepared photos and restores the auto-saved Ge
  };
  headers.cookie=authorizeDiagnosticOwner({headers,method:'POST'},configuration.GEMPREDICT_SCAN_DIAGNOSTICS_OWNER_KEY,configuration).split(';')[0];
  const reverse=await makePhoto(1152,1536,'#345678');
+ const pair=await prepareNativePair({front:{uri:'file:///front.jpg',width:1152,height:1536},
+  back:{uri:'file:///back.jpg',width:1152,height:1536}}, photo=>Promise.resolve(photo.uri.includes('front')?front:reverse));
+ const nativeBody=()=>nativePredictionForm(pair,'pokemon');
  const data=collectorFixture();
  data.grading.range=[9,10];
  data.photos[0].limitations=['glare','perspective'];
@@ -1045,14 +1050,21 @@ test('capture pilot sends ordered prepared photos and restores the auto-saved Ge
    from:table=>{
     assert.equal(table,'saved_reports');
     const filter={};
-    const query={select:()=>query,eq:(column,value)=>{filter[column]=value;return query;},
+    const query={select:()=>query,eq:(column,value)=>{filter[column]=value;return query;},abortSignal:()=>query,
      maybeSingle:async()=>({data:stored&&Object.entries(filter).every(([column,value])=>stored[column]===value)?stored:null,error:null})};
     return query;
    }};
  };
  const started=performance.now();
- const result=await runScan({env:configuration,headers,frontBytes:front,backBytes:reverse,items:[],
-  fields:{cardType:'pokemon',mode:'full'},libraryClient:makeClient,
+ const unauthenticated=await runScan({env:configuration,headers:{host,origin:'https://'+host,authorization:'Bearer owner-fixture'},
+  preparedForm:nativeBody(),items:[]});
+ assert.equal(unauthenticated.status,403);
+ assert.match(unauthenticated.payload.error,/authorized Preview Scan Diagnostics session/);
+ const overBudget=await runScan({env:{...configuration,GEMPREDICT_GEMINI_MAX_SCAN_USD:'0.01'},
+  headers,preparedForm:nativeBody(),items:[]});
+ assert.equal(overBudget.status,503);
+ assert.match(overBudget.payload.error,/budget|cost|spending/i);
+ const result=await runScan({env:configuration,headers,preparedForm:nativeBody(),items:[],libraryClient:makeClient,
   geminiCountFetch:async()=>{counted++;return Response.json({totalTokens:1400});},
   geminiClient:()=>({models:{generateContent:async({contents})=>{
    generated++;
@@ -1084,6 +1096,10 @@ test('capture pilot sends ordered prepared photos and restores the auto-saved Ge
  await createSavedReportsHandler({env:configuration,makeClient})({method:'GET',query:{id},headers},reopened);
  assert.equal(reopened.code,200);
  assert.match(renderReports(reopened.body.report.payload,null,{historical:true,gradingPreview:true}).upper,/Gem Mint potential is conditional/);
+ const savedNative=await readLibraryReport(makeClient('','sb_publishable_fixture'),owner,id,new AbortController().signal);
+ assert.deepEqual(savedNative.grade.range,[9,10]);
+ assert.equal(savedNative.asking.length,0);
+ assert.equal(await readLibraryReport(makeClient('','sb_publishable_fixture'),'00000000-0000-4000-8000-000000000001',id,new AbortController().signal),null);
  assert.equal(counted,1);
  assert.equal(generated,1);
  console.log('Integrated mock analysis, save and reopen ms: '+Math.round(performance.now()-started));

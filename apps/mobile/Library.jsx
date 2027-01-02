@@ -177,6 +177,7 @@ function SignIn({library}) {
 
 function OwnedReports({library,navigation}) {
   const [page,setPage] = useState(0);
+  const [refresh,setRefresh] = useState(0);
   const [state,setState] = useState({});
   useEffect(() => {
     const request = new AbortController();
@@ -186,7 +187,7 @@ function OwnedReports({library,navigation}) {
       () => { if (!request.signal.aborted) setState({error:true}); },
     );
     return () => request.abort();
-  }, [library.client,library.owner,page]);
+  }, [library.client,library.owner,page,refresh]);
 
   return <Page>
     <Title>Collection</Title>
@@ -199,6 +200,7 @@ function OwnedReports({library,navigation}) {
     </Panel>)}
     {page>0 && <Action secondary onPress={() => setPage(page-1)}>Previous page</Action>}
     {state.result?.more && <Action secondary onPress={() => setPage(page+1)}>Next page</Action>}
+    <Action secondary onPress={() => {setPage(0);setRefresh(value=>value+1);}}>Refresh collection</Action>
     <Action secondary onPress={library.signOut}>Sign out</Action>
   </Page>;
 }
@@ -208,7 +210,7 @@ export function ConnectedCollection({library,navigation}) {
     <SignIn library={library}/>;
 }
 
-function OwnedReport({client,owner,id}) {
+function OwnedReport({client,owner,id,renderReport}) {
   const [state,setState] = useState({});
   useEffect(() => {
     const request = new AbortController();
@@ -221,18 +223,12 @@ function OwnedReport({client,owner,id}) {
     return () => request.abort();
   }, [client,owner,id]);
   if (!state.card) return <Page><Title>Saved report</Title><Copy>{state.error || 'Loading saved report…'}</Copy></Page>;
-  const {card} = state;
-  return <Page><Title>{card.name}</Title>
-    <Copy>{[card.set,card.category,card.date].filter(Boolean).join(' · ')}</Copy>
-    <Panel><Copy>{card.grade ? `Saved preliminary PSA ${card.grade.range.join('–')}${['front','back'].includes(card.grade.scope) ? ` (${card.grade.scope} only)` : ''}` :
-      'No preliminary grade available.'}</Copy>
-    <Copy>Open the web report for full condition evidence, market research and economics.</Copy></Panel>
-  </Page>;
+  return renderReport(state.card);
 }
 
-export function SavedReport({route}) {
+export function SavedReport({route,renderReport}) {
   const library = useLibrary();
   if (!library?.owner) return <Page><Title>Saved report</Title><Copy>Verify your Library session to open this report.</Copy></Page>;
   const id = route.params?.id;
-  return <OwnedReport key={library.owner+':'+id} client={library.client} owner={library.owner} id={id}/>;
+  return <OwnedReport key={library.owner+':'+id} client={library.client} owner={library.owner} id={id} renderReport={renderReport}/>;
 }

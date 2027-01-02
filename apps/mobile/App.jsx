@@ -9,6 +9,7 @@ import {ConnectedCollection, LibraryProvider, SavedReport, useLibrary} from './L
 import { Action, Copy, Page, Panel, ThemeContext, Title, themes, useTheme } from './design';
 import { demoReports, getDemoReport } from './demoReports.mjs';
 import { cohorts, compareManualScenarios } from './scenarios.mjs';
+import { rehearsalReport,scanCategories } from './nativeScan.mjs';
 
 const Tabs = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
@@ -69,8 +70,8 @@ function MissingReport({ navigation }) {
   </Page>;
 }
 
-function Market({ navigation, route }) {
-  const card = getDemoReport(route.params?.id);
+function Market({ navigation, route, reportCard, onEconomics }) {
+  const card = reportCard ?? getDemoReport(route.params?.id);
   if (!card) return <MissingReport navigation={navigation}/>;
   return <Page>
     <Title>{card.name}</Title>
@@ -80,10 +81,13 @@ function Market({ navigation, route }) {
     </Panel>
     <Panel>
       <Copy>Active asking prices</Copy>
-      <Copy>Unavailable in the development build.</Copy>
+      {card.asking?.length ? <>
+        <Copy>Saved research candidates. Prices and availability may have changed.</Copy>
+        {card.asking.map(({title,amount,currency},index)=><Copy key={index}>{title} · {currency} {amount.toFixed(2)} asking</Copy>)}
+      </> : <Copy>No saved asking prices available.</Copy>}
     </Panel>
     <Copy>Qualified sale prices require exact card and grade evidence. Asking prices stay separate.</Copy>
-    <Action onPress={() => navigation.navigate('Grading Economics', { id: card.id })}>Compare manual scenarios</Action>
+    <Action onPress={onEconomics ?? (() => navigation.navigate('Grading Economics', { id: card.id }))}>Compare manual scenarios</Action>
   </Page>;
 }
 
@@ -103,8 +107,8 @@ function MoneyField({ label, value, onChange, percentage = false }) {
 const money = cents => cents == null ? 'Unavailable' :
   new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100);
 
-function Economics({ navigation, route }) {
-  const card = getDemoReport(route.params?.id);
+function Economics({ navigation, route, reportCard }) {
+  const card = reportCard ?? getDemoReport(route.params?.id);
   const theme = useTheme();
   const [rawPrice, setRawPrice] = useState('');
   const [gradingFee, setGradingFee] = useState('');
@@ -134,6 +138,45 @@ function Economics({ navigation, route }) {
       </Panel>;
     })}
   </Page>;
+}
+
+function ReportFlow({card, rehearsal = false}) {
+  const [section,setSection] = useState('Report');
+  return <View style={{flex:1}}>
+    {rehearsal && <Panel><Copy>Rehearsal only. This fixture does not assess your photos.</Copy></Panel>}
+    <View style={{flexDirection:'row',justifyContent:'space-evenly',gap:4,padding:8}}>
+      {['Report','Market','Economics'].map(label=>
+        <Action key={label} selected={section===label} secondary={section!==label} onPress={()=>setSection(label)}>{label}</Action>)}
+    </View>
+    {section==='Report' && <Page>
+      <Title>{card.name}</Title>
+      <Copy>{[card.set,card.category,card.date].filter(Boolean).join(' · ')}</Copy>
+      <Panel>
+        <Copy>{card.identity.status}. {card.identity.printing === 'Unresolved' ? 'Printing unresolved.' : card.identity.printing}</Copy>
+        <Copy>{card.grade ? `Saved preliminary PSA ${card.grade.range.join('–')}${['front','back'].includes(card.grade.scope) ? ` (${card.grade.scope} only)` : ''}` :
+          'No preliminary grade available.'}</Copy>
+      </Panel>
+      {card.condition.map(row=><Panel key={row.label}>
+        <Copy>{row.label}</Copy>
+        <Copy>Front · {row.front}</Copy>
+        <Copy>Back · {row.back}</Copy>
+      </Panel>)}
+    </Page>}
+    {section==='Market' && <Market reportCard={card} onEconomics={()=>setSection('Economics')}/>}
+    <View style={{flex:1,display:section==='Economics'?'flex':'none'}}>
+      <Economics reportCard={card}/>
+    </View>
+  </View>;
+}
+
+function NativeSavedReport(props) {
+  return <SavedReport {...props} renderReport={card=><ReportFlow card={card}/>}/>;
+}
+
+function Rehearsal({route,navigation}) {
+  const category = route.params?.category;
+  return Object.hasOwn(scanCategories,category) ? <ReportFlow rehearsal card={rehearsalReport(category)}/> :
+    <MissingReport navigation={navigation}/>;
 }
 
 function Main({ themeKey, onThemeChange }) {
@@ -169,7 +212,8 @@ export default function App() {
             {() => <Main themeKey={themeKey} onThemeChange={setThemeKey}/>}
           </Stack.Screen>
           <Stack.Screen name="Card report" component={Report}/>
-          <Stack.Screen name="Saved report" component={SavedReport}/>
+          <Stack.Screen name="Saved report" component={NativeSavedReport}/>
+          <Stack.Screen name="Scan rehearsal" component={Rehearsal}/>
           <Stack.Screen name="Market Intelligence" component={Market}/>
           <Stack.Screen name="Grading Economics" component={Economics}/>
         </Stack.Navigator>

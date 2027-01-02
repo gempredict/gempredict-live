@@ -1,5 +1,5 @@
 import { readSavedSnapshot } from '../../lib/savedReportSnapshot.mjs';
-import { preliminaryPsaForReport } from '../../lib/preliminaryPsa.mjs';
+import { projectNativeReport } from './reportProjection.mjs';
 
 export const libraryPreviewOrigin = 'https://kcealibcbvnplxpxttcz.supabase.co';
 export const libraryStorageKey = 'gempredict.preview.library.session.v1';
@@ -59,10 +59,5 @@ export async function readLibraryReport(client, owner, id, signal) {
   if (!ownRow(data, owner) || data.id !== id) return null;
   const saved = readSavedSnapshot(data);
   if (!saved) throw Error('unsupported_report_version');
-  const estimate = preliminaryPsaForReport(saved.imageAnalysis);
-  return {
-    ...labels(data),
-    set: saved.canonicalCard?.brandSet || saved.canonicalCard?.set || null,
-    grade: estimate?.range ? { range: estimate.range, scope: estimate.scope } : null,
-  };
+  return projectNativeReport(labels(data),saved);
 }

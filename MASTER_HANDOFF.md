@@ -294,3 +294,7 @@ Review the five launch checkpoints and the base/stress forecast together. APP1 s
 ### APP2 owner device run
 
 Start with the offline synthetic device kit over trusted local Wi-Fi and the SDK 58 compatibility check. Use the physical checklist for camera, picker, retakes, system navigation and large text. Then verify an existing Preview account, secure session restoration and two-account isolation before enabling native Preview analysis. The shared Library reader uses existing Auth/RLS and the same saved-snapshot guard. Accepted web capture and detailed reports remain the fallback. [Instructions, remaining hours and AI cost reconciliation](docs/app2-device-and-library.md)
+
+### APP3 handoff
+
+Run one APP2/APP3 session after physical device access returns. First test SDK 58 installation, camera/picker, local upload-limit checks, labeled fixture reports and manual economics. Then test the optional existing Preview Library with two approved accounts. Keep live grading, market requests and purchases out of this session. The remaining backend work is the approved native Preview authorization and idempotent submission channel. [Combined checklist](docs/app3-native-integration.md#combined-app2-and-app3-physical-acceptance)

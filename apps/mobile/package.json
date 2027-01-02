@@ -7,7 +7,7 @@
     "start": "expo start --offline",
     "export:native": "expo export --platform ios --platform android",
     "export:web": "expo export --platform web --output-dir dist-web",
-    "test": "node --test foundation.test.mjs library.test.mjs"
+    "test": "node --test foundation.test.mjs library.test.mjs nativeScan.test.mjs"
   },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.19",

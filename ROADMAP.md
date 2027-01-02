@@ -225,3 +225,7 @@ Use the consolidated five-checkpoint sequence for native delivery: foundation, d
 ### APP2 device and account validation
 
 Run the synthetic native build on an SDK-matched phone first. Then enable the existing dedicated Preview Library as a read-only native connection and verify secure session storage, account isolation and reopening of web-saved reports. Keep analysis off until a separately approved native Preview submission passes parity and the same spending gates. The focused remaining path is 26–47 engineering hours to closed-loop beta or 42–74 through a limited subscription launch. The broader APP1 estimate remains the reference for full parity and commercial scope. [Device and Library plan](docs/app2-device-and-library.md)
+
+### APP3 native report and scan integration
+
+APP3 connects the native capture rehearsal and owned Library reports to native report, market and economics views. The existing grading handler is exercised offline with native-format multipart and mocked responses. Combine APP2 and APP3 owner checks on iPhone and Android before authorizing a live native submission. Remaining focused estimates are 22–40 engineering hours to closed-loop private beta and 38–67 through limited subscription launch readiness. GR6 and commercial data licensing remain parallel. [APP3 estimate and acceptance](docs/app3-native-integration.md)

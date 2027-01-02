@@ -126,3 +126,7 @@ Use an isolated Expo/React Native client with React Navigation. Preserve the acc
 ### APP2 no-spend device path
 
 Use matching Expo Go on a trusted LAN or a locally signed personal development build. Prefer the existing Preview Auth and RLS read contract for shared Library access. Pin the dedicated project, accept only its publishable client configuration, and use secure native session storage with explicit owner filtering. Preserve the website's origin, routes, authorization, snapshots and spending rules. Native report writes and graded submission remain gated. Keep pricing hypotheses and measured analysis estimates separate from paid activation and launch authority. [APP2 decision and scope](docs/app2-device-and-library.md)
+
+### APP3 native analysis boundary
+
+Reuse the web upload constants, Full Analysis request fields, grading normalization and Library snapshot schema. Preserve the browser-based owner gate and current spending controls. Limit APP3 to local capture checks, synthetic analysis integration tests and an owned read-only report projection. Enabling live submission requires separately reviewed native authorization and device evidence. Keep saved asking prices outside completed-sale evidence and automated economics. [Boundary and acceptance](docs/app3-native-integration.md)

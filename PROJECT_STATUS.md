@@ -234,3 +234,7 @@ The owner accepted the integrated MI5 and MI6 Preview. The isolated APP1 branch 
 ### APP2 device kit and Preview Library
 
 APP1 is owner-approved for device testing. APP2 prepares a trusted-LAN Expo Go kit, an opt-in native read-only connection to the existing Preview Library and an evidence-preserving scanner integration plan. Device execution, signing and live two-account verification remain open. The app starts with synthetic data and has no analysis submission or marketplace traffic. [Device checklist and reconciliation](docs/app2-device-and-library.md)
+
+### APP3 offline native integration
+
+Native capture checks the shared direct upload limits and opens a no-network fixture rehearsal. The existing grading handler, save and native reopening pass with mocked responses. The read-only shared Library now carries owned reports into card-specific Market and manual Economics. The native scanner cannot submit live analyses. [Implementation, assumptions and remaining tests](docs/app3-native-integration.md)

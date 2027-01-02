@@ -4,6 +4,7 @@ import { File } from 'expo-file-system';
 import { launchImageLibraryAsync } from 'expo-image-picker';
 import { useIsFocused } from '@react-navigation/native';
 import { AppState, Image, Linking, Platform, StyleSheet, View } from 'react-native';
+import { prepareNativePair, scanCategories } from './nativeScan.mjs';
 import { Action, Copy, Page, Panel, Title } from './design';
 
 const sides = ['front', 'back'];
@@ -20,9 +21,31 @@ function removeCameraFile(photo) {
   try { new File(photo.uri).delete(); } catch {}
 }
 
-export default function Scan() {
+async function readOriginal(photo, cap) {
+  if (Platform.OS==='web') {
+    if (photo.file && photo.file.size <= cap) return new Uint8Array(await photo.file.arrayBuffer());
+    const uri = photo.uri;
+    if (!/^data:image\/[a-z]+;base64,/i.test(uri) || uri.length > Math.ceil(cap/3)*4+64) {
+      throw Error('photo_needs_preparation');
+    }
+    return Uint8Array.from(atob(uri.slice(uri.indexOf(',')+1)),character=>character.charCodeAt(0));
+  }
+  const file = new File(photo.uri);
+  if (!file.size || file.size > cap) throw Error('photo_needs_preparation');
+  return file.bytes();
+}
+
+const checkMessages = {
+  distinct_photos_required:'Choose two different photos, one for each side.',
+  photo_needs_preparation:'The originals exceed the direct upload limits. The accepted web scanner can prepare them without changing the originals.',
+  unsupported_photo_format:'Choose a prepared JPEG, PNG or WebP, or use the accepted web scanner.',
+  image_dimensions:'The image dimensions could not be checked. Try another photo.',
+};
+
+export default function Scan({navigation}) {
   const [permission, requestPermission] = useCameraPermissions();
   const [photos, setPhotos] = useState({});
+  const [category,setCategory] = useState('pokemon');
   const [cameraSide, setCameraSide] = useState(null);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -58,6 +81,7 @@ export default function Scan() {
     removeCameraFile(currentPhotos.current[side]);
     currentPhotos.current = { ...currentPhotos.current, [side]: next };
     setPhotos(currentPhotos.current);
+    setMessage('');
   }
 
   async function run(operation, failure) {
@@ -114,6 +138,19 @@ export default function Scan() {
     }, 'The photo could not be opened. Try another photo.');
   }
 
+  function reviewPair() {
+    run(async () => {
+      try {
+        await prepareNativePair(currentPhotos.current,readOriginal);
+        if (mounted.current && focusState.current) {
+          setMessage('Photo pair fits the direct upload limits. The server would still verify the images and your authorization.');
+        }
+      } catch (error) {
+        if (mounted.current) setMessage(checkMessages[error.code ?? error.message] ?? 'The selected photos could not be read on this device.');
+      }
+    }, 'The selected photos could not be read on this device.');
+  }
+
   return <Page>
     <Title>Scan a card</Title>
     <Copy>Keep all four corners in view, hold the phone square to the card and move away from glare.</Copy>
@@ -146,6 +183,13 @@ export default function Scan() {
       <Action secondary disabled={busy} onPress={() => pick(side)}>Choose {side} photo</Action>
       {photos[side] && <Action secondary disabled={busy} onPress={() => setPhoto(side, null)}>Remove {side} photo</Action>}
     </Panel>)}
-    <Copy>{photos.front && photos.back ? 'Both photos are ready for review. ' : ''}This development build keeps photos on this device and does not submit an analysis.</Copy>
+    <Copy>{photos.front && photos.back ? 'Both photos are ready for review. ' : ''}Photos stay on this device. Analysis submission is disabled.</Copy>
+    {photos.front && photos.back && <Panel>
+      <Action secondary disabled={busy} onPress={reviewPair}>Check photo upload limits</Action>
+      <Copy>Choose a sample category. The rehearsal opens fixture evidence without using your photos.</Copy>
+      {Object.entries(scanCategories).map(([key,label])=><Action key={key} selected={category===key}
+        secondary={category!==key} onPress={()=>setCategory(key)}>{label}</Action>)}
+      <Action disabled={busy} onPress={()=>navigation.navigate('Scan rehearsal',{category})}>Open offline scan rehearsal</Action>
+    </Panel>}
   </Page>;
 }
